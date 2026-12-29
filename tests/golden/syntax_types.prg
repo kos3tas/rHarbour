@@ -1,0 +1,16 @@
+// Types in declarations.
+
+ANNOUNCE Foo
+DYNAMIC Bar
+STATIC s AS NUMERIC := 5
+MEMVAR p AS CHARACTER
+FIELD f AS DATE
+PROCEDURE Main( a AS CHARACTER, b AS ARRAY OF NUMERIC )
+ LOCAL x AS NUMERIC := 1, y AS CHARACTER, z AS ARRAY OF DATE, o AS OBJECT, q AS CLASS Foo, t[2] AS ARRAY
+ LOCAL bl AS CODEBLOCK := {|v AS NUMERIC, w| v + w}
+ PRIVATE p AS CHARACTER := "x"
+ ? x, y, z, o, q, Len(t), Eval( bl, 1, 2 ), p, s
+ ? F1( 3 )
+RETURN
+FUNCTION F1( n AS NUMERIC )
+RETURN n

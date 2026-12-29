@@ -39,6 +39,7 @@ pub fn analyze(
         block_base: kept.len() as u32,
         blocks: Vec::new(),
         statics: Vec::new(),
+        globals: Vec::new(),
         init_body: Vec::new(),
         init_span: None,
         file_names: HashMap::new(),
@@ -74,8 +75,10 @@ pub fn analyze(
             name: INIT_STATICS.to_string(),
             kind: FunctionKind::Init,
             is_static: true,
+            phase: Phase::Call,
             param_count: 0,
             slots: Vec::new(),
+            captures: Vec::new(),
             body: std::mem::take(&mut analyzer.init_body),
             line: sources.file(span.file).line_col(span.start).line,
             span,
@@ -86,6 +89,7 @@ pub fn analyze(
         functions,
         static_count: analyzer.statics.len() as u32,
         statics: analyzer.statics,
+        globals: analyzer.globals,
         init,
     }
 }
@@ -96,7 +100,11 @@ fn has_code(body: &[ast::Stmt]) -> bool {
         .any(|s| {
             !matches!(
                 s.kind,
-                ast::StmtKind::Static(_) | ast::StmtKind::Memvar(_) | ast::StmtKind::Field { .. }
+                ast::StmtKind::Static(_)
+                    | ast::StmtKind::Global(_)
+                    | ast::StmtKind::GlobalExternal(_)
+                    | ast::StmtKind::Memvar(_)
+                    | ast::StmtKind::Field { .. }
             )
         })
 }
@@ -149,6 +157,8 @@ struct Analyzer<'a> {
     blocks: Vec<Function>,
     /// Name and function of each STATIC variable.
     statics: Vec<(String, Option<String>)>,
+    /// Static slot and name of each GLOBAL variable.
+    globals: Vec<(u32, String)>,
     init_body: Vec<Stmt>,
     /// Span of the first STATIC; set when an init function is needed.
     init_span: Option<Span>,
@@ -179,7 +189,8 @@ impl Analyzer<'_> {
     fn file_declarations(&mut self, function: &ast::Function) {
         for stmt in &function.body {
             match &stmt.kind {
-                ast::StmtKind::Static(decls) => {
+                ast::StmtKind::Static(decls) | ast::StmtKind::Global(decls) => {
+                    let global = matches!(stmt.kind, ast::StmtKind::Global(_));
                     for decl in decls {
                         let init = decl.init.as_ref().map(|e| {
                             let mut resolver = Resolver::for_init(self, HashMap::new());
@@ -195,8 +206,21 @@ impl Analyzer<'_> {
                             continue;
                         }
                         let index = self.new_static(&decl.name, None);
+                        if global {
+                            self.globals.push((index, key.clone()));
+                        }
                         self.file_names.insert(key, Binding::Static(index));
                         self.push_init(index, init, decl.name.span);
+                    }
+                }
+                ast::StmtKind::GlobalExternal(names) => {
+                    for name in names {
+                        let key = name.key();
+                        if !self.file_names.contains_key(&key) {
+                            let index = self.new_static(name, None);
+                            self.globals.push((index, key.clone()));
+                            self.file_names.insert(key, Binding::Static(index));
+                        }
                     }
                 }
                 ast::StmtKind::Memvar(names) => {
@@ -247,9 +271,13 @@ impl Analyzer<'_> {
 struct Scope {
     slots: Vec<String>,
     names: HashMap<String, Binding>,
-    /// For a codeblock: the slot in the enclosing scope of each captured
-    /// variable, in slot order after the parameters.
-    captures: Vec<u16>,
+    /// For a codeblock: the slot of each captured variable in the
+    /// enclosing scope and in this one.
+    captures: Vec<(u16, u16)>,
+    /// A codeblock with statements, which has variables of its own.
+    statements: bool,
+    /// A codeblock with statements or a function may use `...`.
+    variadic: bool,
 }
 
 impl Scope {
@@ -285,6 +313,9 @@ struct Resolver<'r, 'a> {
     /// Array elements passed by reference in the call being resolved:
     /// hidden variables for the array, the index and the value.
     elem_refs: Vec<ElemRef>,
+    /// Hidden variables that hold the objects of the open WITH OBJECT
+    /// statements.
+    with_objects: Vec<ast::Ident>,
 }
 
 /// `@base[index]` as a call argument. The element is copied into a hidden
@@ -301,7 +332,10 @@ impl<'r, 'a> Resolver<'r, 'a> {
     fn new(an: &'r mut Analyzer<'a>, function: &ast::Function) -> Self {
         Self {
             an,
-            scopes: vec![Scope::default()],
+            scopes: vec![Scope {
+                variadic: function.variadic,
+                ..Scope::default()
+            }],
             function_name: function.name.key(),
             loops: Vec::new(),
             seq_depth: 0,
@@ -311,6 +345,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
             seen_executable: false,
             implicit: function.kind == ast::FunctionKind::Implicit,
             elem_refs: Vec::new(),
+            with_objects: Vec::new(),
         }
     }
 
@@ -332,6 +367,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
             seen_executable: true,
             implicit: false,
             elem_refs: Vec::new(),
+            with_objects: Vec::new(),
         }
     }
 
@@ -366,14 +402,16 @@ impl<'r, 'a> Resolver<'r, 'a> {
         self.scopes.last_mut().expect("a scope").add_slot(key)
     }
 
-    /// Binds a name of the function scope to a static or memvar.
+    /// Binds a name of the function (or of the codeblock with statements)
+    /// to a static or memvar.
     fn bind(&mut self, name: &ast::Ident, binding: Binding) {
         let key = name.key();
-        match self.scopes[0].names.get(&key) {
+        let scope = self.scopes.last_mut().expect("a scope");
+        match scope.names.get(&key) {
             Some(Binding::Memvar) if binding == Binding::Memvar => {}
             Some(_) => self.duplicate(name),
             None => {
-                self.scopes[0].names.insert(key, binding);
+                scope.names.insert(key, binding);
             }
         }
     }
@@ -400,8 +438,9 @@ impl<'r, 'a> Resolver<'r, 'a> {
                     // Capture through every codeblock between the
                     // declaring scope and the current one.
                     for scope in &mut self.scopes[i + 1..] {
-                        scope.captures.push(slot);
-                        slot = scope.add_slot(key.clone());
+                        let inner = scope.add_slot(key.clone());
+                        scope.captures.push((slot, inner));
+                        slot = inner;
                     }
                     Var::Local(slot)
                 }
@@ -559,7 +598,8 @@ impl<'r, 'a> Resolver<'r, 'a> {
                     }
                     _ => node(ast::ExprKind::Block {
                         params: Vec::new(),
-                        body: vec![base.clone()],
+                        body: ast::BlockBody::Exprs(vec![base.clone()]),
+                        variadic: false,
                         macro_text: None,
                     }),
                 }
@@ -589,11 +629,12 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 });
                 node(ast::ExprKind::Block {
                     params: vec![ident("_1")],
-                    body: vec![node(ast::ExprKind::IIf {
+                    body: ast::BlockBody::Exprs(vec![node(ast::ExprKind::IIf {
                         cond: Box::new(test),
                         then_expr: Some(Box::new(target.clone())),
                         else_expr: Some(Box::new(assign)),
-                    })],
+                    })]),
+                    variadic: false,
                     macro_text: None,
                 })
             }
@@ -648,18 +689,48 @@ impl<'r, 'a> Resolver<'r, 'a> {
                         span: *span,
                     }
                 }
-                Some(e) => self.expr(e),
+                Some(e) => self.list_item(e, true),
                 None => Self::nil(span),
             })
             .collect()
     }
 
-    /// A hidden variable of the function, seen from the current scope (a
-    /// codeblock captures it like any local).
+    /// An argument, array item or index: `...` and `&expr` stand for any
+    /// number of values there.
+    fn list_item(&mut self, expr: &ast::Expr, by_ref: bool) -> Expr {
+        let kind = match &expr.kind {
+            ast::ExprKind::Params => {
+                if !self.scopes.last().expect("a scope").variadic {
+                    self.error(
+                        "E3013",
+                        "`...` outside of a function or codeblock with `...` parameters".to_string(),
+                        expr.span,
+                    );
+                }
+                ExprKind::Params { by_ref }
+            }
+            ast::ExprKind::Macro(text) => ExprKind::MacroList(Box::new(self.expr(text))),
+            _ => return self.expr(expr),
+        };
+        Expr {
+            kind,
+            span: expr.span,
+        }
+    }
+
+    /// A hidden variable of the function (or of the codeblock with
+    /// statements), seen from the current scope (a codeblock captures it
+    /// like any local).
     fn hidden_var(&mut self, span: Span) -> Var {
-        let key = format!("$REF{}", self.scopes[0].slots.len());
-        self.scopes[0].add_slot(key.clone());
-        self.lookup(&ast::Ident { name: key, span })
+        let name = self.hidden_name(span);
+        self.lookup(&name)
+    }
+
+    fn hidden_name(&mut self, span: Span) -> ast::Ident {
+        let owner = self.scopes.iter().rposition(|s| s.statements).unwrap_or(0);
+        let name = format!("$REF{owner}_{}", self.scopes[owner].slots.len());
+        self.scopes[owner].add_slot(name.clone());
+        ast::Ident { name, span }
     }
 
     /// Wraps a call whose arguments passed array elements by reference
@@ -714,6 +785,8 @@ impl<'r, 'a> Resolver<'r, 'a> {
             name: function.name.key(),
             kind: FunctionKind::Function,
             is_static: function.is_static,
+            phase: function.phase,
+            captures: Vec::new(),
             param_count: function.params.len() as u16,
             slots: scope.slots,
             line: self.line(function.span),
@@ -807,6 +880,44 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 }
                 return;
             }
+            ast::StmtKind::Global(_) | ast::StmtKind::GlobalExternal(_) => {
+                // Declared file-wide by `Analyzer::file_declarations`.
+                if !self.implicit || self.scopes.len() > 1 {
+                    self.error(
+                        "E3015",
+                        "GLOBAL is allowed only before the first function of a file".to_string(),
+                        stmt.span,
+                    );
+                }
+                return;
+            }
+            ast::StmtKind::WithObject { object, body } => {
+                self.seen_executable = true;
+                let object = self.expr(object);
+                let name = self.hidden_name(stmt.span);
+                let var = self.lookup(&name);
+                let assign = |value| Expr {
+                    kind: ExprKind::AssignVar {
+                        var: var.clone(),
+                        op: None,
+                        value: Box::new(value),
+                    },
+                    span: stmt.span,
+                };
+                let release = assign(Self::nil(stmt.span));
+                self.push(out, StmtKind::Expr(assign(object)), stmt.span);
+                self.with_objects.push(name);
+                for stmt in body {
+                    self.stmt(stmt, out);
+                }
+                self.with_objects.pop();
+                out.push(Stmt {
+                    line: out.last().map_or(0, |s| s.line),
+                    kind: StmtKind::Expr(release),
+                    span: stmt.span,
+                });
+                return;
+            }
             ast::StmtKind::Memvar(names) => {
                 self.declaration_order("MEMVAR", stmt.span);
                 for name in names {
@@ -832,6 +943,9 @@ impl<'r, 'a> Resolver<'r, 'a> {
         let kind = match &stmt.kind {
             ast::StmtKind::Local(_)
             | ast::StmtKind::Static(_)
+            | ast::StmtKind::Global(_)
+            | ast::StmtKind::GlobalExternal(_)
+            | ast::StmtKind::WithObject { .. }
             | ast::StmtKind::Memvar(_)
             | ast::StmtKind::Field { .. } => unreachable!(),
             ast::StmtKind::Private(decls) | ast::StmtKind::Public(decls) => {
@@ -891,7 +1005,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 default,
             } => {
                 let value = self.expr(value);
-                let function = &mut self.scopes[0];
+                let function = self.scopes.last_mut().expect("a scope");
                 let slot = function.slots.len() as u16;
                 function.slots.push(format!("$SWITCH{slot}"));
                 self.loops.push((self.seq_depth, self.finally_depth, false));
@@ -977,14 +1091,23 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 }
                 StmtKind::Return(value.as_ref().map(|v| self.expr(v)))
             }
-            ast::StmtKind::Sequence { body, recover } => {
+            ast::StmtKind::Sequence {
+                body,
+                recover,
+                always: None,
+            } => {
                 self.seq_depth += 1;
                 let body = self.block(body);
                 self.seq_depth -= 1;
                 let recover = recover.as_ref().map(|r| self.handler(r));
                 StmtKind::Sequence { body, recover }
             }
-            ast::StmtKind::Try {
+            ast::StmtKind::Sequence {
+                body,
+                recover: catch,
+                always: finally,
+            }
+            | ast::StmtKind::Try {
                 body,
                 catch,
                 finally,
@@ -1004,6 +1127,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                     body
                 });
                 StmtKind::Try {
+                    is_try: matches!(stmt.kind, ast::StmtKind::Try { .. }),
                     body,
                     catch,
                     finally,
@@ -1024,13 +1148,65 @@ impl<'r, 'a> Resolver<'r, 'a> {
         }
     }
 
-    fn codeblock(&mut self, params: &[ast::Ident], body: &[ast::Expr], span: Span) -> ExprKind {
-        self.scopes.push(Scope::default());
+    fn codeblock(
+        &mut self,
+        params: &[ast::Ident],
+        body: &ast::BlockBody,
+        variadic: bool,
+        span: Span,
+    ) -> ExprKind {
+        self.scopes.push(Scope {
+            statements: matches!(body, ast::BlockBody::Stmts(_)),
+            variadic,
+            ..Scope::default()
+        });
         for param in params {
             self.declare(param);
         }
-        let mut exprs: Vec<Expr> = body.iter().map(|e| self.expr(e)).collect();
+        let body = match body {
+            ast::BlockBody::Exprs(exprs) => self.block_exprs(exprs, span),
+            ast::BlockBody::Stmts(stmts) => self.block_stmts(stmts, span),
+        };
         let scope = self.scopes.pop().expect("block scope");
+        let (captures, slots) = scope.captures.into_iter().unzip();
+        let func = self.an.block_base + self.an.blocks.len() as u32;
+        self.an.blocks.push(Function {
+            name: format!("(b){}", self.function_name),
+            kind: FunctionKind::Block,
+            is_static: true,
+            phase: Phase::Call,
+            param_count: params.len() as u16,
+            slots: scope.slots,
+            captures: slots,
+            body,
+            span,
+            line: self.line(span),
+        });
+        ExprKind::Block { func, captures }
+    }
+
+    /// The statements of a codeblock, a function body of its own. Without
+    /// RETURN its value is NIL.
+    fn block_stmts(&mut self, stmts: &[ast::Stmt], span: Span) -> Vec<Stmt> {
+        let loops = std::mem::take(&mut self.loops);
+        let elem_refs = std::mem::take(&mut self.elem_refs);
+        let depths = (self.seq_depth, self.finally_depth, self.seen_executable, self.implicit);
+        (self.seq_depth, self.finally_depth, self.seen_executable, self.implicit) =
+            (0, 0, false, false);
+        let mut body = self.block(stmts);
+        (self.seq_depth, self.finally_depth, self.seen_executable, self.implicit) = depths;
+        self.loops = loops;
+        self.elem_refs = elem_refs;
+        body.push(Stmt {
+            span,
+            line: body.last().map_or_else(|| self.line(span), |s| s.line),
+            kind: StmtKind::Return(Some(Self::nil(span))),
+        });
+        body
+    }
+
+    fn block_exprs(&mut self, body: &[ast::Expr], span: Span) -> Vec<Stmt> {
+        let mut exprs: Vec<Expr> = body.iter().map(|e| self.expr(e)).collect();
         let line = self.line(span);
         let result = exprs.pop().unwrap_or_else(|| Self::nil(span));
         let mut stmts: Vec<Stmt> = exprs
@@ -1046,21 +1222,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
             kind: StmtKind::Return(Some(result)),
             line,
         });
-        let func = self.an.block_base + self.an.blocks.len() as u32;
-        self.an.blocks.push(Function {
-            name: format!("(b){}", self.function_name),
-            kind: FunctionKind::Block,
-            is_static: true,
-            param_count: params.len() as u16,
-            slots: scope.slots,
-            body: stmts,
-            span,
-            line,
-        });
-        ExprKind::Block {
-            func,
-            captures: scope.captures,
-        }
+        stmts
     }
 
     /// A codeblock that uses `&name` is compiled from its source text when
@@ -1069,7 +1231,8 @@ impl<'r, 'a> Resolver<'r, 'a> {
     fn macro_block(
         &mut self,
         params: &[ast::Ident],
-        body: &[ast::Expr],
+        body: &ast::BlockBody,
+        variadic: bool,
         text: &str,
         span: Span,
     ) -> ExprKind {
@@ -1077,10 +1240,14 @@ impl<'r, 'a> Resolver<'r, 'a> {
             kind: ExprKind::String(text.as_bytes().to_vec()),
             span,
         };
+        let single = match body {
+            ast::BlockBody::Exprs(exprs) => exprs.as_slice(),
+            ast::BlockBody::Stmts(_) => &[],
+        };
         if let [ast::Expr {
             kind: ast::ExprKind::Macro(name),
             ..
-        }] = body
+        }] = single
         {
             if matches!(name.kind, ast::ExprKind::Var(_)) {
                 let plus = |left: Expr, right: Expr| Expr {
@@ -1100,7 +1267,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
         let outer = (self.macro_block_base, self.declared_refs);
         self.macro_block_base = Some(self.scopes.len());
         self.declared_refs = 0;
-        self.codeblock(params, body, span);
+        self.codeblock(params, body, variadic, span);
         let declared = self.declared_refs > 0;
         (self.macro_block_base, self.declared_refs) = outer;
         self.an.blocks.truncate(blocks);
@@ -1179,11 +1346,32 @@ impl<'r, 'a> Resolver<'r, 'a> {
             ast::ExprKind::Block {
                 params,
                 body,
+                variadic,
                 macro_text,
             } => match macro_text {
-                None => self.codeblock(params, body, expr.span),
-                Some(text) => self.macro_block(params, body, text, expr.span),
+                None => self.codeblock(params, body, *variadic, expr.span),
+                Some(text) => self.macro_block(params, body, *variadic, text, expr.span),
             },
+            // The parser accepts `...` only where `list_item()` reads it.
+            ast::ExprKind::Params => ExprKind::Nil,
+            ast::ExprKind::With => match self.with_objects.last().cloned() {
+                Some(name) => ExprKind::Var(self.lookup(&name)),
+                None => {
+                    self.error(
+                        "E3014",
+                        "message without an object outside of WITH OBJECT".to_string(),
+                        expr.span,
+                    );
+                    ExprKind::Nil
+                }
+            },
+            // The object of the innermost WITH OBJECT of the source.
+            ast::ExprKind::Call { name, args } if args.is_empty() && name.key() == "HB_QWITH" => {
+                match self.with_objects.last().cloned() {
+                    Some(name) => ExprKind::Var(self.lookup(&name)),
+                    None => ExprKind::Nil,
+                }
+            }
             ast::ExprKind::Macro(name) => ExprKind::Macro(Box::new(self.expr(name))),
             ast::ExprKind::MacroCall { name, args } => {
                 let saved = std::mem::take(&mut self.elem_refs);
@@ -1288,14 +1476,14 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 items
                     .iter()
                     .map(|item| match item {
-                        Some(e) => self.expr(e),
+                        Some(e) => self.list_item(e, false),
                         None => Self::nil(expr.span),
                     })
                     .collect(),
             ),
             ast::ExprKind::Index { base, index } => ExprKind::Index {
                 base: Box::new(self.expr(base)),
-                index: Box::new(self.expr(index)),
+                index: Box::new(self.list_item(index, false)),
             },
             ast::ExprKind::Assign { target, op, value } => {
                 let value = Box::new(self.expr(value));
@@ -1325,7 +1513,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                     },
                     ast::Target::Index { base, index } => ExprKind::AssignIndex {
                         base: Box::new(self.expr(base)),
-                        index: Box::new(self.expr(index)),
+                        index: Box::new(self.list_item(index, false)),
                         op: *op,
                         value,
                     },
@@ -1372,7 +1560,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 },
                 ast::Target::Index { base, index } => ExprKind::IncDecIndex {
                     base: Box::new(self.expr(base)),
-                    index: Box::new(self.expr(index)),
+                    index: Box::new(self.list_item(index, false)),
                     increment: *increment,
                     prefix: *prefix,
                 },
@@ -1447,6 +1635,40 @@ mod tests {
         for code in ["E3002", "E3003", "E3007", "E3008", "E3005", "E3001"] {
             assert!(errors.contains(code), "missing {code} in\n{errors}");
         }
+    }
+
+    #[test]
+    fn reports_misplaced_harbour_syntax() {
+        let (_, errors) = analyze_text("PROCEDURE P( a )\nF( a, ... )\n");
+        assert!(errors.contains("E3013"), "{errors}");
+        // The codeblock around it decides, not the function.
+        let (_, errors) = analyze_text("PROCEDURE P( ... )\nx := {|| F( ... ) }\n");
+        assert!(errors.contains("E3013"), "{errors}");
+        let (_, errors) = analyze_text("PROCEDURE P()\nx := {|...| F( ... ) }\n");
+        assert_eq!(errors, "");
+        let (_, errors) = analyze_text("PROCEDURE P( o )\nWITH OBJECT o\n:a()\nEND\n:b()\n");
+        assert_eq!(errors.matches("E3014").count(), 1, "{errors}");
+        let (_, errors) = analyze_text("PROCEDURE P()\nGLOBAL a\n");
+        assert!(errors.contains("E3015"), "{errors}");
+    }
+
+    #[test]
+    fn codeblocks_with_statements_have_variables_of_their_own() {
+        let (program, errors) = analyze_text(
+            "PROCEDURE P( n )\nLOCAL b := {|x|\nLOCAL y := x\nn += y\nRETURN y\n}\nEval( b, 1 )\n",
+        );
+        assert_eq!(errors, "");
+        let block = program
+            .functions
+            .iter()
+            .find(|f| f.kind == FunctionKind::Block)
+            .expect("a codeblock");
+        assert_eq!(block.param_count, 1);
+        assert_eq!(block.slots, ["X", "Y", "N"]);
+        assert_eq!(block.captures, [2]);
+        let (_, errors) =
+            analyze_text("PROCEDURE P()\nWHILE .T.\nx := {||\nEXIT\n}\nENDDO\n");
+        assert!(errors.contains("E3005"), "{errors}");
     }
 
     fn assigned(stmt: &Stmt) -> (&Var, &Expr) {

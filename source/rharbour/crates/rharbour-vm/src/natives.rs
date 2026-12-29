@@ -57,6 +57,8 @@ pub(crate) struct Enumeration {
     /// From the last element to the first (DESCEND of Harbour).
     descend: bool,
     steps: Steps,
+    /// The other variables and collections of `FOR EACH a, b IN c, d`.
+    others: Vec<Enumeration>,
 }
 
 /// Who gives the elements of a FOR EACH loop.
@@ -73,8 +75,17 @@ enum Steps {
 }
 
 impl Enumeration {
-    pub(crate) fn values(&self) -> [&Value; 3] {
-        [&self.collection, &self.var, &self.given]
+    pub(crate) fn values(&self) -> Vec<&Value> {
+        std::iter::once(self)
+            .chain(&self.others)
+            .flat_map(|e| [&e.collection, &e.var, &e.given])
+            .collect()
+    }
+
+    /// The enumeration of the variable with this cell.
+    fn of_cell(&self, cell: rharbour_runtime::CellRef) -> Option<&Self> {
+        let mut all = std::iter::once(self).chain(&self.others);
+        all.find(|e| matches!(e.var, Value::Ref(c) if c == cell))
     }
 }
 
@@ -275,11 +286,13 @@ impl Vm {
                 self.drop_stale_enums();
                 self.enum_stop(out)?;
                 if let Some(e) = self.enums.pop() {
-                    // The variable is cleared, also after EXIT
+                    // The variables are cleared, also after EXIT
                     // (HB_P_ENDENUMERATE).
-                    self.enum_write_back(&e);
-                    if let Value::Ref(cell) = e.var {
-                        self.heap.set_cell(cell, Value::Nil);
+                    for e in std::iter::once(&e).chain(&e.others) {
+                        self.enum_write_back(e);
+                        if let Value::Ref(cell) = e.var {
+                            self.heap.set_cell(cell, Value::Nil);
+                        }
                     }
                 }
                 Ok(Value::Nil)
@@ -731,7 +744,8 @@ impl Vm {
         self.enums.retain(|e| e.depth <= depth);
     }
 
-    /// `__EnumStart( @var, collection, [lDescend] )`: arrays, strings,
+    /// `__EnumStart( @var, collection, [lDescend], [@var2, collection2, ...] )`:
+    /// arrays, strings,
     /// hashes and objects of classes made for it can be enumerated;
     /// anything else is error 1602. Always .T.; the loop then ends at once
     /// for a value that is not a collection.
@@ -763,7 +777,33 @@ impl Vm {
             given: Value::Nil,
             descend,
             steps,
+            others: Vec::new(),
         });
+        if ok && raw.len() > 3 {
+            for pair in raw[3..].chunks(2) {
+                let collection = pair.get(1).map(|v| self.read(v)).unwrap_or(Value::Nil);
+                let var = pair[0].clone();
+                let depth = self.frames.len();
+                if !matches!(
+                    collection,
+                    Value::Array(_) | Value::String(..) | Value::Hash(_)
+                ) {
+                    let args = [collection, Value::int_put(1)];
+                    return Err(RtError::base(gen::ARG, 1602, "array access", &args).into());
+                }
+                let level = self.enums.last_mut().expect("just added");
+                level.others.push(Enumeration {
+                    collection,
+                    var,
+                    index: 0,
+                    depth,
+                    given: Value::Nil,
+                    descend,
+                    steps: Steps::Items,
+                    others: Vec::new(),
+                });
+            }
+        }
         if !ok {
             return Err(RtError::base(
                 gen::ARG,
@@ -836,7 +876,7 @@ impl Vm {
         let Some(level) = self
             .enums
             .iter()
-            .rposition(|e| matches!((&e.var, &var), (Value::Ref(a), Value::Ref(b)) if a == b))
+            .rposition(|e| matches!(var, Value::Ref(cell) if e.of_cell(cell).is_some()))
             .or(self.enums.len().checked_sub(1))
         else {
             return Value::Nil;
@@ -847,10 +887,19 @@ impl Vm {
         };
         if let (b"BASE", Some(base)) = (message.as_slice(), raw.get(2)) {
             let base = self.read(base);
-            self.enums[level].collection = base.clone();
+            let e = &mut self.enums[level];
+            let other = e.others.iter_mut().find(|e| e.var == var);
+            match other {
+                Some(other) => other.collection = base.clone(),
+                None => e.collection = base.clone(),
+            }
             return base;
         }
         let e = &self.enums[level];
+        let e = match var {
+            Value::Ref(cell) => e.of_cell(cell).unwrap_or(e),
+            _ => e,
+        };
         let len = match &e.collection {
             Value::Array(a) => self.heap.items(*a).len(),
             Value::String(s, _) => s.len(),
@@ -891,16 +940,29 @@ impl Vm {
     }
 
     /// `__EnumNext()`: moves to the next element and gives it to the
-    /// variable; .F. after the last one.
+    /// variable; .F. after the last one, and with several collections
+    /// after the last one of the shortest.
     fn enum_next(&mut self, out: &mut dyn Write) -> Result<bool, Fault> {
         self.drop_stale_enums();
-        if self.enums.last().is_some_and(|e| e.steps != Steps::Items) {
-            return self.enum_object_next(out);
+        if self.enums.last().is_some_and(|e| e.steps != Steps::Items)
+            && !self.enum_object_next(out)?
+        {
+            return Ok(false);
         }
         let Some(mut e) = self.enums.pop() else {
             return Ok(false);
         };
-        self.enum_write_back(&e);
+        let mut found = e.steps != Steps::Items || self.enum_item_next(&mut e);
+        for other in &mut e.others {
+            found = found && self.enum_item_next(other);
+        }
+        self.enums.push(e);
+        Ok(found)
+    }
+
+    /// The next element of an array, a string or a hash.
+    fn enum_item_next(&mut self, e: &mut Enumeration) -> bool {
+        self.enum_write_back(e);
         if e.descend && e.index == 0 {
             e.index = 1 + match &e.collection {
                 Value::Array(array) => self.heap.items(*array).len(),
@@ -912,8 +974,7 @@ impl Vm {
         if !e.descend {
             e.index += 1;
         } else if e.index <= 1 {
-            self.enums.push(e);
-            return Ok(false);
+            return false;
         } else {
             e.index -= 1;
         }
@@ -940,8 +1001,7 @@ impl Vm {
             }
             e.given = value;
         }
-        self.enums.push(e);
-        Ok(found)
+        found
     }
 
     /// The next element of a loop over an object.

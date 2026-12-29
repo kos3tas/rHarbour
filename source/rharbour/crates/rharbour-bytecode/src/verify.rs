@@ -40,6 +40,13 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
             });
         }
     }
+    if let Some((slot, name)) = module.globals.iter().find(|g| g.0 >= module.static_count) {
+        return Err(VerifyError {
+            function: String::new(),
+            pc: 0,
+            message: format!("static {slot} of GLOBAL {name} out of range"),
+        });
+    }
     for function in &module.functions {
         let fail = |pc: usize, message: String| VerifyError {
             function: function.name.clone(),
@@ -48,6 +55,9 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
         };
         if function.param_count > function.slot_count {
             return Err(fail(0, "more parameters than slots".into()));
+        }
+        if let Some(s) = function.captures.iter().find(|s| **s >= function.slot_count) {
+            return Err(fail(0, format!("captured slot {s} out of range")));
         }
         let code = &function.code;
         let mut depth: Vec<Option<u32>> = vec![None; code.len()];
@@ -74,6 +84,7 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
                     return Err(fail(pc, format!("string {i} out of range")))
                 }
                 Op::Call { symbol, .. } | Op::Send { symbol, .. } | Op::PushFunc(symbol)
+                | Op::CallList(symbol) | Op::SendList(symbol)
                     if *symbol as usize >= module.symbols.len() =>
                 {
                     return Err(fail(pc, format!("symbol {symbol} out of range")))
@@ -115,9 +126,7 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
                     let Some(block) = module.functions.get(*func as usize) else {
                         return Err(fail(pc, format!("block function {func} out of range")));
                     };
-                    if usize::from(block.param_count) + captures.len()
-                        != usize::from(block.slot_count)
-                    {
+                    if captures.len() != block.captures.len() {
                         return Err(fail(pc, "capture count does not match the block".into()));
                     }
                     if let Some(s) = captures.iter().find(|s| **s >= function.slot_count) {

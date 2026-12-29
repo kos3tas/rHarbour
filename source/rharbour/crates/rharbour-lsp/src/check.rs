@@ -14,7 +14,7 @@ const MAX_PROBLEMS: usize = 200;
 /// Words that stand before `(` without being a function.
 const NOT_CALLS: &[&str] = &[
     "IF", "IIF", "ELSEIF", "WHILE", "CASE", "SWITCH", "RETURN", "FOR", "TO", "STEP", "IN", "EACH", "DO", "BREAK",
-    "NOT", "AND", "OR", "LOCAL", "STATIC", "USING", "WITH", "SELF", "SUPER", "_GET_", "NIL",
+    "NOT", "AND", "OR", "LOCAL", "STATIC", "USING", "WITH", "SELF", "SUPER", "_GET_", "NIL", "HB_QWITH",
 ];
 
 #[derive(Debug)]

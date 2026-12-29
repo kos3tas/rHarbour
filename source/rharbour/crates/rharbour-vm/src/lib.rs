@@ -33,7 +33,7 @@ mod serial;
 mod term;
 
 use natives::Native;
-use rharbour_bytecode::{MacroCompiler, Module, Op};
+use rharbour_bytecode::{MacroCompiler, MacroKind, Module, Op, Phase};
 use rharbour_runtime::error::gen;
 use rharbour_runtime::fs::{name_bytes, Files};
 use rharbour_runtime::{
@@ -256,7 +256,9 @@ pub struct Vm {
     symbols: Vec<Symbol>,
     symbol_ids: HashMap<Rc<str>, u32>,
     /// Compiled macros by text and kind.
-    macro_units: HashMap<(Vec<u8>, bool), (u32, bool)>,
+    macro_units: HashMap<(Vec<u8>, MacroKind), (u32, bool)>,
+    /// The GLOBAL variables, shared by the modules that name them.
+    globals: HashMap<String, CellRef>,
     macro_compiler: Option<MacroCompiler>,
     stack: Vec<Value>,
     frames: Vec<Frame>,
@@ -348,6 +350,7 @@ impl Vm {
             symbols: Vec::new(),
             symbol_ids: HashMap::new(),
             macro_units: HashMap::new(),
+            globals: HashMap::new(),
             macro_compiler: None,
             stack: Vec::new(),
             frames: Vec::new(),
@@ -495,8 +498,19 @@ impl Vm {
         let statics = if unit == 0 { 0 } else { self.statics.len() };
         self.statics
             .resize(statics + module.static_count as usize, Value::Nil);
+        for (slot, name) in &module.globals {
+            let cell = match self.globals.get(name) {
+                Some(cell) => *cell,
+                None => {
+                    let cell = self.heap.new_cell(Value::Nil);
+                    self.globals.insert(name.clone(), cell);
+                    cell
+                }
+            };
+            self.statics[statics + *slot as usize] = Value::Ref(cell);
+        }
         for (index, function) in module.functions.iter().enumerate() {
-            if function.is_static {
+            if function.is_static || function.phase != Phase::Call {
                 continue;
             }
             let id = self.symbol(&function.name) as usize;
@@ -563,6 +577,11 @@ impl Vm {
                 .ok_or_else(|| format!("error: no function {name} to start the program with\n")),
             None => Ok((0..=self.modules)
                 .find_map(|unit| find(unit, "MAIN"))
+                .or_else(|| {
+                    let functions = &self.module(0).functions;
+                    let first = functions.iter().position(|f| f.phase == Phase::Call)?;
+                    Some((0, first as u32))
+                })
                 .unwrap_or((0, 0))),
         }
     }
@@ -571,8 +590,46 @@ impl Vm {
         &self.units[unit as usize].module
     }
 
-    /// Initializes the statics, then runs the entry function (MAIN, else
-    /// the first one) to completion.
+    /// The INIT or EXIT procedures of the program in source order, module
+    /// by module (xHarbour).
+    fn phase_functions(&self, phase: Phase) -> Vec<(u32, u32)> {
+        (0..=self.modules)
+            .flat_map(|unit| {
+                let functions = self.module(unit).functions.iter().enumerate();
+                functions
+                    .filter(|(_, f)| f.phase == phase)
+                    .map(move |(index, _)| (unit, index as u32))
+            })
+            .collect()
+    }
+
+    /// Runs the EXIT procedures after the program ended with `result`.
+    /// QUIT in one of them leaves out the others.
+    fn run_exit_procedures(
+        &mut self,
+        result: Result<Value, Unwind>,
+        out: &mut dyn Write,
+    ) -> Result<Value, Unwind> {
+        let functions = self.phase_functions(Phase::Exit);
+        if functions.is_empty() || matches!(result, Err(Unwind::Fatal(_))) {
+            return result;
+        }
+        // After QUIT its PRIVATE variables are still there, as in xHarbour.
+        self.frames.clear();
+        self.stack.clear();
+        self.pending.clear();
+        if !self.handlers.is_empty() {
+            self.pop_handlers(0);
+        }
+        self.enums.clear();
+        for (unit, func) in functions {
+            self.call_function(unit, func, 0, out)?;
+        }
+        result
+    }
+
+    /// Initializes the statics, runs the INIT procedures, the entry function
+    /// (MAIN, else the first one) and the EXIT procedures.
     pub fn run(&mut self, out: &mut dyn Write) -> Exit {
         self.stack.clear();
         self.frames.clear();
@@ -603,9 +660,14 @@ impl Vm {
                 .map(|arg| Value::string(name_bytes(arg, self.settings.codepage)))
                 .collect();
             let argc = parameters.len();
+            for (unit, init) in self.phase_functions(Phase::Init) {
+                self.stack.extend(parameters.iter().cloned());
+                self.call_function(unit, init, argc, out)?;
+            }
             self.stack.extend(parameters);
             self.call_function(unit, entry, argc, out)
         })();
+        let result = self.run_exit_procedures(result, out);
         if matches!(result, Ok(_) | Err(Unwind::Quit(_) | Unwind::Break(_))) {
             self.destroy_all(out);
         }
@@ -775,8 +837,8 @@ impl Vm {
         Ok(())
     }
 
-    /// Opens a frame for a compiled codeblock: its capture slots, which
-    /// follow the parameters, refer to the cells the block shares.
+    /// Opens a frame for a compiled codeblock: its capture slots refer to
+    /// the cells the block shares.
     fn enter_block(
         &mut self,
         block: &Block,
@@ -786,7 +848,7 @@ impl Vm {
         via: Option<Rc<str>>,
     ) -> Result<(), Unwind> {
         self.enter(unit, func, argc)?;
-        let params = usize::from(self.module(unit).functions[func as usize].param_count);
+        let module = Rc::clone(&self.units[unit as usize].module);
         let frame = self.frames.last_mut().expect("frame");
         frame.via = via;
         frame.block = Some((block.self_class, block.maker));
@@ -796,9 +858,9 @@ impl Vm {
         } else if let Some(class) = &block.class {
             frame.name = Some(Rc::from(format!("(b){class}")));
         }
-        let first = frame.base + params;
-        for (i, cell) in block.captures.iter().enumerate() {
-            self.stack[first + i] = Value::Ref(*cell);
+        let slots = &module.functions[func as usize].captures;
+        for (slot, cell) in slots.iter().zip(&block.captures) {
+            self.stack[frame.base + usize::from(*slot)] = Value::Ref(*cell);
         }
         Ok(())
     }
@@ -1129,8 +1191,8 @@ impl Vm {
                                 _ => Value::Nil,
                             };
                             self.stack.truncate(height - pops as usize);
-                            if pushes > 0 {
-                                self.stack.push(value);
+                            for _ in 0..pushes {
+                                self.stack.push(value.clone());
                             }
                             continue;
                         }
@@ -1422,6 +1484,58 @@ impl Vm {
                 self.stack.push(array);
                 self.maybe_collect();
             }
+            Op::PushParams { by_ref } => {
+                let extra = &self.frames.last().expect("frame").extra;
+                let items = if *by_ref {
+                    extra.clone()
+                } else {
+                    extra.iter().map(|v| self.read(v)).collect()
+                };
+                let array = self.heap.array(items);
+                self.stack.push(array);
+                self.maybe_collect();
+            }
+            Op::ListAdd => {
+                let value = self.pop();
+                if let Some(Value::Array(list)) = self.stack.last() {
+                    self.heap.items_mut(*list).push(value);
+                }
+            }
+            Op::ListJoin => {
+                let value = self.pop();
+                let items = self.list_items(value);
+                if let Some(Value::Array(list)) = self.stack.last() {
+                    self.heap.items_mut(*list).extend(items);
+                }
+            }
+            Op::MacroList => self.macro_push(MacroKind::List)?,
+            Op::CallList(symbol) => {
+                let symbol = callee(self, symbol);
+                self.with_list(out, |vm, argc, out| vm.call(symbol, argc, out))?;
+            }
+            Op::SendList(symbol) => {
+                let symbol = global(self, symbol);
+                self.with_list(out, |vm, argc, out| vm.send(symbol, argc, out))?;
+            }
+            Op::MacroCallList => {
+                self.with_list(out, |vm, argc, out| vm.macro_call(argc, out))?;
+            }
+            Op::IndexList => {
+                let list = self.pop();
+                let mut items = self.list_items(list);
+                let last = items.pop().unwrap_or(Value::Nil);
+                let mut base = self.pop();
+                for index in items {
+                    base = if self.overloads(&base, "__OPARRAYINDEX") {
+                        self.send_message(base, "__OPARRAYINDEX", &[index], out)?
+                    } else {
+                        ops::hash_default(&mut self.heap, &base, &index);
+                        ops::index(&self.heap, &base, &index)?
+                    };
+                }
+                self.stack.push(base);
+                self.stack.push(last);
+            }
             Op::Index => {
                 if self.operator_call(2, "__OPARRAYINDEX", out)? {
                     return Ok(None);
@@ -1656,7 +1770,7 @@ impl Vm {
                     Action::Return(value) => return Ok(self.do_return(value, stop)),
                 }
             }
-            Op::MacroPush => self.macro_push(out)?,
+            Op::MacroPush => self.macro_push(MacroKind::Value)?,
             Op::MacroPop => self.macro_pop(out)?,
             Op::MacroCall(argc) => {
                 let depth = self.frames.len();
@@ -1699,6 +1813,44 @@ impl Vm {
             }
         }
         Ok(None)
+    }
+
+    /// The items of an argument list; another value, which an error block
+    /// may have put in its place, is a list of one.
+    fn list_items(&self, list: Value) -> Vec<Value> {
+        match list {
+            Value::Array(list) => self.heap.items(list).to_vec(),
+            other => vec![other],
+        }
+    }
+
+    /// Makes a call with the items of the array on the top of the stack as
+    /// its arguments. After an error the array is there again, so that the
+    /// call can be retried.
+    fn with_list(
+        &mut self,
+        out: &mut dyn Write,
+        call: impl FnOnce(&mut Self, usize, &mut dyn Write) -> Result<(), Fault>,
+    ) -> Result<(), Fault> {
+        let height = self.stack.len();
+        let below = height.checked_sub(2).map(|i| self.stack[i].clone());
+        let list = self.pop();
+        let items = self.list_items(list.clone());
+        let argc = items.len();
+        self.stack.extend(items);
+        let depth = self.frames.len();
+        self.clear_ret();
+        let result = call(self, argc, out);
+        if matches!(result, Err(Fault::Error(..))) {
+            self.stack.truncate(height - 1);
+            if self.stack.len() < height - 1 {
+                self.stack.extend(below);
+            }
+            self.stack.push(list);
+        }
+        result?;
+        self.builtin_ret(depth);
+        Ok(())
     }
 
     /// Calls the function of a global symbol with `argc` arguments on the

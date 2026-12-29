@@ -16,6 +16,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+/// How long the program may take to start before the user learns that the
+/// adapter waits for it.
+const START_TIME: Duration = Duration::from_secs(20);
+
 /// How long a program may take to end after the editor has gone.
 const END_TIME: Duration = Duration::from_secs(6);
 
@@ -363,7 +367,16 @@ impl Adapter {
 
     /// Waits for the program and passes its messages to the editor.
     fn accept(self: Arc<Self>, listener: &TcpListener, token: &str) {
+        let start = Instant::now();
+        let mut told = false;
         let mut reader = loop {
+            if !told && start.elapsed() > START_TIME {
+                told = true;
+                self.editor.output(
+                    "console",
+                    "The program has not connected to the debugger yet, still waiting.\n",
+                );
+            }
             match listener.accept() {
                 Ok((stream, _)) => {
                     if let Some(reader) = self.greet(stream, token) {

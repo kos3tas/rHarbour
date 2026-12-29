@@ -608,6 +608,7 @@ impl<'a> Scan<'a> {
         let kind = [
             ("LOCAL", VarKind::Local),
             ("STATIC", VarKind::Static),
+            ("GLOBAL", VarKind::Static),
             ("PRIVATE", VarKind::Private),
             ("PUBLIC", VarKind::Public),
             ("MEMVAR", VarKind::Memvar),
@@ -623,7 +624,7 @@ impl<'a> Scan<'a> {
             let alias = (1..s.list.len())
                 .find(|at| kind == VarKind::Field && s.is(*at, "IN"))
                 .map(|at| s.word(at + 1).to_string());
-            let mut i = 1;
+            let mut i = 1 + usize::from(s.is(0, "GLOBAL") && s.is(1, "EXTERNAL"));
             while i < s.list.len() {
                 if !s.word(i).is_empty() {
                     vars.push(Var { name: s.name(i), kind, alias: alias.clone() });
@@ -886,6 +887,19 @@ RETURN a + b
         let labels: Vec<String> = out.functions.iter().map(Function::label).collect();
         assert_eq!(labels, ["Person:New", "Person:Old", "Person:Last"]);
         assert_eq!(out.functions[0].returns, [vec![Link { name: "Self".into(), call: false }]]);
+    }
+
+    #[test]
+    fn globals_and_init_procedures() {
+        let out = scan(
+            "GLOBAL a := 1, b\nGLOBAL EXTERNAL c\nINIT PROCEDURE Start( x AS NUMERIC, ... )\n\
+             LOCAL bBlock := {|n|\nLOCAL z := n\nRETURN z\n}\nRETURN\n",
+        );
+        let names: Vec<&str> = out.vars.iter().map(|v| v.name.text.as_str()).collect();
+        assert_eq!(names, ["a", "b", "c"]);
+        assert_eq!(out.functions[0].params, ["x", "..."]);
+        let names: Vec<&str> = out.functions[0].vars.iter().map(|v| v.name.text.as_str()).collect();
+        assert_eq!(names, ["x", "n", "bBlock", "z"]);
     }
 
     #[test]

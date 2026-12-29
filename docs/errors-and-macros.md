@@ -65,6 +65,7 @@ END
 - Inside TRY the error block is a breaking block, so every error ends in CATCH as an `Error` object; after TRY (and in CATCH) the original block applies again.
 - FINALLY runs after a normal end, after CATCH and also when leaving through BREAK or RETURN; the postponed action is executed after FINALLY.
 - FINALLY may call functions of the program, including those that have a TRY of their own. The postponed action waits for them (golden test `finally_calls`).
+- `ALWAYS` in `BEGIN SEQUENCE` does the same for a BREAK; the error block stays as it was.
 - Without CATCH, the error or the BREAK value propagates further after FINALLY.
 - TRY without both CATCH and FINALLY is the error `TRY section requires a CATCH or FINALLY handler`. EXIT/LOOP from a CATCH followed by FINALLY, and from FINALLY, is an error.
 - `Throw( oErr )` runs the error block with your own object; outside TRY the object must have `CanSubstitute`, otherwise a block that returns leads to error 9001.
@@ -84,6 +85,9 @@ An unknown message is error 1004 `Class: 'X' has no exported method`, an unknown
 | `x&cVar.y`, `&a.b` | a word composed of text and variables |
 | `&cVar := v`, `&cVar += v`, `&cVar++` | assignment to what the string names (a variable, an array element) |
 | `&cFun( args )` | calling a function by name |
+| `f( &cList )`, `{ &cList }`, `a[ &cList ]` | the text may hold several expressions separated by commas |
+| `&cAlias->field`, `alias->&cField`, `( xAlias )->&cField` | a field whose alias or name is in a variable, also in an assignment |
+| `o:&cName`, `o:&cName( args )`, `o:&cName := v` | the text is the name of a message |
 | `PRIVATE &cName`, `PUBLIC &cName` | declaration by name |
 | `"Hello &cName."` | in a string literal, `&name` is replaced with the value of the memvar at run time |
 
@@ -102,6 +106,6 @@ An unknown message is error 1004 `Class: 'X' has no exported method`, an unknown
 ## Implementation
 
 - The parser creates `Sequence`, `Try`, `MacroDecl` and the expressions `Macro`, `MacroCall`, `Send`; it stores the text of a code block with a macro. Sema checks the rules above, IR has the terminators `SeqBegin` and `GuardBegin` (FINALLY) and the instructions `SeqEnd`, `GuardEnd`, `EndFinally`, `Macro*`, `Send`.
-- The bytecode has format version 4; older `.rbc` files have to be compiled again.
+- `.rbc` files of an older format version have to be compiled again (now version 11).
 - The VM keeps code in units (0 = the program, others = compiled macros) and a global symbol table. The handler stack records sequences and FINALLY; the stack of postponed actions holds a BREAK or RETURN waiting for the end of FINALLY.
 - Macros are compiled by the crate `rharbour-compiler` (`compile_macro`); the VM receives it as a function pointer, so it does not depend on the compiler.

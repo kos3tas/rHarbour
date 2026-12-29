@@ -1,7 +1,7 @@
 //! Resolved program: names are bound to slots and literals are evaluated.
 
 use rharbour_source::Span;
-pub use rharbour_syntax::ast::{BinaryOp, UnaryOp};
+pub use rharbour_syntax::ast::{BinaryOp, Phase, UnaryOp};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
@@ -10,6 +10,8 @@ pub struct Program {
     pub functions: Vec<Function>,
     /// Number of STATIC variables of the whole module.
     pub static_count: u32,
+    /// Static slot and upper-case name of each GLOBAL variable.
+    pub globals: Vec<(u32, String)>,
     /// Upper-case name of each STATIC variable and the function that
     /// declares it (`None`: file-wide).
     pub statics: Vec<(String, Option<String>)>,
@@ -51,8 +53,7 @@ pub enum Area {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FunctionKind {
     Function,
-    /// Codeblock body; its slots are the block parameters followed by the
-    /// captured variables.
+    /// Codeblock body.
     Block,
     /// `(_INITSTATICS)`.
     Init,
@@ -64,9 +65,13 @@ pub struct Function {
     pub name: String,
     pub kind: FunctionKind,
     pub is_static: bool,
+    pub phase: Phase,
     pub param_count: u16,
     /// Names of all slots: parameters first, then locals (or captures).
     pub slots: Vec<String>,
+    /// For a codeblock: the slot of each captured variable, in the order
+    /// of `captures` of [`ExprKind::Block`].
+    pub captures: Vec<u16>,
     pub body: Vec<Stmt>,
     pub span: Span,
     pub line: u32,
@@ -134,8 +139,10 @@ pub enum StmtKind {
         body: Vec<Stmt>,
         recover: Option<Handler>,
     },
-    /// `TRY … [CATCH [var] …] [FINALLY …] END`.
+    /// `TRY … [CATCH [var] …] [FINALLY …] END`, or `BEGIN SEQUENCE …
+    /// [RECOVER …] ALWAYS … END` when `is_try` is false.
     Try {
+        is_try: bool,
         body: Vec<Stmt>,
         catch: Option<Handler>,
         finally: Option<Vec<Stmt>>,
@@ -161,9 +168,24 @@ pub struct Expr {
     pub span: Span,
 }
 
+impl Expr {
+    /// Whether the expression gives a list of values, allowed only as a
+    /// call argument, an array item or an index.
+    pub fn is_list(&self) -> bool {
+        matches!(self.kind, ExprKind::Params { .. } | ExprKind::MacroList(_))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExprKind {
     Nil,
+    /// `...`: the arguments beyond the declared parameters, as references
+    /// where they were passed so when `by_ref`.
+    Params {
+        by_ref: bool,
+    },
+    /// `&expr` where a list of values may stand.
+    MacroList(Box<Expr>),
     Logical(bool),
     Int(i64),
     /// Date constant as a julian day number (0 is the empty date).

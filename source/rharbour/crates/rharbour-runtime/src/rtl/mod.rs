@@ -50,6 +50,7 @@ const FUNCTIONS: &[(&str, Builtin)] = &[
     ("STR", str),
     ("VALTYPE", valtype),
     ("__SWITCHEQ", switch_eq),
+    ("__ALIASTEXT", alias_text),
     ("HB_DEFAULT", hb_default),
     ("HB_DEFAULTVALUE", hb_default_value),
     ("LEN", len),
@@ -173,6 +174,25 @@ fn switch_eq(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
         _ => false,
     };
     Ok(Value::Logical(equal))
+}
+
+/// `__AliasText( xAlias, cField )`: the macro text of `(xAlias)->&cField`.
+/// A field that is no string goes back as it is, an error of the macro.
+fn alias_text(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    let field = args.get(1).cloned().unwrap_or(Value::Nil);
+    let Value::String(name, _) = &field else {
+        return Ok(field);
+    };
+    let mut text = match args.first() {
+        Some(Value::String(alias, _)) => alias.to_vec(),
+        Some(alias) if alias.is_numeric() => {
+            format!("({})", alias.as_f64().unwrap_or(0.0) as i64).into_bytes()
+        }
+        _ => return Err(RtError::base(crate::error::gen::ARG, 1065, "&", args)),
+    };
+    text.extend_from_slice(b"->");
+    text.extend_from_slice(name);
+    Ok(Value::string(text))
 }
 
 /// Type of a value as Harbour's `hb_itemTypeCmp()` compares it: numbers

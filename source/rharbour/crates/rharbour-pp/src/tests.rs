@@ -206,3 +206,30 @@ fn directives_in_results_are_run() {
         "QOut ( 5 )\n"
     );
 }
+
+#[test]
+fn rules_can_be_removed() {
+    // The newest rule with the pattern goes, the names of markers do not matter.
+    let text = "#xcommand A <x> => one( <x> )\n#xcommand A <x> => two( <x> )\nA 1\n\
+        #xuncommand A <y>\nA 1\n#xuncommand A <y> =>\n#ifndef X\nA( 1 )\n#endif\n";
+    assert_eq!(pp(text), "two ( 1 )\none ( 1 )\nA ( 1 )\n");
+    // One word removes every rule that starts with it, of the same kind.
+    let text = "#translate F( <x> ) => 1\n#translate F( <x>, <y> ) => 2\n#xtranslate F{} => 3\n\
+        #untranslate F\nx := F( 1 ) + F( 1, 2 )\n";
+    assert_eq!(pp(text), "x := F ( 1 ) + F ( 1 , 2 )\n");
+}
+
+#[test]
+fn statements_of_codeblocks_are_preprocessed() {
+    let text = "#command RUN2 <x> WITH <b> => r( <b>, <x> )\n#define N 5\nRUN2 1 WITH {|x|\n\
+        ? N\n#ifdef N\n? x\n#else\n? 3\n#endif\n}\ny := 1\n";
+    assert_eq!(
+        pp(text),
+        "r ( { | x |\nQOut ( 5 )\nQOut ( x )\n} , 1 )\ny := 1\n"
+    );
+}
+
+#[test]
+fn strings_with_a_prefix_stay_whole() {
+    assert_eq!(pp("? e\"a\\\"b\", d\"2026-01-02\"\n"), "QOut ( e\"a\\\"b\" , d\"2026-01-02\" )\n");
+}

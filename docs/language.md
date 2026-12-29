@@ -19,21 +19,35 @@ STATIC FUNCTION CountLines( cFile )   // callable only from this file
    RETURN MLCount( hb_MemoRead( cFile ) )
 ```
 
-- The program starts with the first function of the first file. A file with a statement outside a function starts with an implicit procedure named after the file.
+- The program starts with the function `Main()`, or without one with the first function of the first file. A file with a statement outside a function starts with an implicit procedure named after the file.
 - Upper and lower case do not matter in names and keywords. Keywords can be shortened to four letters (`FUNC`, `RETU`), as in Clipper.
 - A statement ends at the end of the line. `;` at the end of the line continues it, `;` inside the line separates statements.
 - Comments: `// text`, `&& text`, `/* text */`, `* text` and `NOTE text` at the start of a line.
+
+### Start and end of a program
+
+```foxpro
+INIT PROCEDURE OpenLog( cFile )     // runs before Main(), with its parameters
+   ? "starting", cFile
+   RETURN
+
+EXIT PROCEDURE CloseLog()           // runs after Main(), after QUIT and after an error
+   ? "the end"
+   RETURN
+```
+
+Several of them run in the order in which they are written, file by file. `QUIT` in an `INIT PROCEDURE` leaves out the others and `Main()`; `QUIT` in an `EXIT PROCEDURE` leaves out the remaining ones. A program cannot call them by name. `ANNOUNCE` and `DYNAMIC` are accepted and change nothing.
 
 ## Values
 
 | Type | `ValType()` | Literal |
 | --- | --- | --- |
-| string | `C` | `"text"`, `'text'`, `[text]` |
+| string | `C` | `"text"`, `'text'`, `[text]`; with escapes `e"two\r\nlines"` |
 | memo | `M` | the content of a memo field |
 | number | `N` | `12`, `-1.5`, `0xFF` |
 | logical | `L` | `.T.`, `.F.` (also `.Y.`, `.N.`) |
-| date | `D` | `{^ 2026/12/29 }`, `SToD( "20261229" )` |
-| date with time | `T` | `{^ 2026/12/29 14:30:00 }` |
+| date | `D` | `{^ 2026/12/29 }`, `0d20261229`, `d"2026-12-29"`; `0d0` is an empty date |
+| date with time | `T` | `{^ 2026/12/29 14:30:00 }`, `t"2026-12-29 14:30:00"` |
 | array | `A` | `{ 1, "two", { 3 } }` |
 | hash | `H` | `{ "a" => 1, "b" => 2 }`, empty `{ => }` |
 | code block | `B` | `{\| x, y \| x + y }` |
@@ -54,6 +68,15 @@ Strings are sequences of bytes, see [Code pages](code-pages.md). The first eleme
 | `FIELD name IN people` | says that `name` is a field of a table |
 
 `LOCAL` and `STATIC` come before the first executable statement of a function. An assignment to an undeclared name creates a `PRIVATE` variable.
+
+A type can follow every name: `LOCAL nCount AS NUMERIC := 0`, `FUNCTION f( cName AS CHARACTER )`, `PRIVATE a AS ARRAY OF NUMERIC`, `LOCAL o AS CLASS Customer`. It is a note for the reader, rHarbour does not check it.
+
+Several source files can share a variable without making it `PUBLIC` (xHarbour):
+
+```foxpro
+GLOBAL g_cUser := "nobody"          // in one file, before the first function
+GLOBAL EXTERNAL g_cUser             // in the others
+```
 
 ## Operators
 
@@ -130,6 +153,14 @@ FOR EACH xItem IN aItems        // arrays, strings and hashes
    ? xItem:__enumIndex(), xItem
 NEXT
 
+FOR EACH cName, nAge IN aNames, aAges   // two arrays at once, up to the end of the shorter one
+   ? cName, nAge
+NEXT
+
+FOR EACH xItem IN aItems DESCEND        // from the last one
+   ? xItem
+NEXT
+
 DO WHILE ! Eof()
    IF FIELD->PRICE > 100
       EXIT                      // leaves the loop
@@ -155,6 +186,16 @@ FUNCTION Largest( ... )
    RETURN nMax
 ```
 
+`...` also passes the arguments on. After named parameters it means the others:
+
+```foxpro
+PROCEDURE Log( cLevel, ... )
+   LOCAL aValues := { ... }         // an array of the other arguments
+   QOut( cLevel + ":", ... )        // the same arguments for another function
+   ? Len( aValues )
+   RETURN
+```
+
 Missing arguments are `NIL`, extra ones are allowed. `@Discount()` is a reference to a function that `Do()` and `hb_ExecFromArray()` can call.
 
 ## Code blocks and macros
@@ -169,6 +210,18 @@ AEval( aNames, {| c, i | QOut( i, c ) } )
 cExpr := "Upper( NAME ) + CITY"
 ? &cExpr                                        // evaluates the text
 bKey := &( "{|| " + cExpr + " }" )              // a block from a text
+```
+
+A block can have statements of its own. They start on the line after the parameters, and `}` stands at the start of a line:
+
+```foxpro
+bGrade := {| nPoints |
+   LOCAL cGrade := "C"
+   IF nPoints > 90
+      RETURN "A"
+   ENDIF
+   RETURN cGrade
+}
 ```
 
 A block remembers the local variables of the place where it was created. A macro sees `PRIVATE` and `PUBLIC` variables and fields, not `LOCAL` ones.
@@ -191,6 +244,8 @@ BEGIN SEQUENCE
    Print()
 RECOVER USING xReason
    ? xReason
+ALWAYS                          // like FINALLY, may be left out
+   CloseAll()
 END SEQUENCE
 ```
 
@@ -221,6 +276,15 @@ PROCEDURE Main()
    oAccount:Pay( 100 )
    ? oAccount:Owner, oAccount:Balance
    RETURN
+```
+
+`WITH OBJECT` saves writing the object again and again:
+
+```foxpro
+WITH OBJECT Account():New( "Bob" )
+   :Pay( 50 )
+   ? :Owner, :Balance
+END WITH
 ```
 
 Inheritance, visibility, operators and the rest are in [Classes and objects](classes.md).

@@ -1004,7 +1004,7 @@ impl Vm {
             return Ok(found.clone());
         }
         let compiler = self.macro_compiler.ok_or("no compiler for expressions")?;
-        let mut module = compiler(text, false)
+        let mut module = compiler(text, rharbour_bytecode::MacroKind::Value)
             .map_err(|e| {
                 let line = e.lines().next().unwrap_or("syntax error");
                 line.split_once("]: ").map_or(line, |(_, text)| text).to_string()
@@ -1050,6 +1050,9 @@ impl Vm {
             pure &= !matches!(
                 op,
                 Op::Call { .. }
+                    | Op::CallList(_)
+                    | Op::MacroCallList
+                    | Op::MacroList
                     | Op::MacroCall(_)
                     | Op::MacroPush
                     | Op::MacroPop

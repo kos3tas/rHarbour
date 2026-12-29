@@ -51,6 +51,8 @@ fn show_alias(alias: Option<&Alias>) -> String {
 fn show(expr: &Expr) -> String {
     match &expr.kind {
         ExprKind::Nil => "NIL".into(),
+        ExprKind::Params => "...".into(),
+        ExprKind::With => "WITH".into(),
         ExprKind::Logical(v) => if *v { ".T." } else { ".F." }.into(),
         ExprKind::Number(n) => n.clone(),
         ExprKind::String(s) => format!("{:?}", String::from_utf8_lossy(s)),
@@ -67,7 +69,10 @@ fn show(expr: &Expr) -> String {
                 .map(|p| p.name.clone())
                 .collect::<Vec<_>>()
                 .join(","),
-            body.iter().map(show).collect::<Vec<_>>().join(",")
+            match body {
+                BlockBody::Exprs(body) => body.iter().map(show).collect::<Vec<_>>().join(","),
+                BlockBody::Stmts(body) => format!("{} statements", body.len()),
+            }
         ),
         ExprKind::Call { name, args } => format!(
             "{}({})",
@@ -443,7 +448,7 @@ fn sequences_and_try() {
          TRY\n x := 2\nCATCH oErr\n x := 3\nFINALLY\n x := 4\nEND\n",
     );
     let body = &module.functions[0].body;
-    let StmtKind::Sequence { body: seq, recover } = &body[0].kind else {
+    let StmtKind::Sequence { body: seq, recover, .. } = &body[0].kind else {
         panic!("not a sequence: {:?}", body[0].kind);
     };
     assert_eq!(seq.len(), 2);
@@ -611,4 +616,70 @@ fn harbour_declarations_and_references() {
     assert_eq!(cases[0].text.as_deref(), Some(&b".htm"[..]));
     assert_eq!((cases[1].value, cases[1].text.as_deref()), (97, Some(&b"a"[..])));
     assert_eq!(default.as_ref().map(Vec::len), Some(1));
+}
+
+/// The expression of `? <text>` in a function that may use `...`.
+fn shown(text: &str) -> String {
+    let module = parse_ok(&format!("PROCEDURE Main( ... )\nx := {text}\n"));
+    let StmtKind::Expr(expr) = &module.functions[0].body[0].kind else {
+        panic!("expected an expression");
+    };
+    let ExprKind::Assign { value, .. } = &expr.kind else {
+        panic!("expected an assignment");
+    };
+    show(value)
+}
+
+#[test]
+fn literals_with_a_prefix() {
+    assert_eq!(shown("0d20261231"), "{^2026/12/31}");
+    assert_eq!(shown("d\"2026-12-31\""), "{^2026/12/31}");
+    assert_eq!(shown("0d0"), "{^0/0/0}");
+    assert_eq!(shown(r#"e"a\tb\x41\"\101""#), r#""a\tbA\"A""#);
+    assert!(shown("t\"2026-12-31 10:11:12.5\"").contains("2026,12,31,10,11,12,500"));
+    for bad in ["0d20261301", "0d2026", "d\"2026-02-30\"", "t\"25:00\""] {
+        let errors = parse_err(&format!("PROCEDURE Main\nx := {bad}\n"));
+        assert!(errors.contains("E2015"), "{bad}: {errors}");
+    }
+}
+
+#[test]
+fn arguments_and_blocks_of_any_length() {
+    assert_eq!(shown("F( 1, ... )"), "F(1,...)");
+    let module = parse_ok(
+        "FUNCTION F( a AS NUMERIC, ... )\nLOCAL b := {|x, ...|\n   LOCAL y := x\n   RETURN y\n}\nRETURN b\n",
+    );
+    let function = &module.functions[0];
+    assert!(function.variadic);
+    assert_eq!(function.params.len(), 1);
+    let StmtKind::Local(decls) = &function.body[0].kind else {
+        panic!("expected LOCAL");
+    };
+    let ExprKind::Block { body: BlockBody::Stmts(body), variadic, .. } =
+        &decls[0].init.as_ref().unwrap().kind
+    else {
+        panic!("expected a codeblock with statements");
+    };
+    assert!(variadic);
+    assert_eq!(body.len(), 2);
+}
+
+#[test]
+fn init_and_exit_procedures() {
+    let module = parse_ok("PROCEDURE Main\nINIT PROCEDURE A\nEXIT PROCEDURE B\n");
+    let functions: Vec<_> = module.functions.iter().map(|f| (f.name.name.as_str(), f.phase)).collect();
+    assert_eq!(
+        functions,
+        [("Main", Phase::Call), ("A$", Phase::Init), ("B$", Phase::Exit)]
+    );
+}
+
+#[test]
+fn with_object_and_globals() {
+    let module = parse_ok("GLOBAL g := 1\nPROCEDURE Main\nWITH OBJECT o\n:a := :b\nEND\n");
+    assert!(matches!(module.functions[0].body[0].kind, StmtKind::Global(_)));
+    let StmtKind::WithObject { body, .. } = &module.functions[1].body[0].kind else {
+        panic!("expected WITH OBJECT");
+    };
+    assert_eq!(body.len(), 1);
 }

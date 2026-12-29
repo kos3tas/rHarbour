@@ -32,6 +32,9 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
     ("DO", "DO CASE … ENDCASE", "DO CASE\nCASE ${1:condition}\n   $0\nOTHERWISE\nENDCASE"),
     ("SWITCH", "SWITCH … ENDSWITCH", "SWITCH ${1:value}\nCASE ${2:constant}\n   $0\n   EXIT\nDEFAULT\nENDSWITCH"),
     ("BEGIN", "BEGIN SEQUENCE … END", "BEGIN SEQUENCE\n   $0\nRECOVER USING ${1:oError}\nEND SEQUENCE"),
+    ("WITH", "WITH OBJECT … END", "WITH OBJECT ${1:oObject}\n   $0\nEND WITH"),
+    ("INIT", "INIT PROCEDURE … RETURN", "INIT PROCEDURE ${1:Name}()\n\n   $0\n\nRETURN"),
+    ("EXIT", "EXIT PROCEDURE … RETURN", "EXIT PROCEDURE ${1:Name}()\n\n   $0\n\nRETURN"),
     ("TRY", "TRY … CATCH … END", "TRY\n   $0\nCATCH ${1:oError}\nEND"),
     ("FUNCTION", "FUNCTION … RETURN", "FUNCTION ${1:Name}( $2 )\n\n   $0\n\nRETURN ${3:NIL}"),
     ("PROCEDURE", "PROCEDURE … RETURN", "PROCEDURE ${1:Name}( $2 )\n\n   $0\n\nRETURN"),
@@ -45,20 +48,21 @@ const SNIPPETS: &[(&str, &str, &str)] = &[
 ];
 
 const STATEMENTS: &[&str] = &[
-    "BEGIN SEQUENCE", "BREAK", "CASE", "CATCH", "CREATE CLASS", "DO CASE", "DO WHILE", "ELSE", "ELSEIF", "END",
-    "ENDCASE", "ENDCLASS", "ENDDO", "ENDIF", "ENDSWITCH", "EXIT", "FIELD", "FINALLY", "FOR", "FOR EACH", "FUNCTION",
-    "IF", "LOCAL", "LOOP", "MEMVAR", "METHOD", "NEXT", "OTHERWISE", "PARAMETERS", "PRIVATE", "PROCEDURE", "PUBLIC",
+    "ALWAYS", "ANNOUNCE", "BEGIN SEQUENCE", "BREAK", "CASE", "CATCH", "CREATE CLASS", "DO CASE", "DO WHILE", "ELSE", "ELSEIF", "END",
+    "ENDCASE", "ENDCLASS", "ENDDO", "ENDIF", "ENDSWITCH", "EXIT", "EXIT PROCEDURE", "FIELD", "FINALLY", "FOR", "FOR EACH", "FUNCTION",
+    "GLOBAL", "GLOBAL EXTERNAL", "IF", "INIT PROCEDURE", "LOCAL", "LOOP", "MEMVAR", "METHOD", "NEXT", "OTHERWISE", "PARAMETERS", "PRIVATE", "PROCEDURE", "PUBLIC",
     "RECOVER USING", "RETURN", "STATIC", "STATIC FUNCTION", "STATIC PROCEDURE", "SWITCH", "TRY",
+    "WITH OBJECT",
 ];
 
 const CLASS_BODY: &[&str] = &[
     "ACCESS", "ASSIGN", "CLASSDATA", "CLASSVAR", "DATA", "DESTRUCTOR", "ENDCLASS", "ERROR HANDLER", "EXPORTED:",
-    "HIDDEN:", "MESSAGE", "METHOD", "PROTECTED:", "VAR",
+    "FRIEND CLASS", "FRIEND FUNCTION", "HIDDEN:", "MESSAGE", "METHOD", "PROTECTED:", "VAR",
 ];
 
 const DIRECTIVES: &[&str] = &[
     "command", "define", "elif", "else", "endif", "error", "if", "ifdef", "ifndef", "include", "pragma", "stdout",
-    "translate", "undef", "xcommand", "xtranslate",
+    "translate", "uncommand", "undef", "untranslate", "xcommand", "xtranslate", "xuncommand", "xuntranslate",
 ];
 
 const EXPRESSION_WORDS: &[&str] = &["NIL", "Self"];
@@ -237,7 +241,7 @@ impl<'a> List<'a> {
         }
         // Names after these words are new ones.
         let previous = s.word(count.wrapping_sub(1)).to_ascii_uppercase();
-        let declares = ["FUNCTION", "PROCEDURE", "LOCAL", "STATIC", "MEMVAR", "PARAMETERS"];
+        let declares = ["FUNCTION", "PROCEDURE", "LOCAL", "STATIC", "GLOBAL", "MEMVAR", "PARAMETERS"];
         if declares.contains(&previous.as_str()) && !is_start {
             if previous == "STATIC" {
                 self.add('a', "FUNCTION", kind::KEYWORD, "", None);

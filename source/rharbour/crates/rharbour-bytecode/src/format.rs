@@ -6,8 +6,10 @@
 //! u32 string count, then each: u32 length, bytes
 //! u32 symbol count, then each: str
 //! u32 static count, u32 init function + 1 (0: none)
+//! u32 global count, then each: u32 static, str name
 //! u32 function count, then each:
-//!   str name, u8 flags (bit 0 = static), u16 params, u16 slots,
+//!   str name, u8 flags (1 = static, 2 = INIT, 4 = EXIT), u16 params,
+//!   u16 slots, u16 captured variable count, u16 slot of each,
 //!   u32 line, u32 instruction count, instructions
 //! u8 1 when debug information follows (compiled with `-b`), else 0:
 //!   str code page of the sources (empty: UTF-8)
@@ -18,11 +20,11 @@
 //! `str` is a u32 length followed by UTF-8 bytes. An instruction is a one
 //! byte opcode followed by its operands.
 
-use crate::{DebugInfo, Function, FunctionDebug, Module, Op, StaticDebug};
+use crate::{DebugInfo, Function, FunctionDebug, Module, Op, Phase, StaticDebug};
 use std::fmt;
 
 pub const MAGIC: &[u8; 4] = b"RHBC";
-pub const FORMAT_VERSION: u16 = 10;
+pub const FORMAT_VERSION: u16 = 11;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
@@ -83,6 +85,15 @@ mod opcode {
     pub const MEMVAR_PRIVATE: u8 = 0x58;
     pub const MEMVAR_PUBLIC: u8 = 0x59;
     pub const MEMVAR_PARAM: u8 = 0x5A;
+    pub const PUSH_PARAMS: u8 = 0x90;
+    pub const PUSH_PARAM_REFS: u8 = 0x91;
+    pub const MACRO_LIST: u8 = 0x92;
+    pub const LIST_ADD: u8 = 0x93;
+    pub const LIST_JOIN: u8 = 0x94;
+    pub const CALL_LIST: u8 = 0x95;
+    pub const SEND_LIST: u8 = 0x96;
+    pub const MACRO_CALL_LIST: u8 = 0x97;
+    pub const INDEX_LIST: u8 = 0x98;
     pub const ARRAY_NEW: u8 = 0x18;
     pub const INDEX: u8 = 0x19;
     pub const INDEX_STORE: u8 = 0x1A;
@@ -175,12 +186,26 @@ pub fn encode(module: &Module) -> Vec<u8> {
     }
     w.u32(module.static_count);
     w.u32(module.init.map_or(0, |i| i + 1));
+    w.u32(module.globals.len() as u32);
+    for (slot, name) in &module.globals {
+        w.u32(*slot);
+        w.bytes(name.as_bytes());
+    }
     w.u32(module.functions.len() as u32);
     for f in &module.functions {
         w.bytes(f.name.as_bytes());
-        w.u8(u8::from(f.is_static));
+        w.u8(u8::from(f.is_static)
+            | match f.phase {
+                Phase::Call => 0,
+                Phase::Init => 2,
+                Phase::Exit => 4,
+            });
         w.u16(f.param_count);
         w.u16(f.slot_count);
+        w.u16(f.captures.len() as u16);
+        for slot in &f.captures {
+            w.u16(*slot);
+        }
         w.u32(f.line);
         w.u32(f.code.len() as u32);
         for op in &f.code {
@@ -311,6 +336,22 @@ pub fn encode(module: &Module) -> Vec<u8> {
                     w.u8(ARRAY_NEW);
                     w.u32(*n);
                 }
+                Op::PushParams { by_ref } => {
+                    w.u8(if *by_ref { PUSH_PARAM_REFS } else { PUSH_PARAMS })
+                }
+                Op::MacroList => w.u8(MACRO_LIST),
+                Op::ListAdd => w.u8(LIST_ADD),
+                Op::ListJoin => w.u8(LIST_JOIN),
+                Op::CallList(symbol) => {
+                    w.u8(CALL_LIST);
+                    w.u32(*symbol);
+                }
+                Op::SendList(symbol) => {
+                    w.u8(SEND_LIST);
+                    w.u32(*symbol);
+                }
+                Op::MacroCallList => w.u8(MACRO_CALL_LIST),
+                Op::IndexList => w.u8(INDEX_LIST),
                 Op::Index => w.u8(INDEX),
                 Op::IndexStore => w.u8(INDEX_STORE),
                 Op::IndexStoreKeep => w.u8(INDEX_STORE_KEEP),
@@ -466,12 +507,21 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
         .collect::<Result<_, _>>()?;
     let static_count = r.u32()?;
     let init = r.u32()?.checked_sub(1);
+    let globals = (0..r.count()?)
+        .map(|_| Ok((r.u32()?, r.string()?)))
+        .collect::<Result<_, _>>()?;
     let mut functions = Vec::new();
     for _ in 0..r.count()? {
         let name = r.string()?;
-        let is_static = r.u8()? & 1 != 0;
+        let flags = r.u8()?;
+        let phase = match flags & 6 {
+            2 => Phase::Init,
+            4 => Phase::Exit,
+            _ => Phase::Call,
+        };
         let param_count = r.u16()?;
         let slot_count = r.u16()?;
+        let captures = (0..r.u16()?).map(|_| r.u16()).collect::<Result<_, _>>()?;
         let line = r.u32()?;
         let count = r.count()?;
         let mut code = Vec::with_capacity(count);
@@ -531,6 +581,15 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
                 DUP => Op::Dup,
                 DUP2 => Op::Dup2,
                 ARRAY_NEW => Op::ArrayNew(r.u32()?),
+                PUSH_PARAMS => Op::PushParams { by_ref: false },
+                PUSH_PARAM_REFS => Op::PushParams { by_ref: true },
+                MACRO_LIST => Op::MacroList,
+                LIST_ADD => Op::ListAdd,
+                LIST_JOIN => Op::ListJoin,
+                CALL_LIST => Op::CallList(r.u32()?),
+                SEND_LIST => Op::SendList(r.u32()?),
+                MACRO_CALL_LIST => Op::MacroCallList,
+                INDEX_LIST => Op::IndexList,
                 INDEX => Op::Index,
                 INDEX_STORE => Op::IndexStore,
                 INDEX_STORE_KEEP => Op::IndexStoreKeep,
@@ -592,9 +651,11 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
         }
         functions.push(Function {
             name,
-            is_static,
+            is_static: flags & 1 != 0,
+            phase,
             param_count,
             slot_count,
+            captures,
             line,
             code,
         });
@@ -613,6 +674,7 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
         strings,
         symbols,
         static_count,
+        globals,
         init,
         functions,
         debug,

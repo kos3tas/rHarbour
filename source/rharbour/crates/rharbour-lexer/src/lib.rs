@@ -296,6 +296,10 @@ impl Lexer<'_> {
             b'\\' => self.single(TokenKind::Backslash),
             b'"' | b'\'' => self.string(c),
             b'[' if self.mode != Mode::Rule && !self.after_value() => self.string(b']'),
+            // `e"a\tb"` (xHarbour), `d"2026-12-31"` and `t"…"` (Harbour).
+            b'e' | b'E' | b'd' | b'D' | b't' | b'T' if self.peek(1) == b'"' => {
+                self.prefixed_string(c.eq_ignore_ascii_case(&b'e'))
+            }
             b'0'..=b'9' => self.number(),
             b'.' if self.peek(1).is_ascii_digit() => self.number(),
             b'.' if self.mode == Mode::Rule && self.rule_dot() => {}
@@ -444,6 +448,24 @@ impl Lexer<'_> {
             self.error("E1001", "unterminated string", start, self.pos);
             self.push(TokenKind::String, start, self.pos);
         }
+    }
+
+    /// A string with a letter before the quote; in an escaped one `\` takes
+    /// the next character with it.
+    fn prefixed_string(&mut self, escaped: bool) {
+        let start = self.pos;
+        self.pos += 2;
+        while self.pos < self.bytes.len() && !matches!(self.bytes[self.pos], b'"' | b'\n') {
+            let skip = escaped && self.bytes[self.pos] == b'\\' && self.peek(1) != b'\n';
+            self.pos += if skip { 2 } else { 1 };
+        }
+        self.pos = self.pos.min(self.bytes.len());
+        if self.peek(0) == b'"' {
+            self.pos += 1;
+        } else {
+            self.error("E1001", "unterminated string", start, self.pos);
+        }
+        self.push(TokenKind::String, start, self.pos);
     }
 
     fn number(&mut self) {

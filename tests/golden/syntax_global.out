@@ -1,0 +1,10 @@
+
+init main
+init other          5
+         5 NIL          2
+other          5 set own
+         6          6
+       100
+other        100 set own
+exit main
+exit other        101

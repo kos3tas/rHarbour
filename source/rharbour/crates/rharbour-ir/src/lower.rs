@@ -6,6 +6,7 @@ pub fn lower(program: &hir::Program) -> Program {
     Program {
         functions: program.functions.iter().map(lower_function).collect(),
         static_count: program.static_count,
+        globals: program.globals.clone(),
         init: program.init,
     }
 }
@@ -36,6 +37,8 @@ fn lower_function(function: &hir::Function) -> Function {
     Function {
         name: function.name.clone(),
         is_static: function.is_static,
+        phase: function.phase,
+        captures: function.captures.clone(),
         param_count: function.param_count,
         slot_count: function.slots.len() as u16,
         line: function.line,
@@ -305,6 +308,7 @@ impl Builder {
                 body,
                 catch,
                 finally,
+                is_try,
             } => {
                 let end = self.new_block();
                 let after = self.new_block();
@@ -318,7 +322,7 @@ impl Builder {
                     self.switch_to(guarded);
                     finally_block
                 });
-                self.protected(body, true, after);
+                self.protected(body, *is_try, after);
                 match catch {
                     Some(handler) => self.handler(handler),
                     None => {
@@ -376,11 +380,41 @@ impl Builder {
         self.stmts(&handler.body);
     }
 
-    fn args(&mut self, args: &[hir::Expr]) -> u16 {
+    /// Pushes call arguments and returns their number. When their number
+    /// is known only at run time (`...` or a macro among them), they are
+    /// pushed as one array and the result is `None`.
+    fn args(&mut self, args: &[hir::Expr]) -> Option<u16> {
+        if args.iter().any(hir::Expr::is_list) {
+            self.list(args);
+            return None;
+        }
         for arg in args {
             self.expr(arg);
         }
-        args.len() as u16
+        Some(args.len() as u16)
+    }
+
+    /// Pushes an array of the values, with the items of the lists among
+    /// them in their place.
+    fn list(&mut self, items: &[hir::Expr]) {
+        let plain = items.iter().take_while(|e| !e.is_list()).count();
+        for item in &items[..plain] {
+            self.expr(item);
+        }
+        self.emit(Inst::ArrayNew(plain as u32));
+        for item in &items[plain..] {
+            self.expr(item);
+            self.emit(if item.is_list() { Inst::ListJoin } else { Inst::ListAdd });
+        }
+    }
+
+    /// Pushes an array index; a list indexes the base below it with its
+    /// first items.
+    fn index(&mut self, index: &hir::Expr) {
+        self.expr(index);
+        if index.is_list() {
+            self.emit(Inst::IndexList);
+        }
     }
 
     /// `++` or `--` of the value on the stack; for a postfix one the old
@@ -442,6 +476,14 @@ impl Builder {
                 }
                 self.emit(Inst::Store(var.clone()));
             }
+            hir::ExprKind::Params { by_ref } => self.emit(Inst::PushParams { by_ref: *by_ref }),
+            hir::ExprKind::MacroList(text) => {
+                self.expr(text);
+                self.emit(Inst::MacroList);
+            }
+            hir::ExprKind::Array(items) if items.iter().any(hir::Expr::is_list) => {
+                self.list(items);
+            }
             hir::ExprKind::Array(items) => {
                 for item in items {
                     self.expr(item);
@@ -450,7 +492,7 @@ impl Builder {
             }
             hir::ExprKind::Index { base, index } => {
                 self.expr(base);
-                self.expr(index);
+                self.index(index);
                 self.emit(Inst::Index);
             }
             // `a[i] := v` evaluates the value first, as the xHarbour compiler does.
@@ -463,7 +505,7 @@ impl Builder {
                 self.expr(value);
                 self.emit(Inst::Dup);
                 self.expr(base);
-                self.expr(index);
+                self.index(index);
                 self.emit(Inst::IndexStore);
             }
             hir::ExprKind::AssignIndex {
@@ -473,7 +515,7 @@ impl Builder {
                 value,
             } => {
                 self.expr(base);
-                self.expr(index);
+                self.index(index);
                 self.emit(Inst::Dup2);
                 self.emit(Inst::Index);
                 self.expr(value);
@@ -487,7 +529,7 @@ impl Builder {
                 prefix,
             } => {
                 self.expr(base);
-                self.expr(index);
+                self.index(index);
                 self.emit(Inst::Dup2);
                 self.emit(Inst::Index);
                 self.emit(Inst::IncDec(*increment));
@@ -527,11 +569,12 @@ impl Builder {
                 self.switch_to(join);
             }
             hir::ExprKind::Call { name, args } => {
-                let argc = self.args(args);
-                self.emit(Inst::Call {
-                    name: name.clone(),
-                    argc,
-                });
+                let name = name.clone();
+                let call = match self.args(args) {
+                    Some(argc) => Inst::Call { name, argc },
+                    None => Inst::CallList(name),
+                };
+                self.emit(call);
             }
             hir::ExprKind::Unary { op, expr } => {
                 self.expr(expr);
@@ -598,8 +641,8 @@ impl Builder {
             }
             hir::ExprKind::MacroCall { name, args } => {
                 self.expr(name);
-                let argc = self.args(args);
-                self.emit(Inst::MacroCall(argc));
+                let call = self.args(args).map_or(Inst::MacroCallList, Inst::MacroCall);
+                self.emit(call);
             }
             hir::ExprKind::MacroText(text) => {
                 self.emit(Inst::PushString(text.clone()));
@@ -656,11 +699,12 @@ impl Builder {
                 args,
             } => {
                 self.expr(object);
-                let argc = self.args(args);
-                self.emit(Inst::Send {
-                    name: message.clone(),
-                    argc,
-                });
+                let name = message.clone();
+                let send = match self.args(args) {
+                    Some(argc) => Inst::Send { name, argc },
+                    None => Inst::SendList(name),
+                };
+                self.emit(send);
             }
             hir::ExprKind::AssignSend {
                 object,
@@ -758,6 +802,8 @@ mod tests {
                 name: "MAIN".into(),
                 kind: FunctionKind::Function,
                 is_static: false,
+                phase: Phase::Call,
+                captures: Vec::new(),
                 param_count: 0,
                 slots: vec!["I".into()],
                 body,
@@ -765,6 +811,7 @@ mod tests {
                 line: 1,
             }],
             static_count: 0,
+            globals: Vec::new(),
             init: None,
         };
         let ir = lower(&program);

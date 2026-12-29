@@ -163,7 +163,7 @@ impl Vm {
     /// Evaluates the text of a macro (`hb_macroCompile()` and
     /// `hb_macroRun()`); `None` when it does not compile.
     fn eval_text(&mut self, text: &[u8], out: &mut dyn Write) -> Result<Option<Value>, Fault> {
-        let Some((unit, _)) = self.compile_macro(text, false) else {
+        let Some((unit, _)) = self.compile_macro(text, rharbour_bytecode::MacroKind::Value) else {
             return Ok(None);
         };
         let stop = self.frames.len();

@@ -21,14 +21,35 @@ pub fn parse_macro(
     stream: &TokenStream,
     diagnostics: &mut Diagnostics,
 ) -> Option<Expr> {
+    macro_items(sources, stream, diagnostics, false)?.pop()
+}
+
+/// Parses a macro used as a list of values: `f( &cList )`.
+pub fn parse_macro_list(
+    sources: &SourceMap,
+    stream: &TokenStream,
+    diagnostics: &mut Diagnostics,
+) -> Option<Vec<Expr>> {
+    macro_items(sources, stream, diagnostics, true)
+}
+
+fn macro_items(
+    sources: &SourceMap,
+    stream: &TokenStream,
+    diagnostics: &mut Diagnostics,
+    list: bool,
+) -> Option<Vec<Expr>> {
     let mut parser = Parser::new(sources, stream, diagnostics);
-    let expr = parser.expr().ok()?;
+    let mut items = vec![parser.expr().ok()?];
+    while list && parser.eat(TokenKind::Comma) {
+        items.push(parser.expr().ok()?);
+    }
     parser.eat(TokenKind::Newline);
     if parser.kind() != TokenKind::Eof {
         parser.unexpected("end of the macro");
         return None;
     }
-    Some(expr)
+    Some(items)
 }
 
 struct Parser<'a> {
@@ -41,6 +62,8 @@ struct Parser<'a> {
     block_depth: usize,
     /// A macro variable was used in the outermost codeblock being parsed.
     block_macro: bool,
+    /// Codeblocks with statements being parsed.
+    stmt_blocks: usize,
 }
 
 /// Marker for a syntax error that was already reported.
@@ -192,6 +215,7 @@ impl<'a> Parser<'a> {
             diagnostics,
             block_depth: 0,
             block_macro: false,
+            stmt_blocks: 0,
         }
     }
 
@@ -238,6 +262,26 @@ impl<'a> Parser<'a> {
         let token = *self.tokens.get(self.pos + offset)?;
         (token.kind == TokenKind::Ident)
             .then(|| keyword(self.text(token).to_ascii_uppercase()))
+    }
+
+    /// Skips `AS type` after a name in a declaration. The types are for
+    /// the reader and for the checks of xHarbour (`-w3`); the value of a
+    /// variable can be of any type.
+    fn skip_type(&mut self) {
+        if !self.at_word("AS") || self.kind_at(1) != TokenKind::Ident {
+            return;
+        }
+        self.bump();
+        let mut word = self.word_at(0);
+        self.bump();
+        if word.as_deref() == Some("ARRAY") && self.at_word("OF") {
+            self.bump();
+            word = self.word_at(0);
+            self.bump();
+        }
+        if matches!(word.as_deref(), Some("CLASS" | "ENUMERATION")) && self.kind() == TokenKind::Ident {
+            self.bump();
+        }
     }
 
     fn at_word(&self, word: &str) -> bool {
@@ -312,6 +356,8 @@ impl<'a> Parser<'a> {
             functions.push(Function {
                 kind: FunctionKind::Implicit,
                 is_static: false,
+                phase: Phase::Call,
+                variadic: false,
                 name: Ident {
                     name: module_name.to_ascii_uppercase(),
                     span: Span::new(start.file, 0, 0),
@@ -335,20 +381,33 @@ impl<'a> Parser<'a> {
     }
 
     fn at_function_header(&self) -> bool {
+        self.function_header().is_some()
+    }
+
+    /// `[INIT | EXIT | UTILITY | CRITICAL] [STATIC] FUNCTION | PROCEDURE
+    /// name`: the number of words before FUNCTION or PROCEDURE, when the
+    /// function runs and whether it is STATIC. UTILITY and CRITICAL
+    /// (xHarbour) change nothing: there are no threads.
+    fn function_header(&self) -> Option<(usize, Phase, bool)> {
+        let mut at = 0;
+        let mut phase = Phase::Call;
         match self.word_at(0).as_deref() {
-            Some("FUNCTION" | "PROCEDURE") => self.kind_at(1) == TokenKind::Ident,
-            Some("STATIC") => {
-                matches!(self.word_at(1).as_deref(), Some("FUNCTION" | "PROCEDURE"))
-                    && self.kind_at(2) == TokenKind::Ident
-            }
-            _ => false,
+            Some("INIT") => (at, phase) = (1, Phase::Init),
+            Some("EXIT") => (at, phase) = (1, Phase::Exit),
+            Some("UTILITY" | "CRITICAL") => at = 1,
+            _ => {}
         }
+        let is_static = phase == Phase::Call && self.word_at(at).as_deref() == Some("STATIC");
+        at += usize::from(is_static);
+        (matches!(self.word_at(at).as_deref(), Some("FUNCTION" | "PROCEDURE"))
+            && self.kind_at(at + 1) == TokenKind::Ident)
+            .then_some((at, phase, is_static))
     }
 
     fn function(&mut self) -> PResult<Function> {
         let start = self.tok().span;
-        let is_static = self.at_word("STATIC");
-        if is_static {
+        let (words, phase, is_static) = self.function_header().unwrap_or_default();
+        for _ in 0..words {
             self.bump();
         }
         let kind = if self.word_at(0).as_deref() == Some("FUNCTION") {
@@ -357,36 +416,50 @@ impl<'a> Parser<'a> {
             FunctionKind::Procedure
         };
         self.bump();
-        let name = self.ident("function name")?;
-        let mut params = Vec::new();
-        // `( ... )`: any number of parameters, read with HB_AParams() and
-        // PValue(); the extra arguments are kept anyway.
-        if self.kind() == TokenKind::LParen
-            && self.kind_at(1) == TokenKind::Ellipsis
-            && self.kind_at(2) == TokenKind::RParen
-        {
-            self.bump();
-            self.bump();
-            self.bump();
-        } else if self.eat(TokenKind::LParen) && !self.eat(TokenKind::RParen) {
-            loop {
-                params.push(self.ident("parameter name")?);
-                if self.eat(TokenKind::RParen) {
-                    break;
-                }
-                self.expect(TokenKind::Comma, "`,` or `)`")?;
-            }
+        let mut name = self.ident("function name")?;
+        if phase != Phase::Call {
+            // As in xHarbour, so that no call can reach it and modules can
+            // use the same name.
+            name.name.push('$');
         }
+        let mut params = Vec::new();
+        // `( a, ... )`: any number of further parameters, read with
+        // HB_AParams() and PValue() or passed on by `...`.
+        let mut variadic = false;
+        if self.eat(TokenKind::LParen) && !self.eat(TokenKind::RParen) {
+            (params, variadic) = self.params("parameter name", TokenKind::RParen, "`)`")?;
+        }
+        self.skip_type();
         self.expect_end_of_statement()?;
         let body = self.function_body();
         Ok(Function {
             kind,
             is_static,
+            phase,
             name,
             params,
+            variadic,
             body,
             span: self.span_from(start),
         })
+    }
+
+    /// Parameter names up to and including `close`, and whether `...` ends
+    /// them.
+    fn params(&mut self, what: &str, close: TokenKind, close_text: &str) -> PResult<(Vec<Ident>, bool)> {
+        let mut params = Vec::new();
+        loop {
+            if self.eat(TokenKind::Ellipsis) {
+                self.expect(close, close_text)?;
+                return Ok((params, true));
+            }
+            params.push(self.ident(what)?);
+            self.skip_type();
+            if self.eat(close) {
+                return Ok((params, false));
+            }
+            self.expect(TokenKind::Comma, &format!("`,` or {close_text}"))?;
+        }
     }
 
     /// A function body runs until the next function header or the end of
@@ -418,7 +491,7 @@ impl<'a> Parser<'a> {
         let mut stmts = Vec::new();
         loop {
             while self.eat(TokenKind::Newline) {}
-            if self.kind() == TokenKind::Eof || self.at_function_header() {
+            if self.kind() == TokenKind::Eof || self.at_function_header() || self.at_block_end() {
                 return stmts;
             }
             if let Some(word) = self.word_at(0) {
@@ -442,11 +515,17 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// `REQUEST name, …` and `EXTERNAL name, …` only link modules in
-    /// xHarbour: here every function is found when it is called.
+    /// At the `}` that ends a codeblock with statements.
+    fn at_block_end(&self) -> bool {
+        self.stmt_blocks > 0 && self.kind() == TokenKind::RBrace
+    }
+
+    /// `REQUEST name, …`, `EXTERNAL name, …`, `DYNAMIC name, …` and
+    /// `ANNOUNCE name` only link modules in xHarbour: here every function
+    /// is found when it is called.
     fn request(&mut self) -> PResult<bool> {
         if self.kind_at(1) != TokenKind::Ident
-            || !matches!(self.word_at(0).as_deref(), Some("REQUEST" | "EXTERNAL"))
+            || !matches!(self.word_at(0).as_deref(), Some("REQUEST" | "EXTERNAL" | "DYNAMIC" | "ANNOUNCE"))
         {
             return Ok(false);
         }
@@ -475,6 +554,10 @@ impl<'a> Parser<'a> {
 
     fn statement(&mut self) -> PResult<Stmt> {
         let start = self.tok().span;
+        // `THREAD STATIC`: without threads a STATIC variable.
+        if self.at_word("THREAD") && self.word_at(1).as_deref() == Some("STATIC") {
+            self.bump();
+        }
         let word = self.word_at(0);
         let mut next = self.kind_at(1);
         // `IF --n == 2` is an IF; only `if--` alone is the variable IF.
@@ -517,6 +600,23 @@ impl<'a> Parser<'a> {
         let kind = match word.as_deref() {
             Some("LOCAL") if next == TokenKind::Ident => StmtKind::Local(self.decls()?),
             Some("STATIC") if next == TokenKind::Ident => StmtKind::Static(self.decls()?),
+            Some("GLOBAL")
+                if self.word_at(1).as_deref() == Some("EXTERNAL")
+                    && self.kind_at(2) == TokenKind::Ident =>
+            {
+                self.bump();
+                StmtKind::GlobalExternal(self.names()?)
+            }
+            Some("GLOBAL") if next == TokenKind::Ident => StmtKind::Global(self.decls()?),
+            Some("WITH") if self.word_at(1).as_deref() == Some("OBJECT") => {
+                let opener = self.bump().span;
+                self.bump();
+                let object = self.expr()?;
+                self.expect_end_of_statement()?;
+                let body = self.block(&["ENDWITH"]);
+                self.close_block(opener, "WITH OBJECT", &["END", "ENDWITH"])?;
+                StmtKind::WithObject { object, body }
+            }
             Some("PRIVATE") if next == TokenKind::Ident => StmtKind::Private(self.decls()?),
             Some("PUBLIC") if next == TokenKind::Ident => StmtKind::Public(self.decls()?),
             Some(word @ ("PRIVATE" | "PUBLIC"))
@@ -621,6 +721,7 @@ impl<'a> Parser<'a> {
                 | StmtKind::For { .. }
                 | StmtKind::Sequence { .. }
                 | StmtKind::Try { .. }
+                | StmtKind::WithObject { .. }
         ) {
             self.expect_end_of_statement()?;
         }
@@ -654,11 +755,14 @@ impl<'a> Parser<'a> {
     /// `WORD name, name …`
     fn names(&mut self) -> PResult<Vec<Ident>> {
         self.bump();
-        let mut names = vec![self.ident("variable name")?];
-        while self.eat(TokenKind::Comma) {
+        let mut names = Vec::new();
+        loop {
             names.push(self.ident("variable name")?);
+            self.skip_type();
+            if !self.eat(TokenKind::Comma) {
+                return Ok(names);
+            }
         }
-        Ok(names)
     }
 
     /// `WORD name [:= init], …`
@@ -667,8 +771,11 @@ impl<'a> Parser<'a> {
         let mut decls = Vec::new();
         loop {
             let name = self.ident("variable name")?;
+            self.skip_type();
             let init = if self.kind() == TokenKind::LBracket {
-                Some(self.dimensions(&name)?)
+                let array = self.dimensions(&name)?;
+                self.skip_type();
+                Some(array)
             } else if self.eat(TokenKind::Assign) {
                 Some(self.expr()?)
             } else {
@@ -917,7 +1024,8 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// `BEGIN SEQUENCE [WITH block] … [RECOVER [USING var] …] END`
+    /// `BEGIN SEQUENCE [WITH block] … [RECOVER [USING var] …]
+    /// [ALWAYS …] END`
     ///
     /// `WITH block` (Harbour) makes the block the error handler while the
     /// body runs. It becomes a first statement `__SEQBLOCK( block )`, which
@@ -947,7 +1055,7 @@ impl<'a> Parser<'a> {
             None
         };
         self.expect_end_of_statement()?;
-        let mut body = self.block(&["RECOVER"]);
+        let mut body = self.block(&["RECOVER", "ALWAYS", "ENDSEQUENCE"]);
         if let Some(with) = with {
             body.insert(0, with);
         }
@@ -960,7 +1068,7 @@ impl<'a> Parser<'a> {
                 None
             };
             self.expect_end_of_statement()?;
-            let body = self.block(&[]);
+            let body = self.block(&["ALWAYS", "ENDSEQUENCE"]);
             Some(Recover {
                 var,
                 body,
@@ -969,8 +1077,19 @@ impl<'a> Parser<'a> {
         } else {
             None
         };
-        self.close_block(opener, "BEGIN SEQUENCE", &["END"])?;
-        Ok(StmtKind::Sequence { body, recover })
+        let always = if self.at_word("ALWAYS") {
+            self.bump();
+            self.expect_end_of_statement()?;
+            Some(self.block(&["ENDSEQUENCE"]))
+        } else {
+            None
+        };
+        self.close_block(opener, "BEGIN SEQUENCE", &["END", "ENDSEQUENCE"])?;
+        Ok(StmtKind::Sequence {
+            body,
+            recover,
+            always,
+        })
     }
 
     /// `TRY … [CATCH [var] …] [FINALLY …] END`
@@ -1021,7 +1140,7 @@ impl<'a> Parser<'a> {
         let opener = self.bump().span;
         if self.word_at(0).as_deref() == Some("EACH")
             && self.kind_at(1) == TokenKind::Ident
-            && self.word_at(2).as_deref() == Some("IN")
+            && (self.word_at(2).as_deref() == Some("IN") || self.kind_at(2) == TokenKind::Comma)
         {
             return self.for_each(opener);
         }
@@ -1053,19 +1172,37 @@ impl<'a> Parser<'a> {
         })
     }
 
-    /// `FOR EACH var IN expr … NEXT` [DESCEND]` (one variable;
-    /// DESCEND comes from Harbour). It becomes
-    /// `IF __EnumStart( @var, expr [, .T.] ); DO WHILE __EnumNext(); … ENDDO;
+    /// `FOR EACH var, … IN expr, … [DESCEND] … NEXT` (DESCEND comes from
+    /// Harbour). It becomes
+    /// `IF __EnumStart( @var, expr [, lDescend, @var2, expr2 …] ); DO WHILE __EnumNext(); … ENDDO;
     /// __EnumEnd(); ENDIF`, so LOOP and EXIT work as in a DO WHILE.
     fn for_each(&mut self, opener: Span) -> PResult<StmtKind> {
         self.bump(); // EACH
-        let var = self.ident("loop variable")?;
-        self.bump(); // IN
-        let collection = self.expr()?;
-        let descend = self.at_word("DESCEND").then(|| Expr {
-            kind: ExprKind::Logical(true),
-            span: self.bump().span,
-        });
+        let mut vars = vec![self.ident("loop variable")?];
+        while self.eat(TokenKind::Comma) {
+            vars.push(self.ident("loop variable")?);
+        }
+        if !self.at_word("IN") {
+            return Err(self.unexpected("`,` or `IN`"));
+        }
+        self.bump();
+        let mut collections = vec![self.expr()?];
+        while self.eat(TokenKind::Comma) {
+            collections.push(self.expr()?);
+        }
+        if vars.len() != collections.len() {
+            let span = self.span_from(opener);
+            return Err(self.error_at(
+                span,
+                "E2014",
+                "FOR EACH needs one collection for each variable",
+            ));
+        }
+        let descend = self.at_word("DESCEND");
+        let descend_span = self.tok().span;
+        if descend {
+            self.bump();
+        }
         self.expect_end_of_statement()?;
         let body = self.block(&["NEXT"]);
         self.close_block(opener, "FOR", &["NEXT"])?;
@@ -1079,13 +1216,21 @@ impl<'a> Parser<'a> {
             },
             span: opener,
         };
-        let var_ref = Expr {
-            kind: ExprKind::Ref(var.clone()),
-            span: var.span,
-        };
-        let mut start_args = vec![Some(var_ref), Some(collection)];
-        if descend.is_some() {
-            start_args.push(descend);
+        let mut start_args = Vec::new();
+        let several = vars.len() > 1;
+        for (var, collection) in vars.into_iter().zip(collections) {
+            let first = start_args.is_empty();
+            start_args.push(Some(Expr {
+                span: var.span,
+                kind: ExprKind::Ref(var),
+            }));
+            start_args.push(Some(collection));
+            if first && (descend || several) {
+                start_args.push(Some(Expr {
+                    kind: ExprKind::Logical(descend),
+                    span: descend_span,
+                }));
+            }
         }
         let start = call("__ENUMSTART", start_args);
         let looped = Stmt {
@@ -1212,11 +1357,34 @@ impl<'a> Parser<'a> {
         let opener = self.kind();
         let mut expr = self.primary()?;
         if self.kind() == TokenKind::Arrow
-            && matches!(opener, TokenKind::LParen | TokenKind::Int)
+            && matches!(
+                opener,
+                TokenKind::LParen | TokenKind::Int | TokenKind::Amp | TokenKind::MacroText
+            )
         {
-            expr = self.aliased(Alias::Expr(Box::new(expr)))?;
+            // `&cAlias->name`: the string is the alias itself.
+            let alias = match expr.kind {
+                ExprKind::Macro(name) if opener != TokenKind::LParen => name,
+                _ => Box::new(expr),
+            };
+            expr = self.aliased(Alias::Expr(alias))?;
         }
         loop {
+            if self.kind() == TokenKind::Colon
+                && matches!(self.kind_at(1), TokenKind::Amp | TokenKind::MacroText)
+            {
+                // `o:&cName`, `o:&cName( args )`: the string names the message.
+                self.bump();
+                let (message, args) = match self.primary()?.kind {
+                    ExprKind::MacroCall { name, args } => (name, args),
+                    ExprKind::Macro(name) => (name, Vec::new()),
+                    _ => unreachable!("a macro starts with `&`"),
+                };
+                let mut all = vec![Some(expr), Some(*message)];
+                all.extend(args);
+                expr = send_by_name(all);
+                continue;
+            }
             if self.kind() == TokenKind::Colon && self.kind_at(1) == TokenKind::Ident {
                 self.bump();
                 let message = self.ident("message name")?;
@@ -1241,7 +1409,7 @@ impl<'a> Parser<'a> {
             }
             self.bump();
             loop {
-                let index = self.expr()?;
+                let index = self.list_item()?;
                 let span = self.span_from(expr.span);
                 expr = Expr {
                     kind: ExprKind::Index {
@@ -1257,6 +1425,18 @@ impl<'a> Parser<'a> {
             self.expect(TokenKind::RBracket, "`]`")?;
         }
         Ok(expr)
+    }
+
+    /// An expression, or `...` where a list of values may stand.
+    fn list_item(&mut self) -> PResult<Expr> {
+        let token = self.tok();
+        if self.eat(TokenKind::Ellipsis) {
+            return Ok(Expr {
+                kind: ExprKind::Params,
+                span: token.span,
+            });
+        }
+        self.expr()
     }
 
     fn assign_target(&mut self, expr: Expr, what: &str) -> PResult<Target> {
@@ -1284,6 +1464,21 @@ impl<'a> Parser<'a> {
         if let Some(op) = assign_op {
             self.bump();
             let start = expr.span;
+            if let Some((object, message)) = named_message(&expr) {
+                let mut value = self.expr()?;
+                if let Some(op) = op {
+                    let span = value.span;
+                    value = Expr {
+                        kind: ExprKind::Binary {
+                            op,
+                            left: Box::new(expr.clone()),
+                            right: Box::new(value),
+                        },
+                        span,
+                    };
+                }
+                return Ok(assign_by_name(object, message, value));
+            }
             let target = self.assign_target(expr, "assignment")?;
             let value = self.expr()?;
             let span = start.to(value.span);
@@ -1327,17 +1522,15 @@ impl<'a> Parser<'a> {
         let kind = match token.kind {
             TokenKind::Int | TokenKind::Double => {
                 self.bump();
-                ExprKind::Number(self.text(token).to_string())
+                let text = self.text(token).to_string();
+                match text.get(..2) {
+                    Some("0d" | "0D") => return self.date_number(&text[2..], token.span),
+                    _ => ExprKind::Number(text),
+                }
             }
             TokenKind::String => {
                 self.bump();
-                let raw = self.text(token).as_bytes();
-                let inner = if raw.len() >= 2 {
-                    &raw[1..raw.len() - 1]
-                } else {
-                    &raw[1..]
-                };
-                ExprKind::String(inner.to_vec())
+                return self.string(token);
             }
             TokenKind::True | TokenKind::False => {
                 self.bump();
@@ -1386,6 +1579,18 @@ impl<'a> Parser<'a> {
                     span: token.span,
                 })
             }
+            // `:name` in WITH OBJECT: the caller reads the message.
+            TokenKind::Colon
+                if matches!(
+                    self.kind_at(1),
+                    TokenKind::Ident | TokenKind::Amp | TokenKind::MacroText
+                ) =>
+            {
+                return Ok(Expr {
+                    kind: ExprKind::With,
+                    span: token.span,
+                })
+            }
             TokenKind::LBrace if self.is_hash_literal() => return self.hash_literal(),
             TokenKind::LBrace => {
                 self.bump();
@@ -1395,7 +1600,7 @@ impl<'a> Parser<'a> {
                         if matches!(self.kind(), TokenKind::Comma | TokenKind::RBrace) {
                             items.push(None);
                         } else {
-                            items.push(Some(self.expr()?));
+                            items.push(Some(self.list_item()?));
                         }
                         if self.eat(TokenKind::RBrace) {
                             break;
@@ -1415,6 +1620,51 @@ impl<'a> Parser<'a> {
         })
     }
 
+    /// `0dYYYYMMDD` (Harbour); `0d0` is the empty date.
+    fn date_number(&mut self, digits: &str, span: Span) -> PResult<Expr> {
+        let text = match digits {
+            "0" => Some("0000-00-00".to_string()),
+            _ if digits.len() == 8 && digits.is_ascii() => {
+                Some(format!("{}-{}-{}", &digits[..4], &digits[4..6], &digits[6..]))
+            }
+            _ => None,
+        };
+        match text.and_then(|text| date_time(&text, false)) {
+            Some(([year, month, day], _)) => Ok(Expr {
+                kind: ExprKind::Date { year, month, day },
+                span,
+            }),
+            None => Err(self.error_at(span, "E2015", format!("invalid date `0d{digits}`"))),
+        }
+    }
+
+    /// The value of a string token, which may be an escaped string
+    /// `e"…"`, a date `d"…"` or a timestamp `t"…"` (Harbour).
+    fn string(&mut self, token: Token) -> PResult<Expr> {
+        let raw = self.text(token).to_string();
+        let prefix = raw.as_bytes()[0].to_ascii_lowercase();
+        let quoted = if prefix.is_ascii_alphabetic() { &raw[1..] } else { &raw[..] };
+        let inner = if quoted.len() >= 2 {
+            &quoted[1..quoted.len() - 1]
+        } else {
+            &quoted[1..]
+        };
+        let span = token.span;
+        let kind = match prefix {
+            b'e' => return Ok(escaped_string(inner, span)),
+            b'd' | b't' => match date_time(inner, prefix == b't') {
+                Some(([year, month, day], None)) => ExprKind::Date { year, month, day },
+                Some((date, Some(time))) => return Ok(timestamp(date, time, span)),
+                None => {
+                    let what = if prefix == b'd' { "date" } else { "timestamp" };
+                    return Err(self.error_at(span, "E2015", format!("invalid {what} `{inner}`")));
+                }
+            },
+            _ => ExprKind::String(inner.as_bytes().to_vec()),
+        };
+        Ok(Expr { kind, span })
+    }
+
     /// `{^ year/month/day }`, a date, or with a time `{^ [y/m/d] hh:mm
     /// [:ss[.ccc]] [AM|PM] }`, a timestamp (xHarbour `HB_ET_DDATETIME`).
     /// A timestamp becomes a call of the built-in `__DateTimeLit()`.
@@ -1425,7 +1675,8 @@ impl<'a> Parser<'a> {
         let time_only = self.kind() == TokenKind::Int && self.kind_at(1) == TokenKind::Colon;
         if !time_only {
             for (i, part) in parts.iter_mut().enumerate() {
-                if i > 0 {
+                // Harbour writes `-` too.
+                if i > 0 && !self.eat(TokenKind::Minus) {
                     self.expect(TokenKind::Slash, "`/`")?;
                 }
                 *part = self.literal_int("a number of the date")?;
@@ -1477,25 +1728,7 @@ impl<'a> Parser<'a> {
         }
         self.expect(TokenKind::RBrace, "`}`")?;
         let span = self.span_from(start);
-        let int = |value: i64| {
-            Some(Expr {
-                kind: ExprKind::Number(value.to_string()),
-                span,
-            })
-        };
-        Ok(Expr {
-            kind: ExprKind::Call {
-                name: Ident {
-                    name: "__DATETIMELIT".to_string(),
-                    span,
-                },
-                args: [parts[0], parts[1], parts[2], hour, minute, second, millis]
-                    .into_iter()
-                    .map(int)
-                    .collect(),
-            },
-            span,
-        })
+        Ok(timestamp(parts, [hour, minute, second, millis], span))
     }
 
     fn literal_int(&mut self, what: &str) -> PResult<i64> {
@@ -1613,14 +1846,21 @@ impl<'a> Parser<'a> {
         let start = self.bump().span;
         self.bump();
         let mut params = Vec::new();
+        let mut variadic = false;
         if !self.eat(TokenKind::Pipe) {
-            loop {
-                params.push(self.ident("codeblock parameter")?);
-                if self.eat(TokenKind::Pipe) {
-                    break;
-                }
-                self.expect(TokenKind::Comma, "`,` or `|`")?;
-            }
+            (params, variadic) = self.params("codeblock parameter", TokenKind::Pipe, "`|`")?;
+        }
+        if self.kind() == TokenKind::Newline {
+            let stmts = self.block_statements()?;
+            return Ok(Expr {
+                kind: ExprKind::Block {
+                    params,
+                    body: BlockBody::Stmts(stmts),
+                    variadic,
+                    macro_text: None,
+                },
+                span: self.span_from(start),
+            });
         }
         let mut body = Vec::new();
         if !self.eat(TokenKind::RBrace) {
@@ -1635,11 +1875,38 @@ impl<'a> Parser<'a> {
         Ok(Expr {
             kind: ExprKind::Block {
                 params,
-                body,
+                body: BlockBody::Exprs(body),
+                variadic,
                 macro_text: None,
             },
             span: self.span_from(start),
         })
+    }
+
+    /// The statements of a codeblock up to its `}`, which starts a line.
+    /// Macros in them are compiled when the statement runs.
+    fn block_statements(&mut self) -> PResult<Vec<Stmt>> {
+        let outer = (std::mem::take(&mut self.block_depth), self.block_macro);
+        self.stmt_blocks += 1;
+        let mut stmts = Vec::new();
+        loop {
+            stmts.extend(self.block(&[]));
+            if self.kind() == TokenKind::Eof || self.at_function_header() || self.at_block_end() {
+                break;
+            }
+            let token = self.tok();
+            let word = self.text(token).to_string();
+            self.error_at(
+                token.span,
+                "E2002",
+                format!("`{word}` without a matching opening statement"),
+            );
+            self.skip_statement();
+        }
+        self.stmt_blocks -= 1;
+        (self.block_depth, self.block_macro) = outer;
+        self.expect(TokenKind::RBrace, "`}` at the end of the codeblock")?;
+        Ok(stmts)
     }
 
     /// `&name`, `&( expr )` or a macro word, optionally called.
@@ -1755,7 +2022,7 @@ impl<'a> Parser<'a> {
                         span: self.span_from(start),
                     }));
                 } else {
-                    args.push(Some(self.expr()?));
+                    args.push(Some(self.list_item()?));
                 }
                 if self.eat(TokenKind::RParen) {
                     break;
@@ -1797,6 +2064,27 @@ impl<'a> Parser<'a> {
                 span: self.span_from(start),
             });
         }
+        if matches!(self.kind(), TokenKind::Amp | TokenKind::MacroText) {
+            let field = self.macro_name()?;
+            let text = match alias {
+                Alias::Name(name) => alias_text(&name.name, name.span, field),
+                // The value of the expression is a name or a number.
+                Alias::Expr(alias) => Expr {
+                    kind: ExprKind::Call {
+                        name: Ident {
+                            name: "__ALIASTEXT".to_string(),
+                            span: start,
+                        },
+                        args: vec![Some(*alias), Some(field)],
+                    },
+                    span: start,
+                },
+            };
+            return Ok(Expr {
+                kind: ExprKind::Macro(Box::new(text)),
+                span: self.span_from(start),
+            });
+        }
         let name = self.ident("field name")?;
         Ok(Expr {
             span: start.to(name.span),
@@ -1810,6 +2098,10 @@ impl<'a> Parser<'a> {
     fn identifier_expr(&mut self) -> PResult<Expr> {
         let name = self.ident("identifier")?;
         if self.kind() == TokenKind::Arrow {
+            // `M->&name`, `FIELD->&name`.
+            if matches!(self.kind_at(1), TokenKind::Amp | TokenKind::MacroText) {
+                return self.aliased(Alias::Name(name));
+            }
             return match name.key().as_str() {
                 "M" | "MEMVAR" => {
                     self.bump();
@@ -1962,8 +2254,235 @@ fn macro_text_expr(text: &str, span: Span) -> Expr {
     })
 }
 
+/// The macro text `name->field` for an alias identifier.
+fn alias_text(alias: &str, span: Span, field: Expr) -> Expr {
+    Expr {
+        span,
+        kind: ExprKind::Binary {
+            op: BinaryOp::Add,
+            left: Box::new(Expr {
+                kind: ExprKind::String(format!("{alias}->").into_bytes()),
+                span,
+            }),
+            right: Box::new(field),
+        },
+    }
+}
+
+/// A timestamp as a call of the built-in `__DateTimeLit()`.
+fn timestamp(date: [i64; 3], time: [i64; 4], span: Span) -> Expr {
+    let int = |value: &i64| {
+        Some(Expr {
+            kind: ExprKind::Number(value.to_string()),
+            span,
+        })
+    };
+    Expr {
+        kind: ExprKind::Call {
+            name: Ident {
+                name: "__DATETIMELIT".to_string(),
+                span,
+            },
+            args: date.iter().chain(&time).map(int).collect(),
+        },
+        span,
+    }
+}
+
+/// Date and time of a literal.
+type DateTime = ([i64; 3], Option<[i64; 4]>);
+
+/// `yyyy-mm-dd` (also with `/` or `.`) and, for a timestamp, `hh:mm[:ss[.ccc]]`
+/// after a blank or `T`; a timestamp may have only one of the two.
+fn date_time(text: &str, with_time: bool) -> Option<DateTime> {
+    let text = text.trim();
+    let (date, time) = match text.split_once([' ', 'T', 't']) {
+        Some((date, time)) if with_time => (date, Some(time.trim())),
+        Some(_) => return None,
+        None if with_time && text.contains(':') => ("", Some(text)),
+        None => (text, None),
+    };
+    let number = |s: &str| {
+        (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<i64>().ok())?
+    };
+    let mut parts = [0; 3];
+    if !date.is_empty() {
+        let mut fields = date.split(['-', '/', '.']);
+        for part in &mut parts {
+            *part = number(fields.next()?)?;
+        }
+        let days = match parts[1] {
+            2 if parts[0] % 4 == 0 && (parts[0] % 100 != 0 || parts[0] % 400 == 0) => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            1..=12 => 31,
+            _ => 0,
+        };
+        let empty = parts == [0; 3];
+        if fields.next().is_some() || !empty && !(1..=days).contains(&parts[2]) {
+            return None;
+        }
+    }
+    let Some(time) = time else {
+        return Some((parts, with_time.then_some([0; 4])));
+    };
+    let mut clock = [0; 4];
+    for (i, field) in time.split(':').enumerate() {
+        match i {
+            0 | 1 => clock[i] = number(field)?,
+            2 => {
+                let (whole, fraction) = field.split_once('.').unwrap_or((field, "0"));
+                clock[2] = number(whole)?;
+                number(fraction)?;
+                clock[3] = number(&format!("{fraction:0<3}")[..3])?;
+            }
+            _ => return None,
+        }
+    }
+    (time.contains(':') && clock[0] < 24 && clock[1] < 60 && clock[2] < 60)
+        .then_some((parts, Some(clock)))
+}
+
+/// The value of `e"…"`. A byte written by a number above 127 is not text:
+/// it is joined to the string as `Chr( n )`, so that the code page of the
+/// source does not change it.
+fn escaped_string(text: &str, span: Span) -> Expr {
+    let string = |bytes: Vec<u8>| Expr {
+        kind: ExprKind::String(bytes),
+        span,
+    };
+    let bytes = text.as_bytes();
+    let mut parts: Vec<Expr> = Vec::new();
+    let mut plain = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let c = bytes[i];
+        i += 1;
+        if c != b'\\' || i == bytes.len() {
+            plain.push(c);
+            continue;
+        }
+        let c = bytes[i];
+        i += 1;
+        let code = |i: &mut usize, radix: u32, most: usize, first: u32| {
+            let mut value = first;
+            for _ in 0..most {
+                let Some(digit) = bytes.get(*i).and_then(|b| char::from(*b).to_digit(radix)) else {
+                    break;
+                };
+                value = value.wrapping_mul(radix).wrapping_add(digit);
+                *i += 1;
+            }
+            value as u8
+        };
+        let value = match c {
+            b'r' => b'\r',
+            b'n' => b'\n',
+            b't' => b'\t',
+            b'b' => 8,
+            b'f' => 12,
+            b'v' => 11,
+            b'a' => 7,
+            b'x' => code(&mut i, 16, usize::MAX, 0),
+            b'0'..=b'7' => code(&mut i, 8, 2, u32::from(c - b'0')),
+            // `\"`, `\\` and any other character stand for themselves.
+            other => {
+                plain.push(other);
+                continue;
+            }
+        };
+        if value < 128 {
+            plain.push(value);
+            continue;
+        }
+        parts.push(string(std::mem::take(&mut plain)));
+        parts.push(Expr {
+            kind: ExprKind::Call {
+                name: Ident {
+                    name: "CHR".to_string(),
+                    span,
+                },
+                args: vec![Some(Expr {
+                    kind: ExprKind::Number(value.to_string()),
+                    span,
+                })],
+            },
+            span,
+        });
+    }
+    if parts.is_empty() || !plain.is_empty() {
+        parts.push(string(plain));
+    }
+    let mut parts = parts.into_iter();
+    let first = parts.next().expect("one part");
+    parts.fold(first, |left, right| Expr {
+        kind: ExprKind::Binary {
+            op: BinaryOp::Add,
+            left: Box::new(left),
+            right: Box::new(right),
+        },
+        span,
+    })
+}
+
+const SEND_BY_NAME: &str = "__OBJSENDMSG";
+
+/// `__ObjSendMsg( oObject, cMessage, [args] )`.
+fn send_by_name(args: Vec<Option<Expr>>) -> Expr {
+    let span = args[0].as_ref().expect("an object").span;
+    let last = args.iter().rev().flatten().next().expect("a message").span;
+    Expr {
+        kind: ExprKind::Call {
+            name: Ident {
+                name: SEND_BY_NAME.to_string(),
+                span,
+            },
+            args,
+        },
+        span: span.to(last),
+    }
+}
+
+/// The object and the message of `o:&cName`.
+fn named_message(expr: &Expr) -> Option<(Expr, Expr)> {
+    match &expr.kind {
+        ExprKind::Call { name, args } if name.name == SEND_BY_NAME => match args.as_slice() {
+            [Some(object), Some(message)] => Some((object.clone(), message.clone())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `o:&cName := value` sends the message `_name`.
+fn assign_by_name(object: Expr, message: Expr, value: Expr) -> Expr {
+    let span = message.span;
+    let message = Expr {
+        kind: ExprKind::Binary {
+            op: BinaryOp::Add,
+            left: Box::new(Expr {
+                kind: ExprKind::String(b"_".to_vec()),
+                span,
+            }),
+            right: Box::new(message),
+        },
+        span,
+    };
+    send_by_name(vec![Some(object), Some(message), Some(value)])
+}
+
 /// At statement level `x = value` assigns, as in Clipper.
 fn statement_assignment(expr: Expr) -> Expr {
+    if let ExprKind::Binary {
+        op: BinaryOp::Eq,
+        left,
+        right,
+    } = &expr.kind
+    {
+        if let Some((object, message)) = named_message(left) {
+            return assign_by_name(object, message, (**right).clone());
+        }
+    }
     match expr.kind {
         ExprKind::Binary {
             op: BinaryOp::Eq,

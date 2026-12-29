@@ -78,7 +78,7 @@ The number of error arguments follows `hb_paramError()`: missing ones are filled
 ## Dates
 
 - Type `D` is a Julian day (`i32`), an empty date is 0. The computations are in `date.rs` (`hb_dateEncode`/`hb_dateDecode`, `hb_dateFormat`).
-- The literal is `{^ yyyy/mm/dd }` (xHarbour has no `0d…`).
+- The literal is `{^ yyyy/mm/dd }` or, as in Harbour, `0dyyyymmdd` and `d"yyyy-mm-dd"`.
 - `SET DATE [FORMAT] [TO]`, `SET DATE AMERICAN/ANSI/BRITISH/FRENCH/GERMAN/ITALIAN/JAPANESE/USA`, `SET CENTURY`, `SET EPOCH TO` are in `std.ch`.
 - Arithmetic follows `hvm.c`: date ± number, date − date = number of days, date + date adds the days. In a comparison and in a FOR loop a date is a number.
 - Local time is read by `clock.rs` without external crates (`GetLocalTime` on Windows, `localtime_r` elsewhere).

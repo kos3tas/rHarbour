@@ -247,6 +247,7 @@ pub(crate) const FUNCTIONS: &[(&str, DbFn)] = &[
     ("__CLSNEW", Vm::fn_cls_new),
     ("__CLSADDMSG", Vm::fn_cls_add_msg),
     ("__CLSMODMSG", Vm::fn_cls_mod_msg),
+    ("__CLSADDFRIEND", Vm::fn_cls_add_friend),
     ("__CLSDELMSG", Vm::fn_cls_del_msg),
     ("__CLSINST", Vm::fn_cls_inst),
     ("__CLSINSTSUPER", Vm::fn_cls_inst_super),
@@ -1228,6 +1229,23 @@ impl Vm {
         Ok(Value::int_put(handle.into()))
     }
 
+    /// __ClsAddFriend( hClass, @Function() ): Harbour's name.
+    fn fn_cls_add_friend(
+        &mut self,
+        args: &[Value],
+        _out: &mut dyn Write,
+    ) -> Result<Value, Fault> {
+        let handle = handle_arg(self, args.first());
+        if let Some(Value::Func(symbol)) = args.get(1) {
+            if let Target::Function { unit, func } = self.symbols[*symbol as usize].target {
+                if let Some(class) = self.classes.get_mut(handle) {
+                    class.friends.push((unit, func));
+                }
+            }
+        }
+        Ok(Value::Nil)
+    }
+
     /// __ClsAddMsg( hClass, cMessage, pFunc|nID|bBlock, nType, [xInit],
     /// [nScope], [lPersistent], [lCase] )
     fn fn_cls_add_msg(&mut self, args: &[Value], _out: &mut dyn Write) -> Result<Value, Fault> {
@@ -1543,6 +1561,9 @@ impl Vm {
             Value::String(s, _) => String::from_utf8_lossy(s).into_owned(),
             _ => String::new(),
         };
+        // Variables passed by reference stay so.
+        let raw = self.raw_args();
+        let args = if raw.len() == args.len() { &raw } else { args };
         self.send_message(object.clone(), &text, &args[2..], out)
     }
 

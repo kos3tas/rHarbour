@@ -5,7 +5,7 @@ mod lower;
 mod validate;
 
 pub use lower::lower;
-pub use rharbour_sema::hir::{BinaryOp, UnaryOp, Var};
+pub use rharbour_sema::hir::{BinaryOp, Phase, UnaryOp, Var};
 pub use validate::validate;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -56,6 +56,27 @@ pub enum Inst {
     Pop,
     /// Pops `n` values and pushes an array of them.
     ArrayNew(u32),
+    /// Pushes an array of the arguments beyond the declared parameters.
+    PushParams {
+        by_ref: bool,
+    },
+    /// Pops a string, evaluates it as a list of expressions and pushes an
+    /// array of the values.
+    MacroList,
+    /// Pops a value and adds it to the array below it.
+    ListAdd,
+    /// Pops an array and adds its items to the array below it.
+    ListJoin,
+    /// Pops an array and calls the function with its items as arguments.
+    CallList(String),
+    /// Pops an array and the object below it and sends the message.
+    SendList(String),
+    /// Pops an array and the string below it and calls the function the
+    /// string names.
+    MacroCallList,
+    /// Pops an array and the base below it, indexes the base with all but
+    /// the last item and pushes the result and that last item.
+    IndexList,
     /// Pops base and index; pushes `base[index]`.
     Index,
     /// Pops value, base and index (index on top) and stores the value.
@@ -137,6 +158,7 @@ impl Inst {
             | Inst::Load(_)
             | Inst::PushRef(_)
             | Inst::PushFunc(_)
+            | Inst::PushParams { .. }
             | Inst::MakeBlock { .. }
             | Inst::PushArea => (0, 1),
             Inst::SelectAlias(_) => (0, 0),
@@ -156,7 +178,9 @@ impl Inst {
             Inst::ForTest => (3, 1),
             Inst::Call { argc, .. } => (u32::from(*argc), 1),
             Inst::Send { argc, .. } | Inst::MacroCall(argc) => (u32::from(*argc) + 1, 1),
-            Inst::MacroPush | Inst::MacroText => (1, 1),
+            Inst::MacroPush | Inst::MacroText | Inst::MacroList | Inst::CallList(_) => (1, 1),
+            Inst::ListAdd | Inst::ListJoin | Inst::SendList(_) | Inst::MacroCallList => (2, 1),
+            Inst::IndexList => (2, 2),
             Inst::MacroPop => (2, 1),
             Inst::MacroDeclare { .. } => (1, 0),
             Inst::Line(_) | Inst::SeqEnd | Inst::GuardEnd | Inst::EndFinally => (0, 0),
@@ -199,9 +223,12 @@ pub struct Block {
 pub struct Function {
     pub name: String,
     pub is_static: bool,
+    pub phase: Phase,
     pub param_count: u16,
     /// Number of slots including parameters.
     pub slot_count: u16,
+    /// Slots of the captured variables of a codeblock.
+    pub captures: Vec<u16>,
     pub line: u32,
     /// Block 0 is the entry block.
     pub blocks: Vec<Block>,
@@ -212,6 +239,8 @@ pub struct Program {
     /// The first function is the entry point.
     pub functions: Vec<Function>,
     pub static_count: u32,
+    /// Static slot and upper-case name of each GLOBAL variable.
+    pub globals: Vec<(u32, String)>,
     /// Function run before the entry point to initialize statics.
     pub init: Option<u32>,
 }

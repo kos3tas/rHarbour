@@ -17,7 +17,7 @@ use rharbour_source::{FileId, SourceMap, Span};
 use rule::Rule;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use tok::{tokens_text, value_cmp, Cmp, Tok};
+use tok::{tokens_text, value_cmp, Cmp, Tok, BLOCK_LINE};
 
 /// The built-in standard rules, with the Set() specifiers of set.ch first
 /// (xHarbour's std.ch includes set.ch as well).
@@ -368,26 +368,56 @@ impl Pp<'_> {
     }
 
     fn statements(&mut self, id: FileId, tokens: &[Token]) {
-        let mut start = 0;
-        while start < tokens.len() {
-            let mut end = start;
-            while end < tokens.len()
-                && !matches!(tokens[end].kind, TokenKind::Newline | TokenKind::Eof)
-            {
-                end += 1;
+        let mut lines = tokens
+            .split(|t| matches!(t.kind, TokenKind::Newline | TokenKind::Eof))
+            .filter(|line| !line.is_empty());
+        while let Some(line) = lines.next() {
+            self.line(id, line, &mut lines);
+        }
+    }
+
+    /// Preprocesses a line, with the lines of the codeblocks it opens.
+    fn line<'t>(
+        &mut self,
+        id: FileId,
+        line: &'t [Token],
+        lines: &mut dyn Iterator<Item = &'t [Token]>,
+    ) {
+        if line[0].kind == TokenKind::Directive {
+            self.directive(id, line[0]);
+            return;
+        }
+        if self.cond != 0 {
+            return;
+        }
+        let mut toks = self.convert(id, line);
+        while opens_block(&toks) {
+            let end = toks.last().expect("a block starts").span;
+            let end = Span::new(end.file, end.end, end.end);
+            toks.push(Tok::new(TokenKind::Newline, BLOCK_LINE, end, 0));
+            // The statements are preprocessed on their own.
+            let out = std::mem::take(&mut self.out);
+            let mut closing = None;
+            while let Some(line) = lines.next() {
+                if line[0].kind == TokenKind::RBrace && self.cond == 0 {
+                    closing = Some(line);
+                    break;
+                }
+                self.line(id, line, lines);
             }
-            let stmt = &tokens[start..end];
-            start = end + 1;
-            if stmt.is_empty() {
-                continue;
+            for mut tok in std::mem::replace(&mut self.out, out) {
+                if tok.is(TokenKind::Newline) {
+                    tok.text = Rc::from(BLOCK_LINE);
+                }
+                toks.push(tok);
             }
-            if stmt[0].kind == TokenKind::Directive {
-                self.directive(id, stmt[0]);
-            } else if self.cond == 0 {
-                let toks = self.convert(id, stmt);
-                self.statement(toks);
+            match closing {
+                Some(line) => toks.extend(self.convert(id, line)),
+                // The parser reports the missing `}`.
+                None => break,
             }
         }
+        self.statement(toks);
     }
 
     /// Lexer tokens to preprocessor tokens with text and spacing.
@@ -463,6 +493,12 @@ impl Pp<'_> {
                     "COMMAND",
                     "XCOMMAND",
                     "YCOMMAND",
+                    "UNTRANSLATE",
+                    "XUNTRANSLATE",
+                    "YUNTRANSLATE",
+                    "UNCOMMAND",
+                    "XUNCOMMAND",
+                    "YUNCOMMAND",
                     "INCLUDE",
                 ]
                 .iter()
@@ -543,18 +579,8 @@ impl Pp<'_> {
                 }
                 _ => self.error("E4013", "Error in #undef", span),
             }
-        } else if is("TRANSLATE") {
-            self.rule(id, span, Cmp::Dbase, false);
-        } else if is("XTRANSLATE") {
-            self.rule(id, span, Cmp::Std, false);
-        } else if is("YTRANSLATE") {
-            self.rule(id, span, Cmp::Case, false);
-        } else if is("COMMAND") {
-            self.rule(id, span, Cmp::Dbase, true);
-        } else if is("XCOMMAND") {
-            self.rule(id, span, Cmp::Std, true);
-        } else if is("YCOMMAND") {
-            self.rule(id, span, Cmp::Case, true);
+        } else if let Some(kind) = rule_directive(&name) {
+            self.rule(id, span, kind);
         } else if is("LINE") {
             // Ignored, as in xHarbour.
         } else if is("MESSAGE") {
@@ -730,22 +756,29 @@ impl Pp<'_> {
         }
     }
 
-    fn rule(&mut self, id: FileId, span: Span, cmp: Cmp, command: bool) {
+    fn rule(&mut self, id: FileId, span: Span, kind: RuleDirective) {
         let mut diags = Diagnostics::new();
         let toks = self.directive_tokens(id, span, Mode::Rule, &mut diags);
         for d in diags.iter() {
             self.diags.push(d.clone());
         }
-        match rule::parse_rule(&toks[1..], cmp, span) {
-            Ok(Some(rule)) => {
-                if command {
-                    self.commands.push(rule);
-                } else {
-                    self.translates.push(rule);
-                }
-            }
-            Ok(None) => {}
-            Err((code, message, at)) => self.error(code, message, at),
+        self.apply_rule(&toks[1..], kind, span);
+    }
+
+    /// Adds a rule or removes one.
+    fn apply_rule(&mut self, toks: &[Tok], kind: RuleDirective, span: Span) {
+        let rules = if kind.command {
+            &mut self.commands
+        } else {
+            &mut self.translates
+        };
+        let result = if kind.remove {
+            rule::remove_rule(rules, toks, kind.cmp, span)
+        } else {
+            rule::parse_rule(toks, kind.cmp, span).map(|rule| rules.extend(rule))
+        };
+        if let Err((code, message, at)) = result {
+            self.error(code, message, at);
         }
     }
 
@@ -758,7 +791,7 @@ impl Pp<'_> {
         while let Some(mut toks) = pending.pop() {
             self.cycle = 0;
             loop {
-                if let Some(nl) = toks.iter().position(|t| t.is(TokenKind::Newline)) {
+                if let Some(nl) = toks.iter().position(Tok::is_statement_end) {
                     let rest = toks.split_off(nl + 1);
                     toks.pop();
                     pending.push(rest);
@@ -813,42 +846,16 @@ impl Pp<'_> {
         let name = toks[0].text.clone();
         let is = |word: &str| value_cmp(&name, TokenKind::Ident, word, Cmp::Dbase);
         let args = &toks[1..];
-        let rule = |cmp, command| (cmp, command);
-        let kind = if is("DEFINE") {
+        if is("DEFINE") {
             self.define(args, span);
-            return;
         } else if is("UNDEF") {
             if let [name] = args {
                 if let Some(i) = self.defines.iter().rposition(|(n, _)| *n == *name.text) {
                     self.defines.remove(i);
                 }
             }
-            return;
-        } else if is("TRANSLATE") {
-            rule(Cmp::Dbase, false)
-        } else if is("XTRANSLATE") {
-            rule(Cmp::Std, false)
-        } else if is("YTRANSLATE") {
-            rule(Cmp::Case, false)
-        } else if is("COMMAND") {
-            rule(Cmp::Dbase, true)
-        } else if is("XCOMMAND") {
-            rule(Cmp::Std, true)
-        } else if is("YCOMMAND") {
-            rule(Cmp::Case, true)
-        } else {
-            return;
-        };
-        match rule::parse_rule(args, kind.0, span) {
-            Ok(Some(rule)) => {
-                if kind.1 {
-                    self.commands.push(rule);
-                } else {
-                    self.translates.push(rule);
-                }
-            }
-            Ok(None) => {}
-            Err((code, message, at)) => self.error(code, message, at),
+        } else if let Some(kind) = rule_directive(&name) {
+            self.apply_rule(args, kind, span);
         }
     }
 
@@ -993,6 +1000,51 @@ impl Pp<'_> {
             messages: self.messages,
         }
     }
+}
+
+/// A directive that adds or removes a rule.
+#[derive(Clone, Copy)]
+struct RuleDirective {
+    cmp: Cmp,
+    command: bool,
+    remove: bool,
+}
+
+/// `#[x|y][un]command`, `#[x|y][un]translate`.
+fn rule_directive(name: &str) -> Option<RuleDirective> {
+    const NAMES: [(&str, Cmp, bool); 6] = [
+        ("COMMAND", Cmp::Dbase, true),
+        ("XCOMMAND", Cmp::Std, true),
+        ("YCOMMAND", Cmp::Case, true),
+        ("TRANSLATE", Cmp::Dbase, false),
+        ("XTRANSLATE", Cmp::Std, false),
+        ("YTRANSLATE", Cmp::Case, false),
+    ];
+    let upper = name.to_ascii_uppercase();
+    let (adds, remove) = match (upper.strip_prefix("UN"), upper.get(..3)) {
+        (Some(rest), _) => (rest.to_string(), true),
+        (_, Some("XUN" | "YUN")) => (format!("{}{}", &upper[..1], &upper[3..]), true),
+        _ => (upper, false),
+    };
+    NAMES
+        .iter()
+        .find(|(word, ..)| value_cmp(&adds, TokenKind::Ident, word, Cmp::Dbase))
+        .map(|&(_, cmp, command)| RuleDirective {
+            cmp,
+            command,
+            remove,
+        })
+}
+
+/// Whether a line ends with the parameters of a codeblock, whose
+/// statements follow on lines of their own: `{|x, y|`.
+fn opens_block(toks: &[Tok]) -> bool {
+    let [start @ .., last] = toks else {
+        return false;
+    };
+    let open = start.iter().rposition(|t| t.is(TokenKind::Pipe));
+    last.is(TokenKind::Pipe)
+        && open.is_some_and(|i| i > 0 && start[i - 1].is(TokenKind::LBrace))
 }
 
 fn name_at(toks: &[Tok], i: usize) -> String {

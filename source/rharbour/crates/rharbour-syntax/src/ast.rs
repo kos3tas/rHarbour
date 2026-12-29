@@ -29,12 +29,28 @@ pub enum FunctionKind {
     Implicit,
 }
 
+/// When a function runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Phase {
+    /// When it is called.
+    #[default]
+    Call,
+    /// `INIT PROCEDURE`: before the main function.
+    Init,
+    /// `EXIT PROCEDURE`: when the program ends.
+    Exit,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Function {
     pub kind: FunctionKind,
     pub is_static: bool,
+    pub phase: Phase,
+    /// The name; `$` is added to the name of an INIT or EXIT procedure.
     pub name: Ident,
     pub params: Vec<Ident>,
+    /// The parameters end with `...`.
+    pub variadic: bool,
     pub body: Vec<Stmt>,
     pub span: Span,
 }
@@ -57,6 +73,10 @@ pub enum StmtKind {
     /// `STATIC` variables: inside a function, or file-wide before the first
     /// function.
     Static(Vec<LocalDecl>),
+    /// `GLOBAL` variables (xHarbour), shared by the modules of the program.
+    Global(Vec<LocalDecl>),
+    /// `GLOBAL EXTERNAL`: GLOBAL variables of another module.
+    GlobalExternal(Vec<Ident>),
     /// `MEMVAR` declaration (compile time only).
     Memvar(Vec<Ident>),
     /// `FIELD name, … [IN alias]` declaration (compile time only).
@@ -100,10 +120,16 @@ pub enum StmtKind {
     Exit,
     Loop,
     Return(Option<Expr>),
-    /// `BEGIN SEQUENCE … [RECOVER [USING var] …] END`.
+    /// `BEGIN SEQUENCE … [RECOVER [USING var] …] [ALWAYS …] END`.
     Sequence {
         body: Vec<Stmt>,
         recover: Option<Recover>,
+        always: Option<Vec<Stmt>>,
+    },
+    /// `WITH OBJECT object … END`: `:message` goes to the object.
+    WithObject {
+        object: Expr,
+        body: Vec<Stmt>,
     },
     /// `TRY … [CATCH [var] …] [FINALLY …] END` (xHarbour).
     Try {
@@ -241,9 +267,16 @@ pub enum ExprKind {
     /// when it is created.
     Block {
         params: Vec<Ident>,
-        body: Vec<Expr>,
+        body: BlockBody,
+        /// The parameters end with `...`.
+        variadic: bool,
         macro_text: Option<String>,
     },
+    /// `...` in a list of arguments, items or indexes: the arguments
+    /// beyond the declared parameters.
+    Params,
+    /// The object of the innermost WITH OBJECT.
+    With,
     /// `&name`, `&( expr )` or a word like `&a.b`: the string value of the
     /// expression is compiled and evaluated at run time.
     Macro(Box<Expr>),
@@ -299,6 +332,16 @@ pub enum ExprKind {
         increment: bool,
         prefix: bool,
     },
+}
+
+/// What a codeblock does.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BlockBody {
+    /// `{|| expr, … }`: the value is the last expression.
+    Exprs(Vec<Expr>),
+    /// Statements on lines of their own (Harbour); the value is that of
+    /// RETURN.
+    Stmts(Vec<Stmt>),
 }
 
 /// The work area named before `->`.

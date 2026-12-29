@@ -6,7 +6,7 @@
 //! STATIC variables: every name is a PRIVATE/PUBLIC variable or a
 //! function.
 
-use rharbour_bytecode::MacroUnit;
+use rharbour_bytecode::{MacroKind, MacroUnit};
 use rharbour_diagnostics::Diagnostics;
 use rharbour_lexer::TokenStream;
 use rharbour_source::{SourceMap, Span};
@@ -18,15 +18,25 @@ pub const MACRO_FUNCTION: &str = "(MACRO)";
 /// Parameter that receives the assigned value; no source name can match it.
 const VALUE_PARAM: &str = "(value)";
 
-/// Compiles the UTF-8 text of a macro. With `assign` the text must be an
-/// assignable expression and the function takes the value to store.
-pub fn compile_macro(text: &str, assign: bool) -> Result<MacroUnit, String> {
+/// Compiles the UTF-8 text of a macro. For [`MacroKind::Assign`] the text
+/// must be an assignable expression and the function takes the value to
+/// store; for [`MacroKind::List`] the function returns an array.
+pub fn compile_macro(text: &str, kind: MacroKind) -> Result<MacroUnit, String> {
     let mut sources = SourceMap::new();
     let file = sources.add("(macro)", text);
     let mut diagnostics = Diagnostics::new();
     let tokens = rharbour_lexer::lex(file, text, &mut diagnostics);
     let stream = TokenStream::from_tokens(tokens);
-    let expr = rharbour_syntax::parse_macro(&sources, &stream, &mut diagnostics);
+    let expr = if kind == MacroKind::List {
+        rharbour_syntax::parse_macro_list(&sources, &stream, &mut diagnostics).map(|items| {
+            ast::Expr {
+                kind: ast::ExprKind::Array(items.into_iter().map(Some).collect()),
+                span: Span::new(file, 0, text.len() as u32),
+            }
+        })
+    } else {
+        rharbour_syntax::parse_macro(&sources, &stream, &mut diagnostics)
+    };
     let expr = match expr {
         Some(expr) if !diagnostics.has_errors() => expr,
         _ => return Err(diagnostics.render(&sources)),
@@ -37,7 +47,7 @@ pub fn compile_macro(text: &str, assign: bool) -> Result<MacroUnit, String> {
         name: name.to_string(),
         span,
     };
-    let (params, value) = if assign {
+    let (params, value) = if kind == MacroKind::Assign {
         let target =
             ast::Target::from_expr(expr).map_err(|_| "the macro is not a variable".to_string())?;
         let value = ast::Expr {
@@ -59,6 +69,8 @@ pub fn compile_macro(text: &str, assign: bool) -> Result<MacroUnit, String> {
         functions: vec![ast::Function {
             kind: ast::FunctionKind::Function,
             is_static: true,
+            phase: ast::Phase::Call,
+            variadic: false,
             name: ident(MACRO_FUNCTION),
             params,
             body: vec![ast::Stmt {
@@ -89,21 +101,24 @@ mod tests {
 
     #[test]
     fn compiles_expressions_and_assignments() {
-        let unit = compile_macro("a + Len( \"xy\" )", false).unwrap();
+        let unit = compile_macro("a + Len( \"xy\" )", MacroKind::Value).unwrap();
         assert!(!unit.is_block);
         assert_eq!(unit.module.functions[0].name, MACRO_FUNCTION);
         assert!(unit.module.symbols.contains(&"A".to_string()));
-        let unit = compile_macro("a[ 2 ]", true).unwrap();
+        let unit = compile_macro("a[ 2 ]", MacroKind::Assign).unwrap();
         assert_eq!(unit.module.functions[0].param_count, 1);
-        assert!(compile_macro("{|| 1 }", false).unwrap().is_block);
+        assert!(compile_macro("{|| 1 }", MacroKind::Value).unwrap().is_block);
+        assert!(compile_macro("1, 2", MacroKind::List).is_ok());
     }
 
     #[test]
     fn rejects_bad_text() {
-        assert!(compile_macro("1 +", false).is_err());
-        assert!(compile_macro("a b", false).is_err());
-        assert!(compile_macro("1 + 2", true).is_err());
-        assert!(compile_macro("", false).is_err());
+        assert!(compile_macro("1 +", MacroKind::Value).is_err());
+        assert!(compile_macro("a b", MacroKind::Value).is_err());
+        assert!(compile_macro("1 + 2", MacroKind::Assign).is_err());
+        assert!(compile_macro("", MacroKind::Value).is_err());
+        assert!(compile_macro("1, 2", MacroKind::Value).is_err());
+        assert!(compile_macro("", MacroKind::List).is_err());
     }
 }
 

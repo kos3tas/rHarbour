@@ -51,9 +51,11 @@
 
 /* ----- class ------------------------------------------------------------ */
 
-#xcommand CLASS <cls> [<st: STATIC>] => CLASS <cls> INHERIT HBObject [<st>]
+/* MODULE FRIENDLY (Harbour) is what every class is: the functions of its
+   source file may use all its messages. */
+#xcommand CLASS <cls> [<st: STATIC>] [<mf: MODULE FRIENDLY>] => CLASS <cls> INHERIT HBObject [<st>]
 
-#xcommand CLASS <cls> <frm: FROM, INHERIT> <s1> [, <sN>] [<st: STATIC>] => ;
+#xcommand CLASS <cls> <frm: FROM, INHERIT> <s1> [, <sN>] [<st: STATIC>] [<mf: MODULE FRIENDLY>] => ;
    [<st>] FUNCTION <cls>() ;;
       STATIC s_oClass ;;
       LOCAL oClassInstance ;;
@@ -219,6 +221,12 @@
 
 #xcommand DESTRUCTOR <m> => ;
    s_oClass:SetDestructor( __CLS_FUNC__ _CLASS_NAME_ __CLS_ID__( <m> ) )
+
+/* Functions and classes of other source files that may use the PROTECTED and
+   HIDDEN messages. */
+#xcommand FRIEND FUNCTION <f1> [, <fN>] => ;
+   s_oClass:AddFriend( @<f1>() ) [; s_oClass:AddFriend( @<fN>() )]
+#xcommand FRIEND CLASS <c1> [, <cN>] => FRIEND FUNCTION <c1> [, <cN>]
 
 /* ----- method implementations ------------------------------------------- */
 

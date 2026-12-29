@@ -24,9 +24,14 @@ impl Tok {
         }
     }
 
+    /// A string with a letter before the quote: `e"a\tb"`, `d"2026-12-31"`.
+    fn is_prefixed(&self) -> bool {
+        self.kind == TokenKind::String && self.text.starts_with(|c: char| c.is_ascii_alphabetic())
+    }
+
     /// Value compared by rules: string contents without delimiters.
     pub fn value(&self) -> &str {
-        if self.kind == TokenKind::String && self.text.len() >= 2 {
+        if self.kind == TokenKind::String && self.text.len() >= 2 && !self.is_prefixed() {
             &self.text[1..self.text.len() - 1]
         } else {
             &self.text
@@ -113,13 +118,23 @@ pub(crate) fn tokens_text(tokens: &[Tok]) -> String {
                 out.push(' ');
             }
         }
-        if tok.kind == TokenKind::String {
+        if tok.kind == TokenKind::String && !tok.is_prefixed() {
             out.push_str(&quote(tok.value()));
         } else {
             out.push_str(&tok.text);
         }
     }
     out
+}
+
+/// Text of a [`TokenKind::Newline`] between the lines of a codeblock with
+/// statements, which does not end the statement around it.
+pub(crate) const BLOCK_LINE: &str = "\r";
+
+impl Tok {
+    pub fn is_statement_end(&self) -> bool {
+        self.kind == TokenKind::Newline && &*self.text != BLOCK_LINE
+    }
 }
 
 /// Span covering `first` and `last` when both are in the same file.

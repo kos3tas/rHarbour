@@ -45,6 +45,7 @@ FUNCTION HBClass()
       __ClsAddMsg( s_hClass, "AddClsMethod"   , @AddClsMethod()   , HB_OO_MSG_METHOD )
       __ClsAddMsg( s_hClass, "AddVirtual"     , @AddVirtual()     , HB_OO_MSG_METHOD )
       __ClsAddMsg( s_hClass, "AddDelegate"    , @AddDelegate()    , HB_OO_MSG_METHOD )
+      __ClsAddMsg( s_hClass, "AddFriend"      , @AddFriend()      , HB_OO_MSG_METHOD )
       __ClsAddMsg( s_hClass, "ModInline"      , @ModInline()      , HB_OO_MSG_METHOD )
       __ClsAddMsg( s_hClass, "ModMethod"      , @ModMethod()      , HB_OO_MSG_METHOD )
       __ClsAddMsg( s_hClass, "ModClsMethod"   , @ModMethod()      , HB_OO_MSG_METHOD )
@@ -170,6 +171,9 @@ STATIC PROCEDURE Create()
       __ClsAddMsg( hClass, aItem[ HB_OO_MTHD_SYMBOL ], aItem[ HB_OO_MTHD_DELEGNAME ], HB_OO_MSG_DELEGATE, ;
          aItem[ HB_OO_MTHD_DELEGOBJ ], aItem[ HB_OO_MTHD_SCOPE ], aItem[ HB_OO_MTHD_PERSISTENT ] )
    NEXT
+   FOR EACH aItem IN ::aFriends
+      __ClsAddFriend( hClass, aItem )
+   NEXT
    IF ::nOnError != NIL
       __ClsAddMsg( hClass, "__OnError", ::nOnError, HB_OO_MSG_ONERROR )
    ENDIF
@@ -263,6 +267,16 @@ STATIC PROCEDURE AddClsMethod( cMethod, pFunc, nScope )
    LOCAL Self := QSelf()
 
    AAdd( ::aClsMethods, { cMethod, pFunc, nScope } )
+
+   RETURN
+
+/* AddFriend(): a function, or the class function of a class, that may use
+   every message of the class. */
+STATIC PROCEDURE AddFriend( pFunc )
+
+   LOCAL Self := QSelf()
+
+   AAdd( ::aFriends, pFunc )
 
    RETURN
 

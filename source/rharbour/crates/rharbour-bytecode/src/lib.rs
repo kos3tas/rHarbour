@@ -7,6 +7,7 @@ mod format;
 mod verify;
 
 pub use codegen::generate;
+pub use rharbour_ir::Phase;
 pub use format::{decode, encode, FormatError, FORMAT_VERSION, MAGIC};
 pub use verify::{verify, VerifyError};
 
@@ -95,6 +96,29 @@ pub enum Op {
     Pop,
     /// Pops `n` values into a new array.
     ArrayNew(u32),
+    /// Pushes a new array of the arguments of the function beyond its
+    /// declared parameters (`...`), as references where they were passed
+    /// so when `by_ref`.
+    PushParams {
+        by_ref: bool,
+    },
+    /// `text → array`: evaluates a macro as a list of expressions
+    /// (`f( &cList )`).
+    MacroList,
+    /// `array value → array`: adds a value at the end.
+    ListAdd,
+    /// `array array → array`: adds the items of the second one.
+    ListJoin,
+    /// `array → value`: calls the function named by symbol with the items
+    /// of the array as its arguments.
+    CallList(u32),
+    /// `object array → value`: sends a message with the items as arguments.
+    SendList(u32),
+    /// `text array → value`: [`Op::MacroCall`] with the items as arguments.
+    MacroCallList,
+    /// `base array → base' index`: indexes with every item but the last
+    /// one, which stays on the stack for the instruction that follows.
+    IndexList,
     /// `base index → base[index]`.
     Index,
     /// `value base index →` stores the element.
@@ -192,6 +216,7 @@ impl Op {
             | Op::RefMemvar(_)
             | Op::MakeBlock { .. }
             | Op::PushFunc(_)
+            | Op::PushParams { .. }
             | Op::LoadVar(_)
             | Op::LoadField(_)
             | Op::LoadAliasedField { .. }
@@ -233,7 +258,9 @@ impl Op {
             Op::Call { argc, .. } => (u32::from(*argc), 1),
             Op::Send { argc, .. } => (u32::from(*argc) + 1, 1),
             Op::MacroCall(argc) => (u32::from(*argc) + 1, 1),
-            Op::MacroPush | Op::MacroText => (1, 1),
+            Op::MacroPush | Op::MacroText | Op::MacroList | Op::CallList(_) => (1, 1),
+            Op::ListAdd | Op::ListJoin | Op::SendList(_) | Op::MacroCallList => (2, 1),
+            Op::IndexList => (2, 2),
             Op::MacroPop => (2, 1),
             Op::MacroDeclare { .. } => (1, 0),
             Op::Line(_)
@@ -252,9 +279,13 @@ pub struct Function {
     /// Upper-case name.
     pub name: String,
     pub is_static: bool,
+    pub phase: Phase,
     pub param_count: u16,
     /// Parameters plus locals.
     pub slot_count: u16,
+    /// For a codeblock: the slot of each captured variable, in the order
+    /// of `captures` of [`Op::MakeBlock`].
+    pub captures: Vec<u16>,
     /// Line of the declaration.
     pub line: u32,
     pub code: Vec<Op>,
@@ -273,6 +304,9 @@ pub struct Module {
     pub symbols: Vec<String>,
     /// Number of STATIC variables.
     pub static_count: u32,
+    /// GLOBAL variables: the STATIC slot and the upper-case name; modules
+    /// share the variables of the same name.
+    pub globals: Vec<(u32, String)>,
     /// Function run before the entry point to initialize statics.
     pub init: Option<u32>,
     /// The first function is the entry point.
@@ -322,9 +356,19 @@ pub struct MacroUnit {
     pub is_block: bool,
 }
 
-/// Compiles the UTF-8 text of a macro; `assign` compiles it as the target
-/// of an assignment. The error is a message for diagnostics only.
-pub type MacroCompiler = fn(text: &str, assign: bool) -> Result<MacroUnit, String>;
+/// What a macro is compiled for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MacroKind {
+    /// The value of one expression.
+    Value,
+    /// The target of an assignment.
+    Assign,
+    /// A list of expressions; the value is an array of them.
+    List,
+}
+
+/// Compiles the UTF-8 text of a macro. The error is a message for diagnostics only.
+pub type MacroCompiler = fn(text: &str, kind: MacroKind) -> Result<MacroUnit, String>;
 
 impl Module {
     /// Line in effect at instruction `pc` of function `func`.

@@ -467,7 +467,7 @@ impl Vm {
     /// not compile.
     fn compile_block(&mut self, text: &[u8], out: &mut dyn Write) -> Result<Option<Value>, Fault> {
         let source = [b"{||".as_slice(), text, b"}"].concat();
-        let Some((unit, _)) = self.compile_macro(&source, false) else {
+        let Some((unit, _)) = self.compile_macro(&source, rharbour_bytecode::MacroKind::Value) else {
             return Ok(None);
         };
         let frames = self.frames.len();

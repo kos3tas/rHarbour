@@ -39,6 +39,7 @@ The header is our own and covers the xHarbour notations:
 - `ACCESS`, `ASSIGN` (declaration, `INLINE` and the implementation `ACCESS <n> CLASS <class>`), `MESSAGE … METHOD | IS | TO | IN`, `DELEGATE … TO`, `ON ERROR`/`ERROR HANDLER`, `DESTRUCTOR`.
 - The sections `EXPORTED:`, `VISIBLE:`, `PROTECTED:`, `HIDDEN:` and the clauses `PROTECTED`/`HIDDEN`/`READONLY` of individual members. The rules of the sections come at the very end of the header, otherwise `HIDDEN <names,...>` would swallow `HIDDEN:` as well (the xHarbour preprocessor behaves the same way).
 - `ENDCLASS` ends the class function by calling `__ClsConstruct()` if it received arguments (the constructor `Class( args )`).
+- `FRIEND FUNCTION <f>, …` and `FRIEND CLASS <class>, …`: functions and classes of other modules that may use the `PROTECTED` and `HIDDEN` members. `METHOD PROCEDURE <m>( … ) CLASS <class>` and `PROCEDURE <m>( … ) CLASS <class>` implement a method without a value.
 - `::Super:`, `::<ancestor>:`, `Super():` and `InitClass()`, called after the class is created.
 
 The header needs directives in the result of a rule (`#define`, `#undef`, `#xtranslate` after `;;`), which the rHarbour preprocessor executes the same way as xHarbour.
@@ -67,6 +68,8 @@ The caller is determined from the stack level: for a block it is the function in
 
 A class function called with arguments (`Point( 1, 2 )`) creates an instance, passes the arguments to its first own constructor (`METHOD … CONSTRUCTOR`), otherwise to the last inherited one, and returns its result. Without a constructor it shows the `Alert()` "Warning! Class function 'X' called with arguments, but no constructor found.".
 
+`WITH OBJECT o … END [WITH]` sends the messages written without an object (`:name`, `:name := x`, `:method()`) to `o`. The statements can be nested, `HB_QWith()` is the innermost object. The compiler keeps the object in a hidden local variable, so a code block made inside remembers it. A message without an object elsewhere is the error E3014.
+
 `FUNCTION f( ... )` accepts any arguments; `HB_AParams( [nLevel] )` returns them as an array and `PValue( n [, xNew] )` reads or changes the n-th argument.
 
 ## `__obj*` functions (M9b)
@@ -79,14 +82,14 @@ In `object.prg`, written according to the description and behaviour of `objfunc.
 
 ## Verification
 
-The golden tests `class_basic`, `class_multi`, `class_decl`, `class_api`, `class_object`, `class_scope` (with two modules in `tests/golden/modules/`), `class_operators`, `class_destructor`, `class_ctor`, `class_objfunc` and `varparams` have the outputs of a real xHarbour (`xhbmk -gtcgi`).
+The golden tests `class_basic`, `class_multi`, `class_decl`, `class_api`, `class_object`, `class_scope` and `class_friend` (with modules in `tests/golden/modules/`), `class_operators`, `class_destructor`, `class_ctor`, `class_objfunc` and `varparams` have the outputs of a real xHarbour (`xhbmk -gtcgi`).
 
 ## Differences from xHarbour
 
 - A destructor runs during cleanup (garbage collector), not immediately when the last reference is released.
 - A class function with arguments but without a constructor returns an instance after the warning (xHarbour returns a meaningless value).
 - `HB_AParams()` in a function with named parameters also returns the extra values (xHarbour wrongly returns NIL for them).
-- `FRIEND CLASS`/`FRIEND FUNCTION` are not available yet.
+- `FRIEND` in xHarbour is needed for functions of other modules only, the same as here; Harbour needs it within one module too, unless the class is `MODULE FRIENDLY`. rHarbour accepts `MODULE FRIENDLY`, it changes nothing.
 - The `ON ERROR` handler of the class `HBObject` is a PRG function in rHarbour, so the level `CLASS:MESSAGE` in an error listing has a line number and the module `object.prg` (xHarbour has a C function with line 0).
 - A message forwarded with `DELEGATE`/`MESSAGE … IN` has no stack level of its own.
 - The listing of an unhandled error differs as elsewhere (without the line with "(Quit)"), see [errors-and-macros.md](errors-and-macros.md).

@@ -83,6 +83,65 @@ pub(crate) struct Rule {
     pub markers: Vec<Marker>,
 }
 
+/// Whether two patterns are the same apart from the names of the markers.
+fn same_items(a: &[MatchItem], b: &[MatchItem], cmp: Cmp) -> bool {
+    let words = |a: &[Tok], b: &[Tok]| {
+        a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_tok(a, b, cmp))
+    };
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| match (a, b) {
+            (MatchItem::Lit(a), MatchItem::Lit(b)) => same_tok(a, b, cmp),
+            (MatchItem::Opt(a), MatchItem::Opt(b)) => same_items(a, b, cmp),
+            (MatchItem::Marker { kind: a, .. }, MatchItem::Marker { kind: b, .. }) => {
+                match (a, b) {
+                    (MatchKind::Restrict(a), MatchKind::Restrict(b)) => {
+                        a.len() == b.len() && a.iter().zip(b).all(|(a, b)| words(a, b))
+                    }
+                    _ => std::mem::discriminant(a) == std::mem::discriminant(b),
+                }
+            }
+            _ => false,
+        })
+}
+
+fn same_tok(a: &Tok, b: &Tok, cmp: Cmp) -> bool {
+    a.kind == b.kind
+        && if cmp == Cmp::Case {
+            a.text == b.text
+        } else {
+            a.text.eq_ignore_ascii_case(&b.text)
+        }
+}
+
+/// `#uncommand` and `#untranslate`: removes the newest rule with the pattern
+/// (Harbour writes `=>` after it, xHarbour does not). A single word without
+/// a rule of its own removes all the rules that start with it.
+pub(crate) fn remove_rule(
+    rules: &mut Vec<Rule>,
+    tokens: &[Tok],
+    cmp: Cmp,
+    at: Span,
+) -> Result<(), RuleError> {
+    let end = tokens
+        .iter()
+        .position(|t| t.is(TokenKind::RuleArrow))
+        .unwrap_or(tokens.len());
+    let mut parser = RuleParser {
+        markers: Vec::new(),
+        at,
+    };
+    let pattern = parser.match_items(&tokens[..end], &mut 0, false)?;
+    let found = rules
+        .iter()
+        .rposition(|r| r.cmp == cmp && same_items(&r.pattern, &pattern, cmp));
+    if let Some(index) = found {
+        rules.remove(index);
+    } else if pattern.len() == 1 {
+        rules.retain(|r| r.cmp != cmp || !same_items(&r.pattern[..1], &pattern, cmp));
+    }
+    Ok(())
+}
+
 impl Rule {
     /// Text of the first pattern token, for messages.
     pub fn key(&self) -> String {

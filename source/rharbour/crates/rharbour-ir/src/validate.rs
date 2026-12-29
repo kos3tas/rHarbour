@@ -97,6 +97,8 @@ mod tests {
         Function {
             name: "F".into(),
             is_static: false,
+            phase: Phase::Call,
+            captures: Vec::new(),
             param_count: 0,
             slot_count: 1,
             line: 1,

@@ -208,10 +208,11 @@ __mvExist( cName ) -> lExists | Whether a PRIVATE or PUBLIC variable exists.
 __mvGet( cName ) -> xValue | Value of a PRIVATE or PUBLIC variable.
 __mvPut( cName, xValue ) -> xValue | Sets a PRIVATE or PUBLIC variable.
 __mvScope( cName ) -> nScope | Kind of a PRIVATE or PUBLIC variable.
-__EnumStart( @xVar, xCollection ) -> lAny | Starts FOR EACH, used by the compiler.
+__EnumStart( @xVar, xCollection, [lDescend], ... ) -> lAny | Starts FOR EACH, used by the compiler.
 __EnumMsg( @xVar, cMessage, [xValue] ) -> xResult | The messages xVar:__enumIndex(), __enumIsLast() and others of a FOR EACH variable, used by the compiler.
 __EnumNext() -> lNext | Next element of FOR EACH, used by the compiler.
 __EnumEnd() -> NIL | Ends FOR EACH, used by the compiler.
+__AliasText( xAlias, cField ) -> cMacro | The macro text of (xAlias)->&cField, used by the compiler.
 __SwitchEq( xValue, xCase ) -> lEqual | Tests a SWITCH CASE with a string constant, used by the compiler.
 
 # Files
@@ -952,6 +953,7 @@ __ClsGetHandleFromName( cName ) -> hClass | Handle of a class by its name.
 __ClsHasMsg( hClass, cMessage ) -> lHas | Whether a class has a message.
 __ClsInst( hClass ) -> oObject | New object of a class.
 __ClsInstSuper( cName ) -> hClass | Handle of a superclass.
+__ClsAddFriend( hClass, xFunc ) -> NIL | Lets a function use the hidden messages of a class (FRIEND).
 __ClsModMsg( hClass, cMessage, xFunc, [nScope] ) -> NIL | Changes a message of a class.
 __ClsNew( cName, nDatas, [nMethods], [ahSuper], [nBaseLevel] ) -> hClass | New class.
 __ClsParent( hClass, cParent ) -> lParent | Whether a class inherits from another one.

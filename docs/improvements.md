@@ -54,7 +54,7 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 
 ## Language
 
-- **`FUNCTION x( a, b, ... )`** with named parameters before `...` does not work yet, only `( ... )` alone. Harbour supports it.
+- **Types in declarations** (`LOCAL n AS NUMERIC`) are accepted and ignored. The editor could use them for the members of an object, and an option could check the values.
 
 ## Terminal
 
@@ -156,7 +156,6 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **OLE events** (`win_axInit()`, `__hSink`): the class `win_oleAuto` has the variable, nothing happens with it.
 - **Releasing OLE objects at once**, not only during memory cleanup (`State::due()` in `rharbour-vm/src/ole.rs`). References could be counted only for values with a pointer.
 - **Checking parameter types** in the commands from `hbdll.ch`: the types are written in the command but not taken into account.
-- **`FOR EACH a, b IN x, y`** of Harbour (several variables at once) is missing.
 
 ## HTML pages (the xhb library)
 

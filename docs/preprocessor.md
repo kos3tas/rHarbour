@@ -21,6 +21,8 @@ Names of directives are compared as in dBASE: case-insensitively, and the first 
 | `#include "file"`, `#include <file>` | inserts a file |
 | `#command`, `#xcommand`, `#ycommand` | a rule for a whole command |
 | `#translate`, `#xtranslate`, `#ytranslate` | a rule for part of a command |
+| `#uncommand`, `#xuncommand`, `#yuncommand` | removes a rule for a whole command |
+| `#untranslate`, `#xuntranslate`, `#yuntranslate` | removes a rule for part of a command |
 | `#error text` | compile error E4014 |
 | `#stdout text`, `#message "text"` | prints a text during compilation |
 | `#pragma`, `#line` | ignored |
@@ -44,6 +46,8 @@ First the directory of the file that contains the `#include`, then the directori
 - `#command` must cover the whole command, `#translate` is used anywhere in a command.
 - Comparing words: `#command`/`#translate` case-insensitively with shortening to four characters (`DISP` = `DISPLAY`), `#x…` whole words case-insensitively, `#y…` exactly.
 - A newer rule takes precedence. The result is processed again as long as something changes (beware of a rule whose result starts with the same word: it ends with error E4015–E4017 about circularity).
+- `#uncommand` and `#untranslate` remove the newest rule of the same kind with the given pattern; the names of the markers do not matter and `=>` after the pattern is optional (Harbour writes it, xHarbour does not). One word without a pattern (`#uncommand SAY`) removes all the rules that start with it, unless there is a rule with that word alone.
+- The statements of a code block are commands of their own. The command with the block is processed after them, so `@ 1, 2 GET x VALID {|o|` may start a block with statements.
 - `;` in the result separates commands, `\` removes the special meaning of the following token (`\[`, `\<`).
 
 ### Markers in the pattern
@@ -108,4 +112,5 @@ The codes are those of rHarbour, the texts follow xHarbour: E4001 "Syntax error 
 - `#if` inside a disabled branch is not evaluated (xHarbour evaluates it and may report an expression error).
 - `<*x*>` captures the rest of the command up to the nearest `;`, xHarbour up to the end of the line.
 - `__DATE__` and `__TIME__` are in UTC, xHarbour uses local time.
-- Not available yet: `#untranslate`/`#uncommand` (reports E4022), `TEXT … ENDTEXT`, `#pragma BEGINDUMP`, strings `e"…"` in the result and macros (`&` is only passed on for now).
+- `<"x">` and `#<x>` write a string `e"…"` as it stands in the source, Harbour writes its value.
+- Not available: `#pragma BEGINDUMP`.

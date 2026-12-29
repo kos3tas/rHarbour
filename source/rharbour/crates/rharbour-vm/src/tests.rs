@@ -8,6 +8,7 @@ fn module(functions: Vec<Function>, symbols: &[&str]) -> Module {
         strings: vec![b"x".to_vec()],
         symbols: symbols.iter().map(|s| s.to_string()).collect(),
         static_count: 0,
+        globals: Vec::new(),
         init: None,
         functions,
         debug: None,
@@ -20,6 +21,8 @@ fn function(name: &str, params: u16, slots: u16, code: Vec<Op>) -> Function {
     Function {
         name: name.into(),
         is_static: false,
+        phase: Phase::Call,
+        captures: Vec::new(),
         param_count: params,
         slot_count: slots,
         line: 1,

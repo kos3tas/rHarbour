@@ -8,9 +8,9 @@ State of version `0.2.0-dev`, 29 December 2026.
 
 | Coming from | What to expect |
 | --- | --- |
-| CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. `INIT PROCEDURE`, `EXIT PROCEDURE` and the graphic mode of 5.3 are missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
-| xHarbour | The primary profile, behaviour is checked against its sources. Missing: threads, XML, C code in PRG, `WITH OBJECT`, typed declarations (`AS …`). |
-| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()`, `hb_vf*()`, C code in PRG and the syntax listed below. |
+| CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. The graphic mode of 5.3 is missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
+| xHarbour | The primary profile, behaviour is checked against its sources. Missing: threads, XML and C code in PRG. |
+| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()`, `hb_vf*()` and C code in PRG. |
 
 A missing function is not an error at compile time: the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
 
@@ -44,25 +44,31 @@ Public names in the original library that rHarbour knows. It says that the funct
 | preprocessor with `#command`, `#translate`, `#define` | [Preprocessor](preprocessor.md) |
 | abbreviated keywords, sources in national code pages | [Code pages](code-pages.md) |
 
+### Syntax of Harbour and xHarbour
+
+All of this works in one program, whichever compiler it comes from:
+
+| Ready | Origin | Page |
+| --- | --- | --- |
+| `INIT PROCEDURE`, `EXIT PROCEDURE`, `ANNOUNCE` | Clipper 5 | [Language](language.md#start-and-end-of-a-program) |
+| types in declarations: `LOCAL n AS NUMERIC`, `FUNCTION f( c AS CHARACTER )` | Harbour, xHarbour | [Language](language.md#variables) |
+| `f( a, ... )`, `{ ... }`, `a[ ... ]`, `{\|a, ...\| … }` | Harbour | [Language](language.md#functions) |
+| code blocks with statements | Harbour | [Language](language.md#code-blocks-and-macros) |
+| `WITH OBJECT … END` | Harbour, xHarbour | [Language](language.md#classes) |
+| `FOR EACH x, y IN a, b` | Harbour, xHarbour | [Language](language.md#loops) |
+| `BEGIN SEQUENCE … ALWAYS` | Harbour | [Language](language.md#errors) |
+| literals `0d20261231`, `d"2026-12-31"`, `t"2026-12-31 14:30"`, `e"…\n"` | Harbour, `e"…"` also xHarbour | [Language](language.md#values) |
+| macros in an alias `&cAlias->field`, `alias->&cField`, as a message `o:&cName` and as a list `f( &cList )` | Clipper, Harbour, xHarbour | [Errors and macros](errors-and-macros.md#macros) |
+| `GLOBAL`, `GLOBAL EXTERNAL`; `THREAD STATIC` is an ordinary `STATIC` | xHarbour, Harbour | [Language](language.md#variables) |
+| `FRIEND CLASS`, `FRIEND FUNCTION`, `METHOD PROCEDURE` | Harbour, xHarbour | [Classes](classes.md) |
+| `#uncommand`, `#untranslate` and their `x` and `y` forms | Harbour, xHarbour | [Preprocessor](preprocessor.md) |
+
 ### Missing syntax
 
 | Missing | Origin | What to do now |
 | --- | --- | --- |
-| `INIT PROCEDURE`, `EXIT PROCEDURE` | Clipper 5 | call the procedure at the start of `Main()`, and before the end of the program |
-| `ANNOUNCE`, `DYNAMIC` | Clipper 5, Harbour | leave them out, `REQUEST` and `EXTERNAL` are accepted |
-| `WITH OBJECT … END` | Harbour, xHarbour | write the object before the colon |
-| types in declarations: `LOCAL n AS NUMERIC`, `FUNCTION f( c AS CHARACTER )` | Harbour, xHarbour | leave out `AS …`; in classes it is accepted |
-| named parameters together with `...`: `FUNCTION f( a, ... )`, `{\|...\| … }` | Harbour | `FUNCTION f( ... )` and `PValue( n )` |
-| code blocks with statements | Harbour, xHarbour | a function |
-| literals `0d20260102`, `d"…"`, `t"…"`, `e"…\n"`, `1.5e3` | Harbour | `{^ 2026/01/02 }`, `SToD()`, `Chr( 10 )`, `1500` |
-| macros in an alias: `&cAlias->field`, `alias->&cField` | Clipper | `( cAlias )->field`, `FieldGet( FieldPos( cField ) )`, `&( "alias->" + cField )` |
-| a macro as a list: `&( "1,2" )` as two arguments | Xbase++ | separate macros |
-| more variables in `FOR EACH x, y IN a, b` | Harbour | `FOR` with an index |
-| `BEGIN SEQUENCE … ALWAYS` | Harbour | `TRY … FINALLY` |
-| `FRIEND`, `METHOD PROCEDURE` in classes | Harbour, xHarbour | a module already has access to the hidden members of its class |
-| `GLOBAL`, `THREAD STATIC` | xHarbour, Harbour | `STATIC`, `PUBLIC` |
-| `#uncommand`, `#untranslate` | Harbour | |
 | C code: `#pragma BEGINDUMP`, `HB_INLINE()`, `.c` files | Harbour, xHarbour | a DLL called from the program, see [DLL and OLE](dll-ole.md) |
+| `NAMESPACE`, `ENUMERATION`, `DIVERT TO` | xHarbour | names with a prefix, `#define` |
 
 ## Functions
 

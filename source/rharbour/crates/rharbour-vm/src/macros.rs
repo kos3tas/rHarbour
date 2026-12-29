@@ -7,7 +7,7 @@
 //! variables and functions, never the LOCAL variables of that function.
 
 use crate::{Fault, Target, Unwind, Vm};
-use rharbour_bytecode::Op;
+use rharbour_bytecode::{MacroKind, Op};
 use rharbour_runtime::error::gen;
 use rharbour_runtime::{codepage, RtError, Value};
 use std::io::Write;
@@ -168,15 +168,15 @@ impl Vm {
 
     /// Compiles a macro (or finds it compiled); returns its unit and
     /// whether it is a codeblock literal.
-    pub(crate) fn compile_macro(&mut self, text: &[u8], assign: bool) -> Option<(u32, bool)> {
-        let key = (text.to_vec(), assign);
+    pub(crate) fn compile_macro(&mut self, text: &[u8], kind: MacroKind) -> Option<(u32, bool)> {
+        let key = (text.to_vec(), kind);
         if let Some(found) = self.macro_units.get(&key) {
             return Some(*found);
         }
         let compiler = self.macro_compiler?;
         let page = self.settings.codepage;
         let source = String::from_utf8_lossy(&codepage::to_utf8(page, text)).into_owned();
-        let mut unit = compiler(&source, assign).ok()?;
+        let mut unit = compiler(&source, kind).ok()?;
         for string in &mut unit.module.strings {
             *string = codepage::from_utf8(page, string);
         }
@@ -195,12 +195,13 @@ impl Vm {
         Ok(())
     }
 
-    /// `&expr` as a value (`hb_macroGetValue()`).
-    pub(crate) fn macro_push(&mut self, _out: &mut dyn Write) -> Result<(), Fault> {
+    /// `&expr` as a value (`hb_macroGetValue()`), or as an array of the
+    /// values of a list.
+    pub(crate) fn macro_push(&mut self, kind: MacroKind) -> Result<(), Fault> {
         let value = self.pop();
         let text = macro_param(&value)?;
         let text = self.text_subst(&text);
-        let Some((unit, _)) = self.compile_macro(&text, false) else {
+        let Some((unit, _)) = self.compile_macro(&text, kind) else {
             return Err(syntax_error(&value));
         };
         self.enter_macro(unit, 0)
@@ -211,7 +212,7 @@ impl Vm {
         let value = self.pop();
         let name = self.pop();
         let text = macro_param(&name)?;
-        let Some((unit, _)) = self.compile_macro(trim_end(&text), true) else {
+        let Some((unit, _)) = self.compile_macro(trim_end(&text), MacroKind::Assign) else {
             return Err(syntax_error(&name));
         };
         self.stack.push(value);
@@ -245,7 +246,7 @@ impl Vm {
         };
         let text = text.to_vec();
         let answer = |s: &str| Ok(Value::string(s));
-        let Some((unit, is_block)) = self.compile_macro(&text, false) else {
+        let Some((unit, is_block)) = self.compile_macro(&text, MacroKind::Value) else {
             return answer("UE");
         };
         if is_block {

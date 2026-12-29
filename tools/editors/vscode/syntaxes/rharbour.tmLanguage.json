@@ -45,7 +45,7 @@
         },
         {
           "name": "keyword.control.directive.rharbour",
-          "match": "(?i)^\\s*#\\s*(?:if|else|elif|endif|error|stdout|line|pragma|command|xcommand|translate|xtranslate|uncommand|xuncommand|untranslate|xuntranslate)\\b"
+          "match": "(?i)^\\s*#\\s*(?:if|else|elif|endif|error|stdout|line|pragma|[xy]?(?:un)?(?:command|translate))\\b"
         }
       ]
     },
@@ -59,7 +59,7 @@
     "declarations": {
       "patterns": [
         {
-          "match": "(?i)^\\s*(?:(STATIC|INIT|EXIT)\\s+)?(FUNCTION|FUNC|PROCEDURE|PROC)\\s+([A-Za-z_]\\w*)",
+          "match": "(?i)^\\s*(?:(STATIC|INIT|EXIT|UTILITY|CRITICAL(?:\\s+STATIC)?)\\s+)?(FUNCTION|FUNC|PROCEDURE|PROC)\\s+([A-Za-z_]\\w*)",
           "captures": {
             "1": { "name": "storage.modifier.rharbour" },
             "2": { "name": "storage.type.function.rharbour" },
@@ -84,7 +84,7 @@
         },
         {
           "name": "storage.type.rharbour",
-          "match": "(?i)^\\s*(?:LOCAL|STATIC|PRIVATE|PUBLIC|MEMVAR|FIELD|PARAMETERS|GLOBAL|EXTERNAL|REQUEST|ANNOUNCE|DYNAMIC|THREAD\\s+STATIC|(?:CLASS)?(?:DATA|VAR)|CLASSMETHOD|DELEGATE|MESSAGE)\\b(?!\\s*(?::=|=|->|\\())"
+          "match": "(?i)^\\s*(?:LOCAL|STATIC|PRIVATE|PUBLIC|MEMVAR|FIELD|PARAMETERS|GLOBAL|EXTERNAL|REQUEST|ANNOUNCE|DYNAMIC|THREAD\\s+STATIC|(?:CLASS)?(?:DATA|VAR)|CLASSMETHOD|DELEGATE|MESSAGE|FRIEND\\s+(?:CLASS|FUNCTION))\\b(?!\\s*(?::=|=|->|\\())"
         },
         {
           "name": "storage.modifier.rharbour",
@@ -111,6 +111,7 @@
           "end": "\"|$",
           "patterns": [{ "name": "constant.character.escape.rharbour", "match": "\\\\." }]
         },
+        { "name": "constant.other.date.rharbour", "match": "\\b[dDtT]\"[^\"]*(?:\"|$)" },
         { "name": "string.quoted.double.rharbour", "match": "\"[^\"]*(?:\"|$)" },
         { "name": "string.quoted.single.rharbour", "match": "'[^']*(?:'|$)" },
         {
@@ -122,7 +123,7 @@
     },
     "literals": {
       "patterns": [
-        { "name": "constant.other.date.rharbour", "match": "\\{\\s*\\^[^}]*\\}|\\b0[dD]\\d{8}\\b" },
+        { "name": "constant.other.date.rharbour", "match": "\\{\\s*\\^[^}]*\\}|\\b0[dD](?:\\d{8}|0)\\b" },
         { "name": "constant.language.rharbour", "match": "(?i)(?<!\\w)\\.(?:T|F|Y|N)\\.|\\bNIL\\b" },
         { "name": "keyword.operator.logical.rharbour", "match": "(?i)\\.(?:AND|OR|NOT)\\." },
         { "name": "constant.numeric.hex.rharbour", "match": "\\b0[xX][0-9a-fA-F]+\\b" },
@@ -148,6 +149,14 @@
         },
         {
           "match": "(::|(?<=[\\w\\)\\]]):)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": { "name": "keyword.operator.accessor.rharbour" },
+            "2": { "name": "variable.other.member.rharbour" }
+          }
+        },
+        {
+          "comment": "A message in WITH OBJECT.",
+          "match": "(?:^|(?<=[\\s(,{!|]))(:)([A-Za-z_]\\w*)",
           "captures": {
             "1": { "name": "keyword.operator.accessor.rharbour" },
             "2": { "name": "variable.other.member.rharbour" }

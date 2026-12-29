@@ -1,0 +1,7 @@
+
+init 1 FIRST$          2 one two
+init 2         12
+main one two          2         12
+always          1
+exit 1 LAST1$ C         13
+exit 2         14
