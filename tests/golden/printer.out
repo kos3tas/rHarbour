@@ -1,0 +1,6 @@
+
+C          0          0
+screen          5         13
+after eject          0          0
+[<NL>     abc  def<CR>  <<NL><NL>T           12      x  3 20<FF><CR><NL><NL>page2           5<NL>linemore          1<NL>  margin<NL>  m<FF><CR>]
+[<NL>     abc  def<CR>  <<NL><NL>T           12      x  3 20<FF><CR><NL><NL>page2           5<NL>linemore          1<NL>  margin<NL>  m<FF><CR>added]

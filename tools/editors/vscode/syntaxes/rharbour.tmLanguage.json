@@ -1,0 +1,190 @@
+{
+  "name": "rHarbour",
+  "scopeName": "source.rharbour",
+  "fileTypes": ["prg", "PRG", "ch", "CH"],
+  "patterns": [{ "include": "#main" }],
+  "repository": {
+    "main": {
+      "patterns": [
+        { "include": "#line-comments" },
+        { "include": "#comments" },
+        { "include": "#directives" },
+        { "include": "#dump" },
+        { "include": "#declarations" },
+        { "include": "#expression" }
+      ]
+    },
+    "line-comments": {
+      "patterns": [
+        { "name": "comment.line.asterisk.rharbour", "match": "^\\s*\\*.*$" },
+        { "name": "comment.line.note.rharbour", "match": "(?i)^\\s*NOTE(?=\\s|$)(?!\\s*(?::=|=|\\+|-|\\(|\\[|:|->)).*$" }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        { "name": "comment.block.rharbour", "begin": "/\\*", "end": "\\*/" },
+        { "name": "comment.line.double-slash.rharbour", "match": "//.*$" },
+        { "name": "comment.line.ampersand.rharbour", "match": "&&.*$" }
+      ]
+    },
+    "directives": {
+      "patterns": [
+        {
+          "match": "(?i)^\\s*(#\\s*include)\\s+((?:\"[^\"]*\"?)|(?:<[^>]*>?)|(?:'[^']*'?))",
+          "captures": {
+            "1": { "name": "keyword.control.directive.include.rharbour" },
+            "2": { "name": "string.quoted.other.include.rharbour" }
+          }
+        },
+        {
+          "match": "(?i)^\\s*(#\\s*(?:define|undef|ifdef|ifndef))\\b\\s*([A-Za-z_]\\w*)?",
+          "captures": {
+            "1": { "name": "keyword.control.directive.rharbour" },
+            "2": { "name": "entity.name.function.preprocessor.rharbour" }
+          }
+        },
+        {
+          "name": "keyword.control.directive.rharbour",
+          "match": "(?i)^\\s*#\\s*(?:if|else|elif|endif|error|stdout|line|pragma|command|xcommand|translate|xtranslate|uncommand|xuncommand|untranslate|xuntranslate)\\b"
+        }
+      ]
+    },
+    "dump": {
+      "name": "meta.embedded.c.rharbour",
+      "begin": "(?i)^\\s*#\\s*pragma\\s+BEGINDUMP\\b.*$",
+      "end": "(?i)^\\s*#\\s*pragma\\s+ENDDUMP\\b.*$",
+      "beginCaptures": { "0": { "name": "keyword.control.directive.rharbour" } },
+      "endCaptures": { "0": { "name": "keyword.control.directive.rharbour" } }
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "(?i)^\\s*(?:(STATIC|INIT|EXIT)\\s+)?(FUNCTION|FUNC|PROCEDURE|PROC)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": { "name": "storage.modifier.rharbour" },
+            "2": { "name": "storage.type.function.rharbour" },
+            "3": { "name": "entity.name.function.rharbour" }
+          }
+        },
+        {
+          "match": "(?i)^\\s*(CREATE\\s+CLASS|CLASS)\\s+([A-Za-z_]\\w*)(?:\\s+(INHERIT(?:\\s+FROM)?|FROM)\\s+([A-Za-z_]\\w*))?",
+          "captures": {
+            "1": { "name": "storage.type.class.rharbour" },
+            "2": { "name": "entity.name.type.class.rharbour" },
+            "3": { "name": "storage.modifier.rharbour" },
+            "4": { "name": "entity.other.inherited-class.rharbour" }
+          }
+        },
+        {
+          "match": "(?i)^\\s*(METHOD(?:\\s+(?:PROCEDURE|FUNCTION))?|ACCESS|ASSIGN|OPERATOR|DESTRUCTOR|CONSTRUCTOR)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": { "name": "storage.type.function.rharbour" },
+            "2": { "name": "entity.name.function.rharbour" }
+          }
+        },
+        {
+          "name": "storage.type.rharbour",
+          "match": "(?i)^\\s*(?:LOCAL|STATIC|PRIVATE|PUBLIC|MEMVAR|FIELD|PARAMETERS|GLOBAL|EXTERNAL|REQUEST|ANNOUNCE|DYNAMIC|THREAD\\s+STATIC|(?:CLASS)?(?:DATA|VAR)|CLASSMETHOD|DELEGATE|MESSAGE)\\b(?!\\s*(?::=|=|->|\\())"
+        },
+        {
+          "name": "storage.modifier.rharbour",
+          "match": "(?i)^\\s*(?:HIDDEN|PROTECTED|EXPORTED|VISIBLE)\\s*:"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#literals" },
+        { "include": "#members" },
+        { "include": "#keywords" },
+        { "include": "#functions" },
+        { "include": "#operators" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.escaped.rharbour",
+          "begin": "\\b[eE]\"",
+          "end": "\"|$",
+          "patterns": [{ "name": "constant.character.escape.rharbour", "match": "\\\\." }]
+        },
+        { "name": "string.quoted.double.rharbour", "match": "\"[^\"]*(?:\"|$)" },
+        { "name": "string.quoted.single.rharbour", "match": "'[^']*(?:'|$)" },
+        {
+          "comment": "A bracket after a value is an index, elsewhere a string.",
+          "name": "string.quoted.other.rharbour",
+          "match": "(?<![\\w\\]\\)\\}\"'.])(?<![\\w\\]\\)\\}\"'.][ \\t])\\[[^\\]]*\\]"
+        }
+      ]
+    },
+    "literals": {
+      "patterns": [
+        { "name": "constant.other.date.rharbour", "match": "\\{\\s*\\^[^}]*\\}|\\b0[dD]\\d{8}\\b" },
+        { "name": "constant.language.rharbour", "match": "(?i)(?<!\\w)\\.(?:T|F|Y|N)\\.|\\bNIL\\b" },
+        { "name": "keyword.operator.logical.rharbour", "match": "(?i)\\.(?:AND|OR|NOT)\\." },
+        { "name": "constant.numeric.hex.rharbour", "match": "\\b0[xX][0-9a-fA-F]+\\b" },
+        { "name": "constant.numeric.rharbour", "match": "\\b\\d+(?:\\.\\d+)?\\b|(?<![\\w.])\\.\\d+\\b" }
+      ]
+    },
+    "members": {
+      "patterns": [
+        {
+          "match": "([A-Za-z_]\\w*)?(->)\\s*([A-Za-z_]\\w*)?",
+          "captures": {
+            "1": { "name": "entity.name.namespace.rharbour" },
+            "2": { "name": "keyword.operator.accessor.rharbour" },
+            "3": { "name": "variable.other.member.rharbour" }
+          }
+        },
+        {
+          "match": "(::|(?<=[\\w\\)\\]]):)([A-Za-z_]\\w*)(?=\\s*\\()",
+          "captures": {
+            "1": { "name": "keyword.operator.accessor.rharbour" },
+            "2": { "name": "entity.name.function.member.rharbour" }
+          }
+        },
+        {
+          "match": "(::|(?<=[\\w\\)\\]]):)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": { "name": "keyword.operator.accessor.rharbour" },
+            "2": { "name": "variable.other.member.rharbour" }
+          }
+        },
+        {
+          "name": "variable.other.macro.rharbour",
+          "match": "&(?=\\()|&[A-Za-z_]\\w*\\.?"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "comment": "Statements, only at the start of a line or after a semicolon.",
+          "match": "(?i)(^\\s*|;\\s*)(IF|ELSEIF|ELSE|ENDIF|DO\\s+CASE|CASE|OTHERWISE|DEFAULT|ENDCASE|DO\\s+WHILE|WHILE|ENDDO|DO|FOR\\s+EACH|FOR|NEXT|SWITCH|ENDSWITCH|LOOP|EXIT|RETURN|BEGIN\\s+SEQUENCE|RECOVER|ALWAYS|TRY|CATCH|FINALLY|BREAK|END(?:\\s+(?:IF|CASE|DO|SEQUENCE|SWITCH|WITH|TRY|CLASS))?|ENDCLASS|ENDSEQUENCE|WITH\\s+OBJECT|QUIT)\\b(?!\\s*(?::=|\\+=|-=|=|->|:|\\+\\+|--))",
+          "captures": { "2": { "name": "keyword.control.rharbour" } }
+        },
+        {
+          "comment": "Commands.",
+          "match": "(?i)(^\\s*|;\\s*)(\\?\\??|@|USE|SELECT|GO|GOTO|SKIP|SEEK|LOCATE|CONTINUE|APPEND\\s+(?:BLANK|FROM)|REPLACE|DELETE|RECALL|PACK|ZAP|COMMIT|UNLOCK|CLOSE|INDEX\\s+ON|REINDEX|SET|STORE|CLEAR|CLS|READ|WAIT|ACCEPT|INPUT|KEYBOARD|SAVE|RESTORE|RELEASE|COUNT|SUM|AVERAGE|TOTAL|SORT|COPY|CREATE|ERASE|RENAME|RUN|MENU\\s+TO|EJECT|TEXT|ENDTEXT|REPORT|LABEL|LIST|DISPLAY|JOIN|UPDATE)(?=\\s|$|[\"'(&])(?!\\s*(?::=|\\+=|-=|=|->|\\())",
+          "captures": { "2": { "name": "keyword.other.command.rharbour" } }
+        },
+        {
+          "name": "keyword.other.clause.rharbour",
+          "match": "(?i)\\b(?:TO|STEP|IN|DESCEND|USING|SAY|GET|PICTURE|VALID|WHEN|COLOR|ALIAS|INDEX|SHARED|EXCLUSIVE|READONLY|NEW|VIA|TAG|ADDITIVE|ALL|REST|INIT|AS|INLINE|VIRTUAL|CONSTRUCTOR|SETGET|SEQUENCE|WITH|ON|OFF|CLASS|FROM)\\b(?!\\s*(?::=|\\+=|-=|=|->|\\(|:|\\[|,|\\)))"
+        },
+        { "name": "variable.language.self.rharbour", "match": "(?i)\\b(?:Self|Super)\\b" }
+      ]
+    },
+    "functions": {
+      "name": "support.function.rharbour",
+      "match": "[A-Za-z_]\\w*(?=\\s*\\()"
+    },
+    "operators": {
+      "name": "keyword.operator.rharbour",
+      "match": ":=|\\+=|-=|\\*=|/=|%=|\\^=|==|!=|<>|<=|>=|\\+\\+|--|\\*\\*|=>|[-+*/%^=<>!$#@]"
+    }
+  }
+}

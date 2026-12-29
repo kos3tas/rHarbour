@@ -1,0 +1,13 @@
+
+abc a--b--c abba
+[] abc abX
+AxyzEF AB++CDEF ABCx []
+         6          2          0          0          6
+.T. .F. .F. .T. .F.
+.T. .F. .T. .F. .F. .T.
+.T. .T. .F. .T. .T. .F.
+.T. .T. .F. .T. .F. .F.
+Error BASE/1126  Argument error: STRTRAN Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: C Val: a [ 3] = Type: U)
+
+Error at ...: STRTRAN(0) in Module: 
+Called from : MAIN(15) in Module: rtl_strings.prg

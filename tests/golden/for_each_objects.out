@@ -1,0 +1,12 @@
+
+operator<        10          1        20          2        30          3 >
+U
+nested, EXIT<<        20        30 ><        30        40 > >
+wrapper a b c
+A B C
+methods(         4          1         5          2         6          3 )
+descend(         6         5         4 )
+empty( )
+array C          3 B          2 A          1
+stringzyx
+none

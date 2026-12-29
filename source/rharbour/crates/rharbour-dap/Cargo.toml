@@ -1,0 +1,11 @@
+[package]
+name = "rharbour-dap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour debugger: the Debug Adapter Protocol for editors"
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-vm = { path = "../rharbour-vm" }

@@ -1,0 +1,25 @@
+
+pending .T. secret
+pending set .T.
+pending used NIL
+encrypted .T.          8
+order Name5           55 .F.
+deleted Name3        .T.
+header 06 .F.
+flags E D
+no password .T. .F.
+set password .T. Name1       
+wrong .F.
+default 
+default used Name1           11          5
+decrypt shared .F. .T.
+default off secret .T.
+decrypt .T. .F.
+plain Name2           22 .F.
+encrypt .T. .T. Name2       
+new password Name4           44
+key 184B1339C35D2955 .T.
+area key .T. Hello world
+string B767B898038E63D8E98017 Hello world
+empty .T. abc         12 NIL
+memo .F. .F. NIL

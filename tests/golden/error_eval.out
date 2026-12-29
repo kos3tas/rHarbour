@@ -1,0 +1,5 @@
+
+Error BASE/1004  No exported method: EVAL Arguments: ( [ 1] = Type: N Val:          5 [ 2] = Type: C Val: x)
+
+Error at ...: EVAL(0) in Module: 
+Called from : MAIN(6) in Module: error_eval.prg

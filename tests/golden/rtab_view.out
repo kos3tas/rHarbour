@@ -1,0 +1,105 @@
+
+layout
+auto 1: 1,0-23,79
+auto 2: 1,0-12,79 13,0-23,79
+auto 3: 1,0-8,79 9,0-16,79 17,0-23,79
+auto 4: 1,0-12,39 1,41-12,79 13,0-23,39 13,41-23,79
+auto 5: 1,0-8,39 1,41-8,79 9,0-16,39 9,41-16,79 17,0-23,79
+auto 6: 1,0-8,39 1,41-8,79 9,0-16,39 9,41-16,79 17,0-23,39 17,41-23,79
+auto 9: 1,0-6,39 1,41-6,79 7,0-12,39 7,41-12,79 13,0-18,39 13,41-18,79 19,0-23,39 19,41-23,79
+rows 1: 1,0-23,79
+rows 2: 1,0-12,79 13,0-23,79
+rows 3: 1,0-8,79 9,0-16,79 17,0-23,79
+rows 4: 1,0-6,79 7,0-12,79 13,0-18,79 19,0-23,79
+rows 5: 1,0-6,79 7,0-12,79 13,0-18,79 19,0-23,79
+rows 6: 1,0-6,79 7,0-12,79 13,0-18,79 19,0-23,79
+rows 9: 1,0-6,79 7,0-12,79 13,0-18,79 19,0-23,79
+cols 1: 1,0-23,79
+cols 2: 1,0-23,39 1,41-23,79
+cols 3: 1,0-23,39 1,41-23,79
+cols 4: 1,0-23,39 1,41-23,79
+cols 5: 1,0-23,39 1,41-23,79
+cols 6: 1,0-23,39 1,41-23,79
+cols 9: 1,0-23,39 1,41-23,79
+small 1,0-6,39 none          0
+large 1,0-12,159 13,0-24,159 25,0-36,159 37,0-48,159
+aliases
+.T. .T. .F. .T. .F. .T.
+relation
+         0 CODE
+  1 -   20   40   60
+  2 -   10   30   50   70
+  3 -
+.T. .F. .T.
+wrong relations
+NAME CODE type          0
+NONE CODE expr          0
+CODE OTHER order          0
+CODE  ok          1
+NAME  type          0
+all records again          7
+view
+{
+  "rtab": 1,
+  "layout": "cols",
+  "zoom": false,
+  "deleted": true,
+  "current": 2,
+  "tables":
+  [
+    {
+      "file": "rtab_view_tmp1.dbf",
+      "alias": "ONE",
+      "driver": "DBFCDX",
+      "page": "CS852",
+      "indexes": [],
+      "order": "",
+      "filter": "",
+      "show": true,
+      "column": 2,
+      "record": 1,
+      "columns":
+      [
+        {
+          "expr": "NAME",
+          "head": "",
+          "width": 0
+        },
+        {
+          "expr": "TWO->QTY * 2",
+          "head": "Twice",
+          "width": 8
+        }
+      ],
+      "relations":
+      [
+        {
+          "expr": "CODE",
+          "into": "TWO",
+          "only": true,
+          "order": "CODE"
+        }
+      ]
+    },
+    {
+      "file": "rtab_view_tmp2.dbf",
+      "alias": "TWO",
+      "driver": "DBFCDX",
+      "page": "CS852",
+      "indexes": [],
+      "order": "CODE",
+      "filter": "QTY > 20 .AND. \"a\" != \"b\"",
+      "show": true,
+      "column": 2,
+      "record": 2,
+      "columns": null,
+      "relations": []
+    }
+  ]
+}
+
+cols .F. .T.          2          2
+.T. TWO->QTY * 2 TWO QTY > 20 .AND. "a" != "b" .T.
+wrong views
+.T. .T. .T. .T.
+auto .F.          1 /x/a.dbf .T. DBFNTX          1 .T. .F.

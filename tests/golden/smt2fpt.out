@@ -1,0 +1,57 @@
+
+all types
+.T.
+error:  records:          8 memos:          6 arrays:          1
+unchanged .T. .F.
+error:  records:          8 memos:          6 arrays:          1
+.F. .T. .F. .T.
+A   .F. M e"Hav<ED><F8>ov\r\nx"
+B   .F. M .T.
+C   .T. M ""
+D   .F. M ""
+E   .F. A {NIL, "<E8>bc", "", -5, 12.50, 0d20261228, 0d00000000, .T., {.F., {}}}
+F   .F. N 123456
+G   .F. D 0d20261228
+H   .F. L .T.
+{1, "new"}
+the originals are not replaced by a second one
+error: The original file already is in the backup: smt_backup/smttest.dbf records:          8 memos:          6 arrays:          1
+.T. .T. .F. .F.
+damaged memos
+error: Some memos cannot be read: 4. records:          5 memos:          1 arrays:          0
+   record 2, field NOTE: unknown type 9
+   record 3, field NOTE: damaged data
+   record 4, field NOTE: the data have another type than the pointer
+   record 5, field NOTE: the pointer is outside the SMT file
+unchanged .T.
+error:  records:          5 memos:          1 arrays:          0
+   record 2, field NOTE: unknown type 9
+   record 3, field NOTE: damaged data
+   record 4, field NOTE: the data have another type than the pointer
+   record 5, field NOTE: the pointer is outside the SMT file
+A   "good"
+B   ""
+C   ""
+D   ""
+E   ""
+a damaged header: the size of a block comes from the memos
+error:  records:          4 memos:          3 arrays:          1
+The SMT header is damaged, the block size 32 was found from the stored data.
+A   "first"
+B   {"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+C   ""
+D   "last"
+error:  records:          4 memos:          3 arrays:          1
+The SMT header is damaged, the block size 32 was found from the stored data.
+A   "first"
+B   {"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+C   ""
+D   "last"
+error: The SMT file has a damaged header and the block size cannot be found from the data either. records:          4 memos:          0 arrays:          0
+
+other faults
+error: Beside the table there is no file smttest.SMT. records:          0 memos:          0 arrays:          0
+error: The table is shorter than its header says. A part of the data is missing. records:          0 memos:          0 arrays:          0
+.F.
+error: The table has no SMT memos. records:          0 memos:          0 arrays:          0
+         1 .T.

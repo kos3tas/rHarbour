@@ -1,0 +1,115 @@
+
+-- tags in one file
+         2 CODE QTY items items          2
+.T.          3          1          1          1          2
+.T. .F. .F.
+         2          1 CODE qty
+1:AB01 2:AB02 9:AB03 3:AC10 4:BA01 11:BA02 5:BB20 6:BC05 7:CA11 8:CB12 12:CC00 10:DD01 
+10:0 4:1 6:2 2:3 8:4 1:5 9:6 7:7 3:8 5:9 11:10 12:11 
+QTY CODE
+-- a second bag
+         3 other .T.          2          3          2
+         4 .T.          4          3          0 QTY CODE
+code + "x"         12         12
+-- scopes
+B B          4
+4:BA01 11:BA02 5:BB20 6:BC05 
+4:BA01 11:BA02 5:BB20 
+         5          3          1.00
+.F. .T. .F. .F.          4
+5:BB20 11:BA02 4:BA01 
+BB B .T.
+        12 NIL NIL
+7:CA11 8:CB12 12:CC00 
+         3
+         3
+10:DD01 
+B B
+        12 U
+NIL         12
+8:CB12 
+        12
+-- key positions
+.T.          4          5  0.375
+         5 BB20  
+        10 DD01  
+         1 AB01  
+.T. .T. .T.
+-- wild seek
+.T.          4 BA01  
+.T. BA02  
+.T. BC05  
+.F. .T.
+.T. DD01  
+.T. CB12  
+.F. .T.
+-- skip unique, find record
+AB01 BA01 CA11 DD01 
+.T. CC00  
+.T.          9          3
+.F. .T.
+.T.          9
+         2
+-- custom order
+         0 .T. .T. items
+.T.
+.T.
+         2
+3:AC10 5:BB20 
+.T.          1
+         1
+5:BB20 
+         0       1052 DBFCDX
+.F. .T. .T.
+-- temporary order
+TMP tmpbag .F.         12
+.T.          5          0
+-- dbOrderInfo
+N          8 qty QTY          2
+.F. .F. .F. .T. .F. .F.
+          2147483646 .F. .cdx          0          5
+CA11            8         12
+         12 .F.          0         -1          7
+ qty > 4 .T.
+-- destroying orders
+         5 CUST FIRST
+         4          0          4 .T.
+.T.          3 .F.
+.T.          2 CODE CUST .T.
+.T. .T. .cdx
+items .F.          3
+-- the file again
+010.000.224.001
+         3 CODE CUST         12          1 .T.
+1:AB01 2:AB02 9:AB03 4:BA01 11:BA02 5:BB20 6:BC05 7:CA11 8:CB12 12:CC00 10:DD01 3:ZZ99 
+.T.          3
+-- DBOI_UNIQUE at run time, CUSTOM and TEMPLATE
+.F. .F. .T.          4
+2:A 1:B 3:C 7:D 
+         7
+         3
+.T.          1 .T.          2
+         1
+7:D 3:C 5:B 6:A 
+         6          4
+.T.          5
+2:A 4:A 6:A 1:B 5:B 3:C 7:D 
+.T. .F. .F.
+.T. .T. .T. .F.
+.T. .T. .T. .T.
+.T. .T.          9 .F. .F.
+         1 B    ZZ   .T.          8
+-- OrdSkipUnique from a record outside the order
+         5 C   
+         3 B    .F.
+         3 B   
+         7 D   
+         8 .T.
+         7 D   
+         6 C   
+-- key counts and positions with a filter
+         2          3          6          1
+         4          2          2
+         0 .T.          6 .T.          7 .T. .T. .T.
+         4          3          2 .T.          4
+         6 .T. .T. .T.          4

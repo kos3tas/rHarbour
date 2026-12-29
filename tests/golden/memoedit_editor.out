@@ -1,0 +1,695 @@
+
+Line 4 alpha beta gamma 
+delta                   
+Line 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+init row          1 col          1 first          1          1 phys          1          2
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+down2 row          3 col          1 first          1          1 phys          3          2
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+delwordright row          3 col          1 first          1          1 phys          3          2
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [ 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+right2 row          3 col          3 first          1          1 phys          3          4
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [ 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+end row          3 col         21 first          1          1 phys          3         22
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [ 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delta                   
+ 5 alpha beta gamma     
+delta                   
+Line 6 alpha beta gamma 
+delta                   
+del row          3 col         21 first          1          1 phys          3         22
+  [Line 4 alpha beta gamma ] .T.
+  [delta] .F.
+  [ 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delta 5 alpha beta      
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 7 alpha beta gamma 
+Line 4 alpha beta gamma 
+delta 5 alpha beta      
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 7 alpha beta gamma 
+home-bs row          2 col          6 first          1          1 phys          2          7
+  [Line 4 alpha beta gamma ] .T.
+  [delta 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+delt 5 alpha beta       
+bs row          2 col          5 first          1          1 phys          2          6
+  [Line 4 alpha beta gamma ] .T.
+  [delt 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delt                    
+ 5 alpha beta           
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+enter row          3 col          1 first          1          1 phys          3          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [ 5 alpha beta ] .F.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+T 5 alpha beta          
+Line 4 alpha beta gamma 
+delt                    
+T 5 alpha beta          
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Th 5 alpha beta         
+Line 4 alpha beta gamma 
+delt                    
+Th 5 alpha beta         
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The 5 alpha beta        
+Line 4 alpha beta gamma 
+delt                    
+The 5 alpha beta        
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The  5 alpha beta       
+Line 4 alpha beta gamma 
+delt                    
+The  5 alpha beta       
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The q 5 alpha beta      
+Line 4 alpha beta gamma 
+delt                    
+The q 5 alpha beta      
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The qu 5 alpha beta     
+Line 4 alpha beta gamma 
+delt                    
+The qu 5 alpha beta     
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The qui 5 alpha beta    
+Line 4 alpha beta gamma 
+delt                    
+The qui 5 alpha beta    
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The quic 5 alpha beta   
+Line 4 alpha beta gamma 
+delt                    
+The quic 5 alpha beta   
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+The quick 5 alpha beta  
+Line 4 alpha beta gamma 
+delt                    
+The quick 5 alpha beta  
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick  5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick  5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick b 5 alpha     
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick b 5 alpha     
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+The quick br 5 alpha    
+Line 4 alpha beta gamma 
+delt                    
+The quick br 5 alpha    
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+The quick bro 5 alpha   
+Line 4 alpha beta gamma 
+delt                    
+The quick bro 5 alpha   
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+The quick brow 5 alpha  
+Line 4 alpha beta gamma 
+delt                    
+The quick brow 5 alpha  
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown 5 alpha 
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown 5 alpha 
+beta gamma delta        
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown  5      
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown  5      
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+The quick brown f 5     
+Line 4 alpha beta gamma 
+delt                    
+The quick brown f 5     
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+The quick brown fo 5    
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fo 5    
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+The quick brown fox 5   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox 5   
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+The quick brown fox  5  
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox  5  
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox j 5 
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox j 5 
+alpha beta gamma delta  
+Line 6 alpha beta gamma 
+delta                   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox ju  
+5 alpha beta gamma      
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox ju  
+5 alpha beta gamma      
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox jum 
+5 alpha beta gamma      
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox jum 
+5 alpha beta gamma      
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jump 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jump 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps 5 alpha beta      
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps 5 alpha beta      
+gamma delta             
+Line 6 alpha beta gamma 
+jumps  5 alpha beta     
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps  5 alpha beta     
+gamma delta             
+Line 6 alpha beta gamma 
+jumps o 5 alpha beta    
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps o 5 alpha beta    
+gamma delta             
+Line 6 alpha beta gamma 
+jumps ov 5 alpha beta   
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps ov 5 alpha beta   
+gamma delta             
+Line 6 alpha beta gamma 
+jumps ove 5 alpha beta  
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps ove 5 alpha beta  
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+typed row          4 col         11 first          1          1 phys          4         12
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The quick brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+ctrl-left2 row          4 col          1 first          1          1 phys          4          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The quick brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quick brown fox     
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+ctrl-right row          4 col          7 first          1          1 phys          4          8
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The quick brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delt                    
+The quck brown fox      
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quck brown fox      
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quck brown fox      
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quk brown fox jumps 
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quk brown fox jumps 
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The quk brown fox jumps 
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+up-del2 row          3 col          7 first          1          1 phys          3          8
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The quk brown fox jumps ] .T.
+  [over 5 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox j
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+The qu     k brown fox j
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox j
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+The qu     k brown fox j
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox j
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+The qu     k brown fox j
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox j
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+The qu     k brown fox j
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox j
+over 5 alpha beta gamma 
+delta                   
+Line 6 alpha beta gamma 
+The qu     k brown fox j
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox  
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox  
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+tab row          3 col         12 first          1          1 phys          3         13
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+left3 row          3 col          9 first          1          1 phys          3         10
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 7 alpha beta gamma 
+delta                   
+                        
+ctrl-pgdn row         10 col          1 first          5          1 phys          6          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+gamma delta             
+Line 6 alpha beta gamma 
+delta                   
+Line 7 alpha beta gamma 
+delta                   
+                        
+ctrl-home row          5 col          1 first          5          1 phys          1          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+                        
+                        
+                        
+                        
+                        
+                        
+pgdn row         10 col          1 first         10          1 phys          1          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Line 4 alpha beta gamma 
+delt                    
+The qu     k brown fox  
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+ctrl-pgup row          1 col          1 first          1          1 phys          1          2
+  [Line 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Qine 4 alpha beta gamma 
+delt                    
+The qu     k brown fox  
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+Qine 4 alpha beta gamma 
+delt                    
+The qu     k brown fox  
+jumps over 5 alpha beta 
+gamma delta             
+Line 6 alpha beta gamma 
+ovr-Q row          1 col          2 first          1          1 phys          1          3
+  [Qine 4 alpha beta gamma ] .T.
+  [delt] .F.
+  [The qu     k brown fox ] .T.
+  [jumps over 5 alpha beta ] .T.
+  [gamma delta] .F.
+  [Line 6 alpha beta gamma ] .T.
+  [delta] .F.
+  [Line 7 alpha beta gamma ] .T.
+  [delta] .F.
+  [] .F.
+Qine 4 alpha beta gamma ~delt
+The qu     k brown fox ~jumps over 5 alpha beta ~gamma delta
+Line 6 alpha beta gamma ~delta
+Line 7 alpha beta gamma ~delta
+
+Qine 4 alpha beta gamma delt
+The qu     k brown fox jumps over 5 alpha beta gamma delta
+Line 6 alpha beta gamma delta
+Line 7 alpha beta gamma delta

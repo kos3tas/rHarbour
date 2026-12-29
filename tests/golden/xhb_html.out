@@ -1,0 +1,238 @@
+<HTML>
+<HEAD>
+   <TITLE>Test </TITLE>
+<BASE HREF='http://x/' TARGET='t'>
+   <LINK HREF="s.css" rel='STYLESHEET' type='text/css'>
+   <META HTTP-EQUIV="Refresh" CONTENT="5; URL=u"><SCRIPT LANGUAGE=JavaScript SRC="a.js"></SCRIPT>
+<SCRIPT LANGUAGE=JavaScript SRC="s.js" RUNAT=SERVER></SCRIPT>
+<STYLE> p {} </STYLE>
+</HEAD>
+<BODY   onLoad="go()"   NOF="n" link="red" vlink="blue" BGCOLOR="white"  TEXT="black"  topMargin=1 LeftMargin=2 MARGINHEIGHT=3 MARGINWIDTH=4>
+<FONT  FACE="Arial" SIZE="3" COLOR= "red"><b>
+</font>
+
+<FONT FACE="Arial" SIZE="2" COLOR= "blue"><B></FONT>
+<FONT  FACE="Courier"><I>
+</font>
+<FONT FACE="Courier" COLOR=blue SIZE=2>Hello</FONT>
+<FONT FACE="Courier" COLOR=green SIZE=4><B><I>Bold</I></B></FONT>
+<FONT COLOR="red">x</FONT>qq
+q<BR>
+w
+wl<BR>
+&nbsp;&nbsp;&nbsp;<MULTICOL COLS="3" GUTTER="5" WIDTH="100">abc</MULTICOL><CENTER></CENTER><Span  style ="st">s</span><CENTER><H2>Head</H2>
+</CENTER>
+<HR SIZE = 3 WIDTH = 100%>
+
+<HR NOSHADE SIZE = 1 WIDTH = 50%>
+<P ALIGN='LEFT'>
+</P>
+<P ALIGN='RIGHT' STYLE="z">
+<P> </P>
+<BR>
+
+<!-- note --><a name="here"></a><FONT  FACE="Verdana" SIZE="3" COLOR= "white">
+<MARQUEE align="middle" behavior="slide" width="50%" height=20 bgColor="black" scrollamount="5" scrolldelay="2" loop=3 direction="right" onClick="c()" >run</MARQUEE>
+</font>
+<FONT  FACE="Verdana" SIZE="3" COLOR= "white">
+<MARQUEE align="middle" behavior="scroll" width="100%" bgColor="black" scrollamount="5" scrolldelay="2" loop=x direction="left" >
+</font>
+</MARQUEE>
+<A HREF="u.htm"
+>txt</A>
+<A HREF="u.htm"
+     onClick="c()"
+     onMouseOver="a()"
+     onMouseOut="b()"
+     TARGET=t
+     CLASS=k
+><B>
+ <FONT 
+ face="Arial" color=red size=2 style="s">txt</font></B></A><br>
+<A HREF=u.htm class="k"><IMG SRC="i.gif" NAME= "n"
+ ALT= "a"
+ border = 0
+ height = 5% 
+ width = 10 
+ TARGET=t
+ id=d align="left" hSpace= 3 ></A><br>
+<IMG SRC="i.gif" NAME= "n" ALT= "a" BORDER = 1 HEIGHT = 10  width = 20  usemap=#m id=d align="center" hSpace= 2 ><br>
+<A HREF=u><IMG SRC="i.gif" border = 1
+></A><A HREF=u>t<IMG SRC="i.gif" border = 2></A>
+
+<TABLE  bordercolor=red  bgcolor=blue border=1  CellPadding=1 CellSpacing=2 COLS=3 WIDTH=98 HEIGHT="50%" bordercolorlight=#000000  bordercolordark=#FFFFFF  bordercolordark=a bordercolorlight=b bordercolor=c RULES=ROWS background="g"  style ="s"  id=i NOF="n">
+
+   <TH bgcolor="red" align="left" height="10"><font face="Arial" size="2" color="x">H1</font></th>
+     <TR bgcolor=red>
+          <TD BORDERCOLOR=b BGCOLOR=red ALIGN=right HEIGHT="3%" WIDTH=10 COLSPAN=3 Class ="c"  ROWSPAN=2 NOWRAP>cell</td>
+          <TD ALIGN=left WIDTH="5"></td>
+     </TR>
+</table>
+
+
+
+<UL>
+<LI> </UL> 
+<INPUT TYPE=BUTTON 
+        NAME=n       VALUE=c       STYLE="s"          ID="i"     onClick="d()" onMouseOver="window.status=this.name;"  onMouseOut="window.status='';"     onClick="location.href=e;">
+<BUTTON 
+        NAME=n       TITLE=c       STYLE="s"          ID="i"     onClick="d()" onMouseOver="window.status=this.name;"  onMouseOut="window.status='';"     onClick="location.href=e;">
+
+
+</BUTTON>
+<IFRAME 
+             NAME="n"
+              SRC="s"
+      FRAMEBORDER='0'
+        SCROLLING='yes'
+      MARGINWIDTH='4'
+     MARGINHEIGHT='3'
+            WIDTH='2'
+           HEIGHT='1'
+            ALIGN='left'
+>
+</IFRAME>
+<Object  type="t"
+ classid="c"
+ code ="o"
+ DISABLED 
+ codebase ="b"
+ Name ="n"
+ height = 1 
+ width = 2 
+ >
+<param name="p" value="v">
+</OBJECT>
+<MAP NAME=m><AREA  shape=rect alt=a coords=1,2 href=u>
+</MAP><center>
+
+<TABLE  bgcolor=black border=1  WIDTH=50>
+
+     <TR>
+          <TD ALIGN=center><IMG SRC="/images/counters/0.gif" BORDER = 0><IMG SRC="/images/counters/0.gif" BORDER = 0><IMG SRC="/images/counters/1.gif" BORDER = 0><IMG SRC="/images/counters/2.gif" BORDER = 0></td>
+     </TR>
+</table>
+
+
+
+</center><SCRIPT LANGUAGE="JavaScript">
+<!--
+     SRC="a"
+     b
+                  //-->
+</SCRIPT>
+<SERVER>         q
+</SERVER>
+
+<FORM METHOD="POST" NAME="newForm">
+<INPUT Type="edit" Name="e" Value="12" Size="5"><INPUT Type="text" Name="e" Value="."><INPUT Type="submit" Value="s">
+<INPUT Type="Reset" Value="r">
+<INPUT TYPE="IMAGE" NAME="n" SRC="f">
+
+</FORM>
+<A HREF=><IMG SRC="back.gif" onClick="history.back()"
+></A>
+
+
+<!--  Start of Form -->
+
+<TABLE BGCOLOR="#9196A0" 
+       COLS=1 
+       ROWS=1 
+       CELLPADDING=3 
+       CELLSPACING=3 
+       WIDTH=80% 
+       BORDERCOLORLIGHT="#000000" 
+       BORDERCOLORDARK="#FFFFFF" 
+       BORDER 
+       >
+<TR BGCOLOR="navy">
+<TD><FONT COLOR="white">
+<B>Cap</B>
+</FONT></TD></TR><TR BGCOLOR="#9196A0">
+<TD><FONT COLOR="black">
+
+<FORM 
+          NAME="f1"
+        METHOD="POST"
+        ACTION=/cgi
+        TARGET=t
+      onSubmit="s()"
+>
+
+
+<LABEL>
+Name&nbsp;&nbsp; <!-- TEXT Control Caption -->
+
+ <INPUT TYPE="TEXT"
+          NAME="name"
+         VALUE="abc"
+     MAXLENGTH="20"
+          SIZE="10"
+      onChange="x()"
+ >
+
+</LABEL>
+
+
+ <INPUT TYPE="CHECKBOX"
+          NAME="chk"
+            ID="q"
+         STYLE="z"
+       CHECKED
+      DISABLED
+      READONLY
+ >
+
+
+ <SELECT 
+          NAME="sel"
+          SIZE="1"
+ >
+<OPTION value=1 SELECTED >One</OPTION>
+<OPTION label=l DISABLED >Two</OPTION>
+</SELECT><br />
+&nbsp;&nbsp;&nbsp;tt<fieldset><legend>g</legend>
+
+
+ <INPUT TYPE="RADIO"
+          NAME="r"
+         VALUE="1"
+       CHECKED
+       onClick="o"
+ >
+
+
+ <INPUT TYPE="SUBMIT"
+          NAME="ok"
+         VALUE="Send"
+ >
+</fieldset>
+
+
+ <INPUT TYPE="BUTTON"
+          NAME="BackButton"
+         VALUE="go Back"
+       onClick="history.back()"
+ >
+
+
+ <INPUT TYPE="IMAGE"
+          NAME="BackButton"
+           SRC="b.gif"
+       onClick="history.back()"
+ >
+</FORM>
+</FONT></TD>
+</TR>
+</TABLE>
+
+
+<!--  End of Form -->
+
+
+</body>
+</html>
+
+ newForm chk <!-- A:hover {text-decoration:normal;color:white;background:black;} A:link {text-decoration:normal;color:black;background:white;}--> &nbsp;&nbsp;a a&nbsp;&nbsp;1.5 T NIL . {||...} <Unknown Value> b c b 
+C1F2F9BFDADB61C8 

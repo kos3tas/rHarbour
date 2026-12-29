@@ -1,0 +1,22 @@
+# DBU: the table manager of rHarbour
+#
+#    rharbour build tools\dbu\dbu.hbp                  makes tools\dbu\dbu.exe
+#    rharbour run tools\dbu\dbu.hbp -- goods.dbf       compiles and runs at once
+#
+# The program is described in docs/dbu.md, the project format in docs/building.md.
+
+-odbu
+
+# The sources are in UTF-8, the program works in the page CP852. hbmk2 skips
+# the options -3rd=.
+-3rd=rharbour_codepage=CS852
+
+dbu.prg
+dbumenu.prg
+dbutab.prg
+dbubrw.prg
+dbuops.prg
+dbuui.prg
+dbuerr.prg
+dbucore.prg
+dbuundo.prg

@@ -1,0 +1,105 @@
+Content-Type: text/html
+
+<HTML>
+<HEAD>
+   <TITLE>x </TITLE>
+</HEAD>
+<BODY>
+<SCRIPT LANGUAGE=JavaScript 1.2>
+<!--
+w1 = window.open('u', 'w1', 'screenX=100,screenY=100,height=300,width=300,alwaysraised=no,alwayslowered=no,resizable=yes,menubar=no,personalbar=no,dependent=yes,location=no,directories=no,scrollbars=yes,status=yes,titlebar=yes,toolbar=no,copyHistory=no,')
+//-->
+</SCRIPT>
+<SCRIPT LANGUAGE=JavaScript 1.2>
+<!--
+w1.document.write('<HTML><HEAD>')
+w1.document.write('<TITLE>T</TITLE>')
+w1.document.write('<STYLE> s </STYLE>')
+w1.document.write('</HEAD><BODY')
+w1.document.write(' BGCOLOR="red"')
+w1.document.write('>')
+//-->
+</SCRIPT>
+w1.document.write('abc')
+<SCRIPT LANGUAGE=JavaScript 1.2>
+<!--
+w1.document.write('def')
+
+//-->
+</SCRIPT>
+w1.document.write('<B>')
+<SCRIPT LANGUAGE=JavaScript 1.2>
+<!--
+w1.document.write('</BODY></HTML>')
+
+//-->
+</SCRIPT>
+w1.document.write('<A HREF=u><IMG SRC="i" BORDER = 1 HEIGHT = 10% ></A>')
+</body>
+</html>
+
+
+ <HTML>
+ <HEAD>
+  <TITLE>F</TITLE>
+ </HEAD>
+
+ <FRAMESET  rows="10%,*"        onLoad="a" >
+  <FRAME  name="x" src="y" TARGET="t" frameborder="0" NORESIZE SCROLLING="no" MARGINWIDTH= 1>
+  <FRAME  src="z" TARGET="_self" frameborder="1" SCROLLING="auto">
+ </FRAMESET>
+</HTML>
+ <HTML>
+<HEAD>
+<STYLE><!-- A:visited {text-decoration:none;color:black;background:none;} A:link {text-decoration:none;color:black;background:none;} A:active {text-decoration:none;color:black;background:none;} A:hover {text-decoration:none;color:white;background:black;} --></STYLE>
+<SCRIPT LANGUAGE="JavaScript1.2" SRC="resize.js"></SCRIPT>
+
+<SCRIPT LANGUAGE="JavaScript1.2" SRC="list.js"></SCRIPT>
+
+<SCRIPT LANGUAGE="JavaScript">
+<!--
+var m;
+
+function listInit() {
+var width =100;var height=22;
+listSetImages( "minus.gif", "plus.gif" );
+
+m = new List(true,100,22,"white");
+m.setFont("<FONT FACE='Verdana' SIZE=2 COLOR='black'>","</FONT>");
+n1= new List(false,200,22,"white");
+n1.setFont("<FONT FACE='Verdana' SIZE=2 COLOR='black'>","</FONT>");
+n1.addItem( "<A HREF='u1'>&nbsp;&nbsp;i1&nbsp;&nbsp;</A>");
+n1.addItem( "<A HREF='u2'><IMG SRC='webpage.jpg' border=0 align=absmiddle>&nbsp;&nbsp;i2&nbsp;&nbsp;</A>","red");
+m.addList( n1, '<B>Cap</B>' );
+m.build(1,2);
+}
+// -->
+</SCRIPT>
+<STYLE TYPE="text/css">
+#spacer { position: absolute; height: 1120; }
+</STYLE>
+<STYLE TYPE="text/css">
+#mItem0 { position:absolute; }
+#mItem1 { position:absolute; }
+#mItem2 { position:absolute; }
+#mItem3 { position:absolute; }
+#mItem4 { position:absolute; }
+#mItem5 { position:absolute; }
+#mItem6 { position:absolute; }
+#mItem7 { position:absolute; }
+#mItem8 { position:absolute; }
+#mItem9 { position:absolute; }
+#mItem10 { position:absolute; }
+#mItem11 { position:absolute; }
+</STYLE>
+<TITLE>m</TITLE>
+</HEAD>
+<BODY ONLOAD="listInit();" BGCOLOR="#FFFFFF">
+<DIV ID="spacer"></DIV>
+<DIV ID="mItem0" NAME="mItem0"></DIV>
+<DIV ID="mItem1" NAME="mItem1"></DIV>
+<DIV ID="mItem2" NAME="mItem2"></DIV>
+<DIV ID="mItem3" NAME="mItem3"></DIV>
+<DIV ID="mItem4" NAME="mItem4"></DIV>
+<DIV ID="mItem5" NAME="mItem5"></DIV>
+</BODY></HTML>

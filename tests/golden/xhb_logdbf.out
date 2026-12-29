@@ -1,0 +1,62 @@
+
+ 4 prog -- start -- .F.
+ 1 prog one .F.
+ 3 prog three .F.
+ 4 prog -- end -- .F.
+<HTML>
+<HEAD>
+   <TITLE>T </TITLE>
+</HEAD>
+<BODY>
+
+
+<TABLE border=1  COLS=2 WIDTH=98 bordercolorlight=#000000  bordercolordark=#FFFFFF >
+
+   <TH><font face="Verdana" size="1" color="black"> ? </font></th>
+   <TH><font face="Verdana" size="1" color="black">ID</font></th>
+   <TH><font face="Verdana" size="1" color="black">NAME</font></th>
+     <TR bgcolor=lightyellow>
+          <TD ALIGN=center>
+<INPUT TYPE=BUTTON 
+        NAME='B1'       VALUE=' ? '     onClick="confirm('RECORD: '+this.name+'\nPlace your action here !!!')" onMouseOver="window.status=this.name;"  onMouseOut="window.status='';"></td>
+          <TD ALIGN=RIGHT><FONT SIZE=1 COLOR=black FACE="Verdana">1</font></td>
+          <TD ALIGN=CENTER><FONT SIZE=1 COLOR=black FACE="Verdana">a<b  </font></td>
+     </TR>
+     <TR bgcolor=#9196A0>
+          <TD ALIGN=center>
+<INPUT TYPE=BUTTON 
+        NAME='B2'       VALUE=' ? '     onClick="confirm('RECORD: '+this.name+'\nPlace your action here !!!')" onMouseOver="window.status=this.name;"  onMouseOut="window.status='';"></td>
+          <TD ALIGN=RIGHT><FONT SIZE=1 COLOR=black FACE="Verdana">2</font></td>
+          <TD ALIGN=CENTER><FONT SIZE=1 COLOR=black FACE="Verdana">.</font></td>
+     </TR>
+</table>
+
+
+
+
+
+<TABLE border=1  COLS=2 WIDTH=98 bordercolorlight=#000000  bordercolordark=#FFFFFF >
+
+   <TH><font face="Verdana" size="1" color="black"> ? </font></th>
+   <TH><font face="Verdana" size="1" color="black">ID</font></th>
+   <TH><font face="Verdana" size="1" color="black">NAME</font></th>
+     <TR bgcolor=lightyellow>
+          <TD ALIGN=center><A HREF="show"
+>1</A>
+</td>
+          <TD ALIGN=RIGHT><FONT SIZE=1 COLOR=black FACE="Verdana">1</font></td>
+          <TD ALIGN=CENTER><FONT SIZE=1 COLOR=black FACE="Verdana">a<b  </font></td>
+     </TR>
+     <TR bgcolor=#9196A0>
+          <TD ALIGN=center><A HREF="show"
+>2</A>
+</td>
+          <TD ALIGN=RIGHT><FONT SIZE=1 COLOR=black FACE="Verdana">2</font></td>
+          <TD ALIGN=CENTER><FONT SIZE=1 COLOR=black FACE="Verdana">.</font></td>
+     </TR>
+</table>
+
+
+
+</body>
+</html>

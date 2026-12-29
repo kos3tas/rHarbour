@@ -1,0 +1,231 @@
+'C<0><0><0><0><0><0><0><0>'
+''
+{N         9 N         9 }
+''
+'C<0><0><0><0><0><0><0><1>a'
+'a'
+{N        10 N        10 }
+'a'
+'NI<0><0><0><0><0><0><0><1>'
+N         1
+{N        10 N        10 }
+N         1
+'NI<255><255><255><255><255><255><255><255>'
+N        -1
+{N        10 N        10 }
+N        -1
+'ND<0><0><0><0><0><0><248>?'
+N         1.50
+{N        10 N        10 }
+N         1.50
+'NL<0><0><0><0><178><208>^<0>'
+N3000000000
+{N        10 N        10 }
+N3000000000
+'NI<255><255><255><255><136><202>l<0>'
+N         -2000000000
+{N        10 N        10 }
+N         -2000000000
+'NX<0><0><0><23>Hv<231><255>'
+N         99999999999
+{N        20 N        20 }
+N         99999999999
+'LT'
+.T.
+{N         2 N         2 }
+.T.
+'LF'
+.F.
+{N         2 N         2 }
+.F.
+'Z'
+NIL
+{N         1 N         1 }
+NIL
+'D<0><0><0><0><0>%<142><219>'
+D20261228
+{N         9 N         9 }
+D20261228
+'T<1>>T<182>m<199>BA'
+T20261228101112123
+{N         9 N         9 }
+T20261228101112123
+'A<0><0><0><0><0><0><0><0>'
+{}
+{N         9 N         9 }
+NIL
+'A<0><0><0><0><0><0><0><3>NI<0><0><0><0><0><0><0><1>A<0><0><0><0><0><0><0><2>C<0><0><0><0><0><0><0><1>aNI<0><0><0><0><0><0><0><2>Z'
+{N         1 {'a' N         2 } NIL }
+{N        49 N        49 }
+NIL
+'H<0><0><0><0><0><0><0><0>'
+H{}
+{N         9 N         9 }
+NIL
+'A<0><0><0><0><0><0><0><4>H<0><0><0><0><0><0><0><3>NI<0><0><0><0><0><0><0><5>C<0><0><0><0><0><0><0><1>xC<0><0><0><0><0><0><0><1>aA<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><1>C<0><0><0><0><0><0><0><1>bNI<0><0><0><0><0><0><0><2>RH<0><0><0><0><0><0><0><1>A<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><3>RA<0><0><0><0><0><0><0><3>'
+{H{N         5=>'x' 'a'=>{N         1 } 'b'=>N         2 } H{N         5=>'x' 'a'=>{N         1 } 'b'=>N         2 } {N         3 } {N         3 } }
+{N         4 }
+'O<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><3>TPTC<0><0><0><0><0><0><0><2>NXNI<0><0><0><0><0><0><0><5>C<0><0><0><0><0><0><0><5>ONEXTO<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><3>TPTC<0><0><0><0><0><0><0><2>NXNI<0><0><0><0><0><0><0><7>C<0><0><0><0><0><0><0><5>ONEXTZC<0><0><0><0><0><0><0><5>ALISTA<0><0><0><0><0><0><0><0>C<0><0><0><0><0><0><0><5>ALISTA<0><0><0><0><0><0><0><2>RO<0><0><0><0><0><0><0><1>RO<0><0><0><0><0><0><0><2>'
+{N         5 N         7 N         5 N         7 N         1 'TPT' }
+'<0><0><0><0><0><0><0><9>NI<0><0>'
+N         1
+'ab'
+{N         1 N         2 }
+.F.
+NIL
+{NIL 'ab' }
+'<0><0><0><0><0><0><1><2>'
+N       258
+N        -1
+N        -1
+'<0><0><0><0><0><0><0><5>xx'
+''
+'""'
+'""'
+''
+.F.
+N         0
+N         1
+'a'
+'"a"'
+'"a"'
+'a'
+.T.
+N0
+N         1
+'a"b'
+''a"b''
+''a"b''
+'a"b'
+.T.
+N  0
+N         1
+'a"b'c'
+'[a"b'c]'
+'[a"b'c]'
+'a"b'c'
+.T.
+N    0
+N         1
+'a"b'c]'
+'E"a\"b'c]"'
+'E"a\"b'c]"'
+'a"b'c]'
+.T.
+N     0
+N         1
+'x<10>\'
+'E"x\n\"'
+'E"x\n\"'
+'x<10>\'
+.T.
+N  0
+N         1
+'         1'
+'         1'
+'1'
+'1'
+.T.
+N         1
+D19000102
+N         1
+'        -1.50'
+'        -1.50'
+'-1.50'
+'-1.50'
+.T.
+N        -1.50
+D18991231
+N         1
+'.T.'
+'.T.'
+'.T.'
+'.T.'
+.T.
+N         1
+D        
+N         1
+'NIL'
+'NIL'
+'NIL'
+'NIL'
+.F.
+N         0
+D        
+N         1
+'20261228'
+'sToD( '20261228' )'
+'sToD( '20261228' )'
+'20261228'
+.T.
+N     46382
+D20261228
+N         1
+'        '
+'sToD( '        ' )'
+'sToD( '        ' )'
+''
+.F.
+N  -2415021
+D        
+N         1
+'{ Array of 0 Items }'
+'M->__ValToPrg_Array := Array(0)<13><10>'
+'( M->__ValToPrgExp_Array := Array(0), M->__ValToPrgExp_Array )'
+'{ Array of 0 Items }'
+.F.
+N         0
+D        
+N         0
+'{ Array of 3 Items }'
+'M->__ValToPrg_Array := Array(3)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>   M->__ValToPrg_Array[2] := Array(2)<13><10>      M->__ValToPrg_Array[2][1] := "a"<13><10>      M->__ValToPrg_Array[2][2] :=          2<13><10><13><10>   M->__ValToPrg_Array[3] := NIL<13><10>'
+'( M->__ValToPrgExp_Array := Array(3), M->__ValToPrgExp_Array[1] := 1, M->__ValToPrgExp_Array[2] := ( M->__ValToPrgExp_Array[2] := Array(2), M->__ValToPrgExp_Array[2][1] := "a", M->__ValToPrgExp_Array[2][2] := 2, M->__ValToPrgExp_Array[2] ), M->__ValToPrgExp_Array[3] := NIL, M->__ValToPrgExp_Array )'
+'{ Array of 3 Items }'
+.T.
+N         3
+D        
+N         3
+'{ Hash of 2 Items }'
+'{ "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }'
+'{ "a" => ( M->__ValToPrgExp_Array := Array(1), M->__ValToPrgExp_Array[1] := 1, M->__ValToPrgExp_Array ), "b" => 2 }'
+'{ Hash of 2 Items }'
+.T.
+N         2
+D        
+N         1
+'{ TPT Object }'
+'M->__ValToPrg_Object := TPT():New()<13><10>   M->__ValToPrg_Object:ALIST := Array(0)<13><10><13><10>   M->__ValToPrg_Object:NX :=          5<13><10>'
+'( M->__ValToPrgExp_Object := __ClsInstName( 'TPT' ), M->__ValToPrgExp_Object:ALIST := ( M->__ValToPrgExp_Object:ALIST := Array(0), M->__ValToPrgExp_Object:ALIST ), M->__ValToPrgExp_Object:NX := 5, M->__ValToPrgExp_Object )'
+'{ TPT Object }'
+.T.
+D        
+N         1
+'{ Array of 4 Items }'
+'M->__ValToPrg_Array := Array(4)<13><10>   M->__ValToPrg_Array[1] := {          5 => "x", "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }<13><10>   M->__ValToPrg_Array[2] := {          5 => "x", "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }<13><10>   M->__ValToPrg_Array[3] := Array(1)<13><10>      M->__ValToPrg_Array[3][1] :=          4<13><10><13><10>   M->__ValToPrg_Array[4] := M->__ValToPrg_Array[3] /* Cyclic */<13><10>'
+'( M->__ValToPrgExp_Array := Array(4), M->__ValToPrgExp_Array[1] := { 5 => "x", "a" => ( M->__ValToPrgExp_Array[1] := Array(1), M->__ValToPrgExp_Array[1][1] := 1, M->__ValToPrgExp_Array[1] ), "b" => 2 }, M->__ValToPrgExp_Array[2] := { 5 => "x", "a" => M->__ValToPrgExp_Array[1], "b" => 2 }, M->__ValToPrgExp_Array[3] := ( M->__ValToPrgExp_Array[3] := Array(1), M->__ValToPrgExp_Array[3][1] := 4, M->__ValToPrgExp_Array[3] ), M->__ValToPrgExp_Array[4] := M->__ValToPrgExp_Array[3], M->__ValToPrgExp_Array )'
+'{ Array of 4 Items }'
+.T.
+N         4
+D        
+N         4
+'M->__ValToPrg_Object := TPT():New()<13><10>   M->__ValToPrg_Object:ALIST := Array(2)<13><10>      M->__ValToPrg_Object:ALIST[1] := M->__ValToPrg_Object /* Cyclic */<13><10>      M->__ValToPrg_Object:ALIST[2] := TPT():New()<13><10>         M->__ValToPrg_Object:ALIST[2]:ALIST := Array(0)<13><10><13><10>         M->__ValToPrg_Object:ALIST[2]:NX :=          7<13><10><13><10><13><10>   M->__ValToPrg_Object:NX :=          5<13><10>   M->__ValToPrg_Object:ONEXT := M->__ValToPrg_Object:ALIST[2] /* Cyclic */<13><10>'
+'( M->__ValToPrgExp_Object := __ClsInstName( 'TPT' ), M->__ValToPrgExp_Object:ALIST := ( M->__ValToPrgExp_Object:ALIST := Array(2), M->__ValToPrgExp_Object:ALIST[1] := M->__ValToPrgExp_Object, M->__ValToPrgExp_Object:ALIST[2] := ( M->__ValToPrgExp_Object:ALIST[2] := __ClsInstName( 'TPT' ), M->__ValToPrgExp_Object:ALIST[2]:ALIST := ( M->__ValToPrgExp_Object:ALIST[2]:ALIST := Array(0), M->__ValToPrgExp_Object:ALIST[2]:ALIST ), M->__ValToPrgExp_Object:ALIST[2]:NX := 7, M->__ValToPrgExp_Object:ALIST[2] ), M->__ValToPrgExp_Object:ALIST ), M->__ValToPrgExp_Object:NX := 5, M->__ValToPrgExp_Object:ONEXT := M->__ValToPrgExp_Object:ALIST[2], M->__ValToPrgExp_Object )'
+' Chr( 97) + Chr(  5)'
+.T.
+.T.
+.F.
+.F.
+.T.
+.F.
+.T.
+.T.
+D20260102
+D20260102
+H{'5'=>N         5 }
+{D20260102 D20260102 .T. .F. N 12.5 'x' N       255 }
+N         3
+{'5' N5 .T. NIL }
+CSTRTOVAL 3101 Argument error / CSTRTOVAL / A{N         5 'C' }--
+CSTRTOVAL 3101 Argument error / CSTRTOVAL / A{'5' 'A' }--
+VALTOTYPE 3103 Unsupported type / VALTOTYPE / A{N         5 }--
+Serialization 3 Cannot find class implementation: 'TXX' / HB_Deserialize() / A{'O<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><3>TXXC<0><0><0><0><0><0><0><2>NXNI<0><0><0><0><0><0><0><1>C<0><0><0><0><0><0><0><5>ONEXTZC<0><0><0><0><0><0><0><5>ALISTA<0><0><0><0><0><0><0><0>' }--

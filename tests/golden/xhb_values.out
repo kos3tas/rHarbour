@@ -1,0 +1,28 @@
+
+[acef] abc 
+01:01:01 00:00:00          8
+  45015500.00          0.00
+         5          3         12          3
+          1159399187
+[a   bc  d]
+         1 .T. .F.         10         13 [first line]
+        13 .F. .F.         23         24 [the second ]
+        24 .F. .F.         35         36 [one is long ]
+        36 .T. .F.         41         44 [enough]
+        44 .F. .T.         44         44 [x]
+.T.          5 .T. N .T. N
+.F.
+.T. .F. P
+         1 .T.
+         2          2
+         3 n
+[a] [ a]          3          5          5
+x .F. ABC Cerror.log .F. e.log .T.
+1.5,'a\'b',20260102,T
+22.0,'cd',        ,F
+
+"cd";22.0
+
+A2          2
+a'b 1.5      0
+cd  22.0     0

@@ -1,0 +1,119 @@
+
+pretty [0] [-1 234,5] [1 234 567,00] [999,99] [no] [] [] [{1}]
+format [XLSX] [HTML] [HTML] [JSON] [SQL] [] []
+o.json          4
+[
+{"NAME": "Beta & <b>", "PRICE": 1234567.50, "DAY": "2026-01-05", "AT": "2026-01-05T12:34:56.789", "OK": true, "NOTE": "x\r\n\t\"y\"\\\u0001", "BIN": 154320.938},
+{"NAME": "it's", "PRICE": -3.25, "DAY": null, "AT": null, "OK": false, "NOTE": [1, "two", [true, null]], "BIN": -0.406},
+{"NAME": "", "PRICE": 0.00, "DAY": "1850-01-01", "AT": null, "OK": false, "NOTE": "", "BIN": 0.000},
+{"NAME": "Beta & <b>", "PRICE": 1000.00, "DAY": "2026-03-01", "AT": "2026-03-01T12:34:56.789", "OK": true, "NOTE": 12, "BIN": 125.000}
+]
+
+o.sql          4
+CREATE TABLE "t" (
+   "NAME" VARCHAR(30),
+   "PRICE" NUMERIC(14,2),
+   "DAY" DATE,
+   "AT" TIMESTAMP,
+   "OK" BOOLEAN,
+   "NOTE" TEXT,
+   "BIN" NUMERIC(30,3)
+);
+BEGIN;
+INSERT INTO "t" ("NAME", "PRICE", "DAY", "AT", "OK", "NOTE", "BIN") VALUES
+('Beta & <b>', 1234567.50, '2026-01-05', '2026-01-05 12:34:56.789', TRUE, 'x
+	"y"\', 154320.938),
+('it''s', -3.25, NULL, NULL, FALSE, '{1, "two", {.T., NIL}}', -0.406),
+('', 0.00, '1850-01-01', NULL, FALSE, '', 0.000),
+('Beta & <b>', 1000.00, '2026-03-01', '2026-03-01 12:34:56.789', TRUE, '12', 125.000);
+COMMIT;
+
+o.sql          4
+SET NAMES utf8mb4;
+CREATE TABLE `my` (
+   `Name``]` LONGTEXT,
+   `Double` NUMERIC(30,6),
+   `AT` DATETIME(3),
+   `NOTE` LONGTEXT,
+   `OK` BOOLEAN
+);
+START TRANSACTION;
+INSERT INTO `my` (`Name``]`, `Double`, `AT`, `NOTE`, `OK`) VALUES
+('BETA & <B>', 2469135.00, '2026-01-05 12:34:56.789', 'x
+	"y"\\', TRUE),
+('IT''S', -6.50, NULL, '{1, "two", {.T., NIL}}', FALSE),
+('', 0.00, NULL, '', FALSE),
+('BETA & <B>', 2000.00, '2026-03-01 12:34:56.789', '12', TRUE);
+COMMIT;
+
+o.sql          4
+﻿CREATE TABLE [ms] (
+   [Name`]]] NVARCHAR(MAX),
+   [Double] NUMERIC(30,6),
+   [AT] DATETIME2(3),
+   [NOTE] NVARCHAR(MAX),
+   [OK] BIT
+);
+BEGIN TRANSACTION;
+INSERT INTO [ms] ([Name`]]], [Double], [AT], [NOTE], [OK]) VALUES
+(N'BETA & <B>', 2469135.00, '2026-01-05T12:34:56.789', N'x
+	"y"\', 1),
+(N'IT''S', -6.50, NULL, N'{1, "two", {.T., NIL}}', 0),
+(N'', 0.00, NULL, N'', 0),
+(N'BETA & <B>', 2000.00, '2026-03-01T12:34:56.789', N'12', 1);
+COMMIT;
+
+o.json          1
+[
+{"Name`]": "IT'S", "Double": -6.50, "Double_2": null, "NOTE": [1, "two", [true, null]], "OK": false}
+]
+
+o.json          0
+[
+]
+
+o.sql          0
+CREATE TABLE "t" (
+   "OK" BOOLEAN
+);
+BEGIN;
+COMMIT;
+
+o.html          4
+<tbody>
+<tr><td>Beta &amp; &lt;b&gt;</td><td class="n">1 234 567,50</td><td>05.01.2026</td><td>2026-01-05 12:34:56.789</td><td>yes</td><td>x
+	&quot;y&quot;\</td><td class="n">154 320,938</td></tr>
+<tr><td>it's</td><td class="n">-3,25</td><td></td><td></td><td>no</td><td>{1, &quot;two&quot;, {.T., NIL}}</td><td class="n">-0,406</td></tr>
+<tr><td></td><td class="n">0,00</td><td>01.01.1850</td><td></td><td>no</td><td></td><td class="n">0,000</td></tr>
+<tr><td>Beta &amp; &lt;b&gt;</td><td class="n">1 000,00</td><td>01.03.2026</td><td>2026-03-01 12:34:56.789</td><td>yes</td><td class="n">12</td><td class="n">125,000</td></tr>
+</tbody>
+</table>
+<p>Records: 4</p>
+</body>
+</html>
+
+XLSX          4 .F.
+  [Content_Types].xml .T.
+  _rels/.rels .T.
+  xl/workbook.xml .T.
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="a b c" sheetId="1" r:id="rId1"/></sheets></workbook>
+  xl/_rels/workbook.xml.rels .T.
+  xl/styles.xml .T.
+  xl/worksheets/sheet1.xml .T.
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="32" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="3" width="13" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="6" customWidth="1"/><col min="6" max="6" width="42" customWidth="1"/><col min="7" max="7" width="10" customWidth="1"/></cols><sheetData>
+<row r="1"><c r="A1" s="1" t="inlineStr"><is><t>NAME</t></is></c><c r="B1" s="1" t="inlineStr"><is><t>PRICE</t></is></c><c r="C1" s="1" t="inlineStr"><is><t>DAY</t></is></c><c r="D1" s="1" t="inlineStr"><is><t>AT</t></is></c><c r="E1" s="1" t="inlineStr"><is><t>OK</t></is></c><c r="F1" s="1" t="inlineStr"><is><t>NOTE</t></is></c><c r="G1" s="1" t="inlineStr"><is><t>BIN</t></is></c></row>
+<row r="2"><c r="A2" t="inlineStr"><is><t xml:space="preserve">Beta &amp; &lt;b&gt;</t></is></c><c r="B2" s="6"><v>1234567.50</v></c><c r="C2" s="2"><v>46027</v></c><c r="D2" s="3"><v>46027.5242683912</v></c><c r="E2" t="b"><v>1</v></c><c r="F2" t="inlineStr"><is><t xml:space="preserve">x
+	&quot;y&quot;\</t></is></c><c r="G2" s="7"><v>154320.938</v></c></row>
+<row r="3"><c r="A3" t="inlineStr"><is><t xml:space="preserve">it's</t></is></c><c r="B3" s="6"><v>-3.25</v></c><c r="E3" t="b"><v>0</v></c><c r="F3" t="inlineStr"><is><t xml:space="preserve">{1, &quot;two&quot;, {.T., NIL}}</t></is></c><c r="G3" s="7"><v>-0.406</v></c></row>
+<row r="4"><c r="B4" s="6"><v>0.00</v></c><c r="C4" t="inlineStr"><is><t xml:space="preserve">01.01.1850</t></is></c><c r="E4" t="b"><v>0</v></c><c r="G4" s="7"><v>0.000</v></c></row>
+<row r="5"><c r="A5" t="inlineStr"><is><t xml:space="preserve">Beta &amp; &lt;b&gt;</t></is></c><c r="B5" s="6"><v>1000.00</v></c><c r="C5" s="2"><v>46082</v></c><c r="D5" s="3"><v>46082.5242683912</v></c><c r="E5" t="b"><v>1</v></c><c r="F5" s="0"><v>12</v></c><c r="G5" s="7"><v>125.000</v></c></row></sheetData><autoFilter ref="A1:G5"/></worksheet>
+PDF          4          1          0
+  1 235 567,50 .T.
+  1 235 564,25 .T.
+  -3,25 .T.
+  NAME: Beta .T.
+  Total Beta .T.
+empty          0          1          0
+long        154          4        150

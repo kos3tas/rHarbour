@@ -1,0 +1,18 @@
+
+try
+catch Argument error +
+body
+finally 1
+catch       1001 UNDEFINED_FUNCTION
+finally 2
+caught plain value
+APP         77 MyOp my description MAIN
+inner finally
+outer got rethrown
+finally before return
+Ret: from catch
+eval of try block: via block
+B          0
+inner finally
+outer catch deep
+outer finally

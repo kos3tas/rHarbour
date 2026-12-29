@@ -1,0 +1,5 @@
+* Called for every file: %1 is the table.
+USE %1
+COUNT
+ASSERT LastRec() > 0, "the table %1 is empty"
+USE

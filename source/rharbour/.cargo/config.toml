@@ -1,0 +1,4 @@
+# Programs made by `rharbour build` are copies of this executable, so it must
+# run without the Visual C++ runtime DLL (VCRUNTIME140.dll).
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

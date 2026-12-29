@@ -1,0 +1,225 @@
+
+== DBFNTX
+dbexists .F. .F. .F.
+.F. .T. .T. .F.
+.T. .F.
+AutoOpen L T
+AutoOpen L T
+AutoOpen L F
+AutoShare L F
+AutoShare L F
+AutoShare L F
+Blob2File L T
+Blob2File L T
+       240
+File2Blob L T
+text of the file
+File2Blob C [ERR DBFNTX/1001 Open error  21]
+text of the file
+Blob2File C [ERR DBCMD/1042 Argument error DBFILEGET 1]
+Blob2File C [ERR DBCMD/1042 Argument error DBFILEGET 1]
+DToP C [0FD19D]
+DToP C [000000]
+PToD D 29.12.24
+PToD D   .  .  
+PToD D   .  .  
+FName a.txt C [a]
+FName a.txt C [a]
+FName a.txt C [a.txt]
+FName a.txt C [a.txt]
+FName plain C [plain]
+FName plain C [plain]
+FName plain C [plain]
+FName plain C [plain]
+FName .dot C [.dot]
+FName .dot C [.dot]
+FName .dot C [.dot]
+FName .dot C [.dot]
+IDType N 1
+IsDBT L T
+IsDBT L T
+IsMyROX L F
+IsROXLock L T
+MakeSem N 1
+IsSem L T
+KillSem N 0
+IsSem L F
+KillSem N -1
+LockRetry U 
+LockRetry N 5
+LockRetry U 
+MemoBlk N 512
+MemoExt C [.dbt]
+SetMemoBlock N 512
+SetTurbo L F
+SetTurbo L F
+TurboArea L T
+SetTurbo L T
+SlimFast C [[A + B]]
+SlimFast C [[ F( 'x  y' ) + 1]]
+SlimFast C [[X = "a   b" .AND. Y]]
+SlimFast C [[]]
+SlimFast C [[ ]]
+SortOption L F
+SortOption L F
+SortOption L F
+StrXCheck L F
+TableType N 1
+VSigLen N 12
+VSigLen N 12
+VSigLen N 4
+VSigLen N 10
+VSigLen N 0
+VFGet C [J3abc               ]
+VFGet C [3       ]
+VFGet C [04.01.24]
+VFGet C [ERR BASE/1003 Variable does not exist NO_FIELD 14R]
+WildMatch L T
+WildMatch L T
+WildMatch L T
+WildMatch L F
+rdd_Count L T
+rdd_Info A 6 DBFNTX .T. .dbf .ntx .ntx .dbt
+rdd_Info A 6 DBFNTX .T. .dbf .ntx .ntx .dbt
+ClearOrder L T
+ClearOrder L T
+Error N 0
+MemoPack L T
+MemoPack L T
+       480 text
+MemoBlk N 512
+Rename L T
+.T. .T. .F.
+Rename L F
+Rename L T
+.T. .F.
+Drop L T
+.F. .T.
+Drop L T
+.F. .F. .F.
+Drop L F
+Drop C [ERR DBCMD/2019 Argument error HB_DBDROP 1]
+Rename C [ERR DBCMD/2019 Argument error HB_DBRENAME 1]
+Exists C [ERR DBCMD/2019 Argument error HB_DBEXISTS 1]
+Temp L T
+TMPA .T.          2
+x     memo
+== DBFCDX
+dbexists .F. .F. .F.
+.F. .T. .T. .F.
+.T. .F.
+AutoOpen L T
+AutoOpen L T
+AutoOpen L F
+AutoShare L F
+AutoShare L F
+AutoShare L F
+Blob2File L T
+Blob2File L T
+       240
+File2Blob L T
+text of the file
+File2Blob C [ERR DBFCDX/1001 Open error  21]
+text of the file
+Blob2File C [ERR DBCMD/1042 Argument error DBFILEGET 1]
+Blob2File C [ERR DBCMD/1042 Argument error DBFILEGET 1]
+DToP C [0FD19D]
+DToP C [000000]
+PToD D 29.12.24
+PToD D   .  .  
+PToD D   .  .  
+FName a.txt C [a]
+FName a.txt C [a]
+FName a.txt C [a.txt]
+FName a.txt C [a.txt]
+FName plain C [plain]
+FName plain C [plain]
+FName plain C [plain]
+FName plain C [plain]
+FName .dot C [.dot]
+FName .dot C [.dot]
+FName .dot C [.dot]
+FName .dot C [.dot]
+IDType N 1
+IsDBT L F
+IsDBT L T
+IsMyROX L F
+IsROXLock L T
+MakeSem N 1
+IsSem L T
+KillSem N 0
+IsSem L F
+KillSem N -1
+LockRetry U 
+LockRetry N 5
+LockRetry U 
+MemoBlk N 64
+MemoExt C [.fpt]
+SetMemoBlock N 64
+SetTurbo L F
+SetTurbo L F
+TurboArea L T
+SetTurbo L T
+SlimFast C [[A + B]]
+SlimFast C [[ F( 'x  y' ) + 1]]
+SlimFast C [[X = "a   b" .AND. Y]]
+SlimFast C [[]]
+SlimFast C [[ ]]
+SortOption L T
+SortOption L T
+SortOption L T
+StrXCheck L F
+TableType N 1
+VSigLen N 12
+VSigLen N 12
+VSigLen N 4
+VSigLen N 10
+VSigLen N 0
+VFGet C [J3abc               ]
+VFGet C [3       ]
+VFGet C [04.01.24]
+VFGet C [ERR BASE/1003 Variable does not exist NO_FIELD 14R]
+WildMatch L T
+WildMatch L T
+WildMatch L T
+WildMatch L F
+rdd_Count L T
+rdd_Info A 6 DBFNTX .T. .dbf .ntx .ntx .dbt
+rdd_Info A 6 DBFCDX .T. .dbf .cdx .cdx .fpt
+ClearOrder L T
+ClearOrder L T
+Error N 0
+MemoPack L T
+MemoPack L T
+       480 text
+MemoBlk N 64
+Rename L T
+.T. .T. .F.
+Rename L F
+Rename L T
+.T. .F.
+Drop L T
+.F. .T.
+Drop L T
+.F. .F. .F.
+Drop L F
+Drop C [ERR DBCMD/2019 Argument error HB_DBDROP 1]
+Rename C [ERR DBCMD/2019 Argument error HB_DBRENAME 1]
+Exists C [ERR DBCMD/2019 Argument error HB_DBEXISTS 1]
+Temp L T
+TMPA .T.          2
+x     memo
+log 
+    5
+1/1/0 2/1/0 4/1/0 9/1/1 9/1/2=5 10/1/2=5 3/1/0 5/1/0 6/1/0 3/1/0 
+TRG
+
+TRG
+9/1/2=7 
+3/1/0 7/1/0 8/1/0 
+TRG
+
+
+3/1/0 4/1/0 
+3/1/0 11/1/0 12/1/0 
+ 

@@ -1,0 +1,33 @@
+
+create .T.          0
+write         12          1          2          0
+seek         15         12          0
+bad seek          0         25          4          0
+read          5 [o, wo]          0          0
+readstr [rld!] .F.
+offset          2 [  He]
+truncate          5          0          5 .T.
+close .T. .F.          6 .F.
+memoread [Hello]          0
+open missing         -1          2
+open .T.          0 Hello
+nul          5         10
+memowrit .T. .T.
+file .T. .T. .F. .T. .T. .F.
+makedir          0 .T. .T. .F.
+rename          0          0 .F.         -1          2
+erase         -1          2          0          0 .F.
+directory          2
+  y.dat N D .T.          8 .T.
+  z.dat N D .T.          8 .T.
+size       1000
+no dirs          0 .T.
+full path          1 .T.
+dir only          1 D
+remove .T.          0          0 .F.
+chdir          2          0          0 .T.          0
+args          0          0          0          -1         -1         -1         -1 .F. Astdout
+Error BASE/2021  Argument error: FOPEN Arguments: ( [ 1] = Type: N Val:          1)
+
+Error at ...: FOPEN(0) in Module: 
+Called from : MAIN(58) in Module: files.prg

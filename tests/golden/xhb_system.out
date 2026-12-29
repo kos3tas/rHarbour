@@ -1,0 +1,12 @@
+
+abc          3
+.F. A C
+N .F. .F.
+.T. A
+abc                  
+abc                 
+XHBEDITOR XHB_TMEMOEDITORError: 1081!
+Operation: +
+Description: Argument error
+Procedure: WRONG
+Line: 21

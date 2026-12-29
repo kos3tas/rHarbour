@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rharbour-source",
+    "crates/rharbour-diagnostics",
+    "crates/rharbour-lexer",
+    "crates/rharbour-pp",
+    "crates/rharbour-syntax",
+    "crates/rharbour-sema",
+    "crates/rharbour-ir",
+    "crates/rharbour-runtime",
+    "crates/rharbour-rdd",
+    "crates/rharbour-bytecode",
+    "crates/rharbour-vm",
+    "crates/rharbour-compiler",
+    "crates/rharbour-dap",
+    "crates/rharbour-cld",
+    "crates/rharbour-lsp",
+    "crates/rharbour-cli",
+]
+
+[workspace.package]
+version = "0.2.0-dev"
+edition = "2021"
+rust-version = "1.80"
+license = "GPL-2.0-or-later"

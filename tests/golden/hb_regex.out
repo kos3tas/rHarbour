@@ -1,0 +1,51 @@
+{.T. .F. 'C' }
+{'joe@stock.cz' 'joe' 'stock' 'cz' }
+{{'joe@stock.cz' N         7 N        18 } {'joe' N         7 N         9 } {'stock' N        11 N        15 } {'cz' N        17 N        18 } }
+{{'joe@stock.cz' 'joe' 'stock' 'cz' } {'eva@web.com' 'eva' 'web' 'com' } }
+{{'joe@stock.cz' 'joe' 'stock' 'cz' } }
+{'joe' 'eva' }
+{{'joe@stock.cz' N         7 N        18 } {'eva@web.com' N        21 N        31 } }
+{{{'joe@stock.cz' N         7 N        18 } {'joe' N         7 N         9 } {'stock' N        11 N        15 } {'cz' N        17 N        18 } } {{'eva@web.com' N        21 N        31 } {'eva' N        21 N        23 } {'web' N        25 N        27 } {'com' N        29 N        31 } } }
+{'a' 'b' 'c' '' 'd' }
+{'a' 'b;c,,d' }
+{'a' 'b;c,,d' }
+{'a' 'b' 'c,,d' }
+{'a' '' }
+{'none' }
+{'' }
+NIL
+{'abc' }
+NIL
+{'b' }
+NIL
+{'b' '' 'b' }
+{'b' 'b' }
+{.T. .F. .F. .T. .T. }
+{.T. .F. .T. .T. .T. }
+{'bb' N         2 N         2 }
+{'bbb' N         5 N         3 }
+{'b' N         2 N         1 }
+{'bb' N         5 N         2 }
+{NIL N         0 N         0 }
+{NIL N         0 N         0 }
+{'b' N         3 N         1 }
+{'bb' N         2 N         2 }
+{'bb' NIL }
+{'a#b#c#' 'a1b22c333' 'a#b#c333' }
+{'122333' }
+{'xxxQQyyyQQzzz' }
+{'xxxQA1QyyyQB2Qzzz' }
+{'xxxQ1yyyQ2zzz' }
+{'xxx$0yyy$0zzz' }
+{'xxxQyyyQzzz' }
+{'xxxQ$Q$yyyQ$Q$zzz' }
+{'xxx12yyyB2zzz' '[]' 'abc' }
+{'xxxA1B2zzz' }
+{'(?i)\ba.*\.t.?t\b' '\b[^ ].*\.txt\b' }
+{.T. .F. .T. .T. .T. }
+BASE 3012 Invalid Regular expression / Regex subsystem / A{'(' }S-
+BASE 3012 Invalid regular expression / Regex subsystem / A{'' 'x' NIL NIL }S-
+BASE 3012 Wrong parameters / Regex subsystem / A{NIL 'x' NIL NIL }S-
+BASE 3012 Wrong parameter count/type /  / A{N         5 NIL }S-
+BASE 3012 Invalid Regular expression / Regex subsystem / A{'(' NIL NIL }S-
+BASE 3012 Invalid Regular expression / Regex subsystem / A{'(' }S-

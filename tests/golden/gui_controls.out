@@ -1,0 +1,44 @@
+
+abc   []AgreeA(*)GreenGColorC( )RedR(*)GreenG( )Bluel(*)Bluel( )RedR( )GreenG(*)Bluel<>OKO
+   
+abc    
+abc  
+    []Agreeû[]Agreeû[]AgreeA                                                            
+   ( )RedR(*)GreenG( )BluelColorC( )RedR(*)GreenG( )Bluel( )GreenG(*)Bluel( )Bluel(*)RedR(*)RedR( )GreenG( )BluelColorC(*)RedR( )GreenG( )Bluel                                                            
+   ( )RedR( )GreenG(*)Bluel( )RedR( )GreenG(*)Bluel( )Bluel(*)GreenG( )RedR(*)GreenG( )Bluel( )RedR(*)GreenG( )Bluel                                                            
+   <>OKO<>OKO
+pressed<>OKO<>OKO
+.F.          1 Green abc  
+RADIOBUTTO Blue CHECKBOX HBRADIOGROUP
+        -1          2         -2
+        -7         -8         -4         -3          2          0
+     -2049      -1025      -2049          0
+°
+°
+°
+°
+°
+°
+°
+
+
+
+
+²
+
+
+
+
+.T.          4          7      -3074      -3075      -3076      -3077      -3073
+°
+
+
+²
+.T.          7 SCROLLBAR
+
+°°°°°°°°°°°°°°°°°°°°°°°°     
+      ²                 
+.T.          7      -3074      -3075          0
+NIL W/N,N/W,W+/N,W+/N
+NIL
+ W/N,W+/N,W/N,W+/N          4

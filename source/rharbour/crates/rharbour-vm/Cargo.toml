@@ -1,0 +1,12 @@
+[package]
+name = "rharbour-vm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour virtual machine: links and runs verified bytecode"
+
+[dependencies]
+rharbour-bytecode = { path = "../rharbour-bytecode" }
+rharbour-rdd = { path = "../rharbour-rdd" }
+rharbour-runtime = { path = "../rharbour-runtime" }

@@ -1,0 +1,81 @@
+
+values NAME [(empty)]1@4 [ALPHA]1@5 [Beta]3@1 [alpha]1@2 [gamma]1@6
+   Records               7
+   Filled in             6  (85.7 %)
+   Empty                 1  (14.3 %)
+   Different values      4
+   Only once             3
+   Most frequent         Beta  (3x)
+   Smallest              ALPHA
+   Largest               gamma
+   Shortest text         4
+   Longest text          5
+values PRICE [-3.00]1@3 [0.00]1@4 [2.50]1@2 [7.00]1@6 [10.00]3@1
+   Records               7
+   Zero                  1  (14.3 %)
+   Negative              1  (14.3 %)
+   Different values      5
+   Only once             4
+   Most frequent         10.00  (3x)
+   Smallest              -3.00
+   Largest               10.00
+   Median                7
+   Sum                   36.5
+   Average               5.2143
+   Standard deviation    4.9847
+values DAY [(empty)]1@3 [01.01.2026]2@2 [03.01.2026]1@6 [05.01.2026]2@1 [10.01.2026]1@4
+   Records               7
+   Filled in             6  (85.7 %)
+   Empty                 1  (14.3 %)
+   Different values      4
+   Only once             2
+   Most frequent         01.01.2026  (2x)
+   Smallest              01.01.2026
+   Largest               10.01.2026
+   Median                03.01.2026
+   Range of days         9
+values OK [F]3@2 [T]4@1
+   Records               7
+   No (F)                3  (42.9 %)
+   Yes (T)               4  (57.1 %)
+values NOTE [12]1@6 [x]3@1 [{1, 2}]3@2
+   Records               7
+   Filled in             7  (100.0 %)
+   Empty                 0  (0.0 %)
+   Different values      3
+   Only once             1
+   Most frequent         x  (3x)
+   Smallest              12
+   Largest               {1, 2}
+   Shortest text         1
+   Longest text          6
+by count: Beta:3 (empty):1 ALPHA:1 alpha:1 gamma:1
+scope          3{1, 5, 6, 7}{5, 6, 7}{5}{6}          3{1, 2, 3}
+duplicates
+         7          2 {{1, 3, 7}}
+         7          3 {{2, 5}, {1, 3, 7}} {5, 3, 7}
+         7          1 {{1, 7}}
+undo
+         2          5 two .T.
+  *First 10.00 {7, 8}  alpha 99.00 {1, 2}   0.00 "" 
+   two          3          0          0 at          1
+   First 10.00 {7, 8}  alpha 2.50 {1, 2} * 0.00 "" 
+   one          2          0          0 at          1
+   Beta 10.00 "x"  alpha 2.50 {1, 2} * 0.00 "" 
+.T.
+   one          2          0          0 at          1
+   two          3          0          0 at          1
+  *First 10.00 {7, 8}  alpha 99.00 {1, 2}   0.00 "" 
+somebody else
+         1          2
+   two          2          1          0 at          1
+   First 10.00 {7, 8}  alpha 50.00 {1, 2} * 0.00 "" 
+   two          2          1          0 at          1
+   two          3          0          0 at          1
+   First 10.00 {7, 8}  alpha 2.50 {1, 2} * 0.00 "" 
+locked
+   one          0          0          2 at          1
+         1          1
+   one          2          0          0 at          1
+         1          0          1
+         0          0

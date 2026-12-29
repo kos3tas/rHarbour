@@ -1,0 +1,17 @@
+MENU TO
+  Folder    Modify    Leave
+                                        n = 3  2 40
+                                        F2 MAIN N
+
+AChoice
+┌───────────┐
+│Eta        │       Delta
+│Theta      │       Epsilon
+│Iota       │       Zeta
+│Kappa      │       Eta
+└───────────┘
+n = 7               n = 4               alert 330
+
+                    3  5  1    6
+                    0  4  0    5
+                    3  4  0   13

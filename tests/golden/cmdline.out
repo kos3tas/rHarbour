@@ -1,0 +1,13 @@
+
+         3 one "two" /x NIL
+         1 [one]
+         2 ["two"]
+         3 [//LEVEL:7]
+         4 [/x]
+         5 [//quiet]
+[] [] []
+.T. .T. .F. .F.
+7 [] NIL []
+one "two" //LEVEL:7 /x //quiet
+.F. .T.
+.T.

@@ -1,0 +1,2002 @@
+use crate::ast::*;
+use rharbour_diagnostics::{Diagnostic, Diagnostics};
+use rharbour_lexer::{Token, TokenKind, TokenStream};
+use rharbour_source::{SourceMap, Span};
+
+/// Parses one preprocessed module. `module_name` names the implicit procedure
+/// that holds statements written before the first FUNCTION or PROCEDURE.
+pub fn parse(
+    sources: &SourceMap,
+    stream: &TokenStream,
+    module_name: &str,
+    diagnostics: &mut Diagnostics,
+) -> Module {
+    let mut parser = Parser::new(sources, stream, diagnostics);
+    parser.module(module_name)
+}
+
+/// Parses the text of a macro: one expression and nothing after it.
+pub fn parse_macro(
+    sources: &SourceMap,
+    stream: &TokenStream,
+    diagnostics: &mut Diagnostics,
+) -> Option<Expr> {
+    let mut parser = Parser::new(sources, stream, diagnostics);
+    let expr = parser.expr().ok()?;
+    parser.eat(TokenKind::Newline);
+    if parser.kind() != TokenKind::Eof {
+        parser.unexpected("end of the macro");
+        return None;
+    }
+    Some(expr)
+}
+
+struct Parser<'a> {
+    sources: &'a SourceMap,
+    stream: &'a TokenStream,
+    tokens: &'a [Token],
+    pos: usize,
+    diagnostics: &'a mut Diagnostics,
+    /// Codeblocks being parsed.
+    block_depth: usize,
+    /// A macro variable was used in the outermost codeblock being parsed.
+    block_macro: bool,
+}
+
+/// Marker for a syntax error that was already reported.
+struct Reported;
+
+type PResult<T> = Result<T, Reported>;
+
+/// Words that end a block when they start a statement.
+const BLOCK_END: [&str; 11] = [
+    "DEFAULT",
+    "ENDSWITCH",
+    "ELSE",
+    "ELSEIF",
+    "ENDIF",
+    "END",
+    "ENDDO",
+    "NEXT",
+    "CASE",
+    "OTHERWISE",
+    "ENDCASE",
+];
+
+/// Statement keywords, including the second words of two-word statements.
+/// As in Clipper and xHarbour (`LEX_ABBREVIATE 4` in harbour.slx), a word of
+/// at least four letters that starts a keyword stands for the keyword:
+/// `PRIV` is `PRIVATE`, `ENDI` is `ENDIF`, `RETU` is `RETURN`.
+const KEYWORDS: [&str; 39] = [
+    "ANNOUNCE",
+    "BEGIN",
+    "BREAK",
+    "CASE",
+    "CATCH",
+    "DECLARE",
+    "DEFAULT",
+    "EACH",
+    "ELSE",
+    "ELSEIF",
+    "END",
+    "ENDCASE",
+    "ENDDO",
+    "ENDIF",
+    "ENDSWITCH",
+    "EXIT",
+    "EXTERNAL",
+    "FIELD",
+    "FINALLY",
+    "FUNCTION",
+    "LOCAL",
+    "LOOP",
+    "MEMVAR",
+    "NEXT",
+    "OTHERWISE",
+    "PARAMETERS",
+    "PRIVATE",
+    "PROCEDURE",
+    "PUBLIC",
+    "RECOVER",
+    "RETURN",
+    "SEQUENCE",
+    "STATIC",
+    "STEP",
+    "SWITCH",
+    "USING",
+    "WHILE",
+    "FOR",
+    "IF",
+];
+
+/// The keyword an upper-case word stands for: the keyword itself or an
+/// abbreviation of at least four letters. Other words come back unchanged.
+fn keyword(word: String) -> String {
+    if word.len() < 4 || KEYWORDS.contains(&word.as_str()) {
+        return word;
+    }
+    match KEYWORDS.iter().find(|k| k.starts_with(word.as_str())) {
+        Some(k) => (*k).to_string(),
+        None => word,
+    }
+}
+
+/// The value of a SWITCH constant (harbour.sly `Constant`): an integer,
+/// negated, added or subtracted, in parentheses, or a one-character string
+/// (its code).
+fn switch_constant(expr: &Expr) -> Option<i64> {
+    match &expr.kind {
+        ExprKind::Number(text) => {
+            let text = text.as_str();
+            match text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+                Some(hex) => i64::from_str_radix(hex, 16).ok(),
+                None if text.bytes().all(|b| b.is_ascii_digit()) => text.parse().ok(),
+                None => None,
+            }
+        }
+        ExprKind::String(bytes) if bytes.len() == 1 => Some(i64::from(bytes[0])),
+        ExprKind::Unary {
+            op: UnaryOp::Neg,
+            expr,
+        } if matches!(expr.kind, ExprKind::Number(_)) => switch_constant(expr).map(|v| -v),
+        ExprKind::Binary { .. } => {
+            // The grammar rules bind to the right: `7 - 1 + 1` is
+            // `7 - (1 + 1)` in xHarbour. Flatten the left-bound chain and
+            // fold it from the right.
+            let mut operands = Vec::new();
+            let mut ops = Vec::new();
+            let mut node = expr;
+            while let ExprKind::Binary { op, left, right } = &node.kind {
+                if !matches!(op, BinaryOp::Add | BinaryOp::Sub) {
+                    return None;
+                }
+                // A group in parentheses (its span starts before its left
+                // operand) is one operand.
+                if !std::ptr::eq(node, expr) && node.span.start != left.span.start {
+                    break;
+                }
+                operands.push(switch_constant(right)?);
+                ops.push(*op);
+                node = left;
+            }
+            let mut value = switch_constant(node)?;
+            // operands and ops are in reverse order: a0 op0 a1 op1 a2 …
+            operands.push(value);
+            operands.reverse();
+            ops.reverse();
+            value = *operands.last().expect("operands");
+            for (i, op) in ops.iter().enumerate().rev() {
+                value = match op {
+                    BinaryOp::Add => operands[i].wrapping_add(value),
+                    _ => operands[i].wrapping_sub(value),
+                };
+            }
+            Some(value)
+        }
+        ExprKind::List(items) if items.len() == 1 => switch_constant(&items[0]),
+        _ => None,
+    }
+}
+
+impl<'a> Parser<'a> {
+    fn new(
+        sources: &'a SourceMap,
+        stream: &'a TokenStream,
+        diagnostics: &'a mut Diagnostics,
+    ) -> Self {
+        Parser {
+            sources,
+            stream,
+            tokens: &stream.tokens,
+            pos: 0,
+            diagnostics,
+            block_depth: 0,
+            block_macro: false,
+        }
+    }
+
+    // ----- token helpers -------------------------------------------------
+
+    fn tok(&self) -> Token {
+        self.tokens[self.pos]
+    }
+
+    fn kind(&self) -> TokenKind {
+        self.tok().kind
+    }
+
+    fn kind_at(&self, offset: usize) -> TokenKind {
+        self.tokens
+            .get(self.pos + offset)
+            .map_or(TokenKind::Eof, |t| t.kind)
+    }
+
+    fn text(&self, token: Token) -> &str {
+        self.stream.text(self.sources, token)
+    }
+
+    fn bump(&mut self) -> Token {
+        let token = self.tok();
+        if token.kind != TokenKind::Eof {
+            self.pos += 1;
+        }
+        token
+    }
+
+    fn eat(&mut self, kind: TokenKind) -> bool {
+        if self.kind() == kind {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Upper-case keyword text of the token at `offset` when it is an
+    /// identifier; an abbreviated keyword gives the whole keyword.
+    fn word_at(&self, offset: usize) -> Option<String> {
+        let token = *self.tokens.get(self.pos + offset)?;
+        (token.kind == TokenKind::Ident)
+            .then(|| keyword(self.text(token).to_ascii_uppercase()))
+    }
+
+    fn at_word(&self, word: &str) -> bool {
+        self.word_at(0).as_deref() == Some(word)
+    }
+
+    fn error_at(&mut self, span: Span, code: &'static str, message: impl Into<String>) -> Reported {
+        self.diagnostics
+            .push(Diagnostic::error(code, message).with_span(span));
+        Reported
+    }
+
+    fn unexpected(&mut self, expected: &str) -> Reported {
+        let token = self.tok();
+        let found = match token.kind {
+            TokenKind::Newline => "end of line".to_string(),
+            TokenKind::Eof => "end of file".to_string(),
+            _ => format!("`{}`", self.text(token)),
+        };
+        self.error_at(
+            token.span,
+            "E2001",
+            format!("expected {expected}, found {found}"),
+        )
+    }
+
+    fn expect(&mut self, kind: TokenKind, expected: &str) -> PResult<Token> {
+        if self.kind() == kind {
+            Ok(self.bump())
+        } else {
+            Err(self.unexpected(expected))
+        }
+    }
+
+    fn expect_end_of_statement(&mut self) -> PResult<()> {
+        if self.kind() == TokenKind::Eof || self.eat(TokenKind::Newline) {
+            Ok(())
+        } else {
+            Err(self.unexpected("end of statement"))
+        }
+    }
+
+    fn skip_statement(&mut self) {
+        while !matches!(self.kind(), TokenKind::Newline | TokenKind::Eof) {
+            self.bump();
+        }
+        self.eat(TokenKind::Newline);
+    }
+
+    fn ident(&mut self, expected: &str) -> PResult<Ident> {
+        let token = self.expect(TokenKind::Ident, expected)?;
+        Ok(Ident {
+            name: self.text(token).to_string(),
+            span: token.span,
+        })
+    }
+
+    fn span_from(&self, start: Span) -> Span {
+        let end = self.tokens[self.pos.saturating_sub(1)].span;
+        start.to(end)
+    }
+
+    // ----- module and functions ------------------------------------------
+
+    fn module(&mut self, module_name: &str) -> Module {
+        let mut functions = Vec::new();
+        self.eat(TokenKind::Newline);
+        // Statements before the first FUNCTION/PROCEDURE form an implicit procedure.
+        let start = self.tok().span;
+        if !self.at_function_header() && self.kind() != TokenKind::Eof {
+            let body = self.function_body();
+            functions.push(Function {
+                kind: FunctionKind::Implicit,
+                is_static: false,
+                name: Ident {
+                    name: module_name.to_ascii_uppercase(),
+                    span: Span::new(start.file, 0, 0),
+                },
+                params: Vec::new(),
+                body,
+                span: self.span_from(start),
+            });
+        }
+        while self.kind() != TokenKind::Eof {
+            match self.function() {
+                Ok(function) => functions.push(function),
+                Err(Reported) => {
+                    self.skip_statement();
+                    // Keep the statements of a function with a broken header.
+                    self.function_body();
+                }
+            }
+        }
+        Module { functions }
+    }
+
+    fn at_function_header(&self) -> bool {
+        match self.word_at(0).as_deref() {
+            Some("FUNCTION" | "PROCEDURE") => self.kind_at(1) == TokenKind::Ident,
+            Some("STATIC") => {
+                matches!(self.word_at(1).as_deref(), Some("FUNCTION" | "PROCEDURE"))
+                    && self.kind_at(2) == TokenKind::Ident
+            }
+            _ => false,
+        }
+    }
+
+    fn function(&mut self) -> PResult<Function> {
+        let start = self.tok().span;
+        let is_static = self.at_word("STATIC");
+        if is_static {
+            self.bump();
+        }
+        let kind = if self.word_at(0).as_deref() == Some("FUNCTION") {
+            FunctionKind::Function
+        } else {
+            FunctionKind::Procedure
+        };
+        self.bump();
+        let name = self.ident("function name")?;
+        let mut params = Vec::new();
+        // `( ... )`: any number of parameters, read with HB_AParams() and
+        // PValue(); the extra arguments are kept anyway.
+        if self.kind() == TokenKind::LParen
+            && self.kind_at(1) == TokenKind::Ellipsis
+            && self.kind_at(2) == TokenKind::RParen
+        {
+            self.bump();
+            self.bump();
+            self.bump();
+        } else if self.eat(TokenKind::LParen) && !self.eat(TokenKind::RParen) {
+            loop {
+                params.push(self.ident("parameter name")?);
+                if self.eat(TokenKind::RParen) {
+                    break;
+                }
+                self.expect(TokenKind::Comma, "`,` or `)`")?;
+            }
+        }
+        self.expect_end_of_statement()?;
+        let body = self.function_body();
+        Ok(Function {
+            kind,
+            is_static,
+            name,
+            params,
+            body,
+            span: self.span_from(start),
+        })
+    }
+
+    /// A function body runs until the next function header or the end of
+    /// file. A stray block-closing word (e.g. ENDIF without IF) is reported
+    /// and skipped.
+    fn function_body(&mut self) -> Vec<Stmt> {
+        let mut body = Vec::new();
+        loop {
+            body.extend(self.block(&[]));
+            if self.kind() == TokenKind::Eof || self.at_function_header() {
+                return body;
+            }
+            let token = self.tok();
+            let word = self.text(token).to_string();
+            self.error_at(
+                token.span,
+                "E2002",
+                format!("`{word}` without a matching opening statement"),
+            );
+            self.skip_statement();
+        }
+    }
+
+    // ----- statements ------------------------------------------------------
+
+    /// Parses statements until a block-ending word, a function header or EOF.
+    /// `ends` lists the words that legitimately close the current block.
+    fn block(&mut self, ends: &[&str]) -> Vec<Stmt> {
+        let mut stmts = Vec::new();
+        loop {
+            while self.eat(TokenKind::Newline) {}
+            if self.kind() == TokenKind::Eof || self.at_function_header() {
+                return stmts;
+            }
+            if let Some(word) = self.word_at(0) {
+                let next = self.kind_at(1);
+                let is_end_word =
+                    ends.contains(&word.as_str()) || BLOCK_END.contains(&word.as_str());
+                // `END := 1` or `NEXT(…)` would be an expression, not a block end;
+                // `CASE (…)` and `ELSEIF (…)` stay clauses, as in xHarbour.
+                let clause = matches!(word.as_str(), "CASE" | "ELSEIF")
+                    && ends.contains(&word.as_str())
+                    && next == TokenKind::LParen;
+                if is_end_word
+                    && (clause || !matches!(next, TokenKind::Assign | TokenKind::LParen | TokenKind::Eq))
+                {
+                    return stmts;
+                }
+            }
+            if let Some(stmt) = self.statement_or_recover() {
+                stmts.push(stmt);
+            }
+        }
+    }
+
+    /// `REQUEST name, …` and `EXTERNAL name, …` only link modules in
+    /// xHarbour: here every function is found when it is called.
+    fn request(&mut self) -> PResult<bool> {
+        if self.kind_at(1) != TokenKind::Ident
+            || !matches!(self.word_at(0).as_deref(), Some("REQUEST" | "EXTERNAL"))
+        {
+            return Ok(false);
+        }
+        self.names()?;
+        self.expect_end_of_statement()?;
+        Ok(true)
+    }
+
+    fn statement_or_recover(&mut self) -> Option<Stmt> {
+        match self.request() {
+            Ok(false) => {}
+            Ok(true) => return None,
+            Err(Reported) => {
+                self.skip_statement();
+                return None;
+            }
+        }
+        match self.statement() {
+            Ok(stmt) => Some(stmt),
+            Err(Reported) => {
+                self.skip_statement();
+                None
+            }
+        }
+    }
+
+    fn statement(&mut self) -> PResult<Stmt> {
+        let start = self.tok().span;
+        let word = self.word_at(0);
+        let mut next = self.kind_at(1);
+        // `IF --n == 2` is an IF; only `if--` alone is the variable IF.
+        if matches!(next, TokenKind::Inc | TokenKind::Dec)
+            && !matches!(
+                self.kind_at(2),
+                TokenKind::Newline | TokenKind::Eof
+            )
+        {
+            next = TokenKind::Minus;
+        }
+        let looks_like_expr = matches!(
+            next,
+            TokenKind::Assign
+                | TokenKind::Eq
+                | TokenKind::LParen
+                | TokenKind::PlusEq
+                | TokenKind::MinusEq
+                | TokenKind::StarEq
+                | TokenKind::SlashEq
+                | TokenKind::PercentEq
+                | TokenKind::PowerEq
+                | TokenKind::Inc
+                | TokenKind::Dec
+        );
+        // A keyword followed by an assignment is a variable (`Retu += 1`).
+        let assigned = matches!(
+            next,
+            TokenKind::Assign
+                | TokenKind::PlusEq
+                | TokenKind::MinusEq
+                | TokenKind::StarEq
+                | TokenKind::SlashEq
+                | TokenKind::PercentEq
+                | TokenKind::PowerEq
+                | TokenKind::Inc
+                | TokenKind::Dec
+        );
+        let word = if assigned { None } else { word };
+        let kind = match word.as_deref() {
+            Some("LOCAL") if next == TokenKind::Ident => StmtKind::Local(self.decls()?),
+            Some("STATIC") if next == TokenKind::Ident => StmtKind::Static(self.decls()?),
+            Some("PRIVATE") if next == TokenKind::Ident => StmtKind::Private(self.decls()?),
+            Some("PUBLIC") if next == TokenKind::Ident => StmtKind::Public(self.decls()?),
+            Some(word @ ("PRIVATE" | "PUBLIC"))
+                if matches!(next, TokenKind::Amp | TokenKind::MacroText) =>
+            {
+                let public = word == "PUBLIC";
+                self.bump();
+                let mut names = vec![self.macro_name()?];
+                while self.eat(TokenKind::Comma) {
+                    names.push(self.macro_name()?);
+                }
+                StmtKind::MacroDecl { public, names }
+            }
+            Some("BEGIN") if self.word_at(1).as_deref() == Some("SEQUENCE") => {
+                self.sequence_statement()?
+            }
+            Some("TRY") if matches!(next, TokenKind::Newline | TokenKind::Eof) => {
+                self.try_statement()?
+            }
+            Some("BREAK") if !looks_like_expr => {
+                let name = self.ident("BREAK")?;
+                let mut args = Vec::new();
+                if !matches!(self.kind(), TokenKind::Newline | TokenKind::Eof) {
+                    args.push(Some(self.expr()?));
+                }
+                let span = self.span_from(name.span);
+                StmtKind::Expr(Expr {
+                    kind: ExprKind::Call { name, args },
+                    span,
+                })
+            }
+            Some("MEMVAR") if next == TokenKind::Ident => StmtKind::Memvar(self.names()?),
+            Some("FIELD") if next == TokenKind::Ident => {
+                let names = self.names()?;
+                let alias = if self.word_at(0).as_deref() == Some("IN") {
+                    self.bump();
+                    Some(self.ident("alias")?)
+                } else {
+                    None
+                };
+                StmtKind::Field { names, alias }
+            }
+            Some("PARAMETERS") if next == TokenKind::Ident => StmtKind::Parameters(self.names()?),
+            Some("IF")
+                if !looks_like_expr
+                    || next == TokenKind::LParen && self.if_paren_is_statement() =>
+            {
+                self.if_statement()?
+            }
+            Some("DO") if self.word_at(1).as_deref() == Some("WHILE") => {
+                self.bump();
+                self.while_statement()?
+            }
+            Some("DO")
+                if self.word_at(1).as_deref() == Some("CASE")
+                    && matches!(self.kind_at(2), TokenKind::Newline | TokenKind::Eof) =>
+            {
+                self.case_statement()?
+            }
+            Some("DO")
+                if matches!(next, TokenKind::Ident | TokenKind::Amp | TokenKind::MacroText)
+                    && !matches!(self.word_at(1).as_deref(), Some("WHILE" | "CASE")) =>
+            {
+                self.do_statement()?
+            }
+            Some("WHILE") if !looks_like_expr || next == TokenKind::LParen => {
+                self.while_statement()?
+            }
+            Some("SWITCH") if !looks_like_expr || next == TokenKind::LParen => {
+                self.switch_statement()?
+            }
+            Some("FOR") if next == TokenKind::Ident => self.for_statement()?,
+            Some("EXIT") if matches!(next, TokenKind::Newline | TokenKind::Eof) => {
+                self.bump();
+                StmtKind::Exit
+            }
+            Some("LOOP") if matches!(next, TokenKind::Newline | TokenKind::Eof) => {
+                self.bump();
+                StmtKind::Loop
+            }
+            Some("RETURN") if !matches!(next, TokenKind::Assign | TokenKind::Eq) => {
+                self.bump();
+                let value = if matches!(self.kind(), TokenKind::Newline | TokenKind::Eof) {
+                    None
+                } else {
+                    Some(self.expr()?)
+                };
+                StmtKind::Return(value)
+            }
+            _ => {
+                let expr = self.expr()?;
+                StmtKind::Expr(statement_assignment(expr))
+            }
+        };
+        // Block statements consume their own terminator line.
+        if !matches!(
+            kind,
+            StmtKind::If { .. }
+                | StmtKind::Case { .. }
+                | StmtKind::While { .. }
+                | StmtKind::Switch { .. }
+                | StmtKind::For { .. }
+                | StmtKind::Sequence { .. }
+                | StmtKind::Try { .. }
+        ) {
+            self.expect_end_of_statement()?;
+        }
+        Ok(Stmt {
+            kind,
+            span: self.span_from(start),
+        })
+    }
+
+    /// `IF (cond)` at the start of a statement is the IF statement unless the
+    /// parenthesised list holds commas, which makes it the IF() function.
+    fn if_paren_is_statement(&self) -> bool {
+        let mut depth = 0usize;
+        for token in &self.tokens[self.pos + 1..] {
+            match token.kind {
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return true;
+                    }
+                }
+                TokenKind::Comma if depth == 1 => return false,
+                TokenKind::Newline | TokenKind::Eof => return true,
+                _ => {}
+            }
+        }
+        true
+    }
+
+    /// `WORD name, name …`
+    fn names(&mut self) -> PResult<Vec<Ident>> {
+        self.bump();
+        let mut names = vec![self.ident("variable name")?];
+        while self.eat(TokenKind::Comma) {
+            names.push(self.ident("variable name")?);
+        }
+        Ok(names)
+    }
+
+    /// `WORD name [:= init], …`
+    fn decls(&mut self) -> PResult<Vec<LocalDecl>> {
+        self.bump();
+        let mut decls = Vec::new();
+        loop {
+            let name = self.ident("variable name")?;
+            let init = if self.kind() == TokenKind::LBracket {
+                Some(self.dimensions(&name)?)
+            } else if self.eat(TokenKind::Assign) {
+                Some(self.expr()?)
+            } else {
+                None
+            };
+            decls.push(LocalDecl { name, init });
+            if !self.eat(TokenKind::Comma) {
+                break;
+            }
+        }
+        Ok(decls)
+    }
+
+    /// `name[n, m]` or `name[n][m]` in a declaration: the variable starts
+    /// as `Array( n, m )` (harbour.sly: VarDef with DimList,
+    /// hb_compVariableDim).
+    fn dimensions(&mut self, name: &Ident) -> PResult<Expr> {
+        let start = self.tok().span;
+        let mut dims = Vec::new();
+        while self.eat(TokenKind::LBracket) {
+            dims.push(Some(self.expr()?));
+            while self.eat(TokenKind::Comma) {
+                dims.push(Some(self.expr()?));
+            }
+            self.expect(TokenKind::RBracket, "`,` or `]`")?;
+        }
+        let span = self.span_from(start);
+        Ok(Expr {
+            kind: ExprKind::Call {
+                name: Ident {
+                    name: "ARRAY".to_string(),
+                    span: name.span,
+                },
+                args: dims,
+            },
+            span,
+        })
+    }
+
+    /// The xHarbour compiler turns `IIF()` into inline code, never a call.
+    fn iif(&mut self, name: Ident, args: Vec<Option<Expr>>, span: Span) -> PResult<Expr> {
+        let Ok([cond, then_expr, else_expr]) = <[Option<Expr>; 3]>::try_from(args) else {
+            self.error_at(
+                span,
+                "E2004",
+                format!("{}() needs exactly three arguments", name.name),
+            );
+            return Ok(Expr {
+                kind: ExprKind::Nil,
+                span,
+            });
+        };
+        let Some(cond) = cond else {
+            self.error_at(span, "E2004", format!("{}() needs a condition", name.name));
+            return Ok(Expr {
+                kind: ExprKind::Nil,
+                span,
+            });
+        };
+        let kind = ExprKind::IIf {
+            cond: Box::new(cond),
+            then_expr: then_expr.map(Box::new),
+            else_expr: else_expr.map(Box::new),
+        };
+        Ok(Expr { kind, span })
+    }
+
+    fn close_block(&mut self, opener: Span, what: &str, words: &[&str]) -> PResult<()> {
+        match self.word_at(0) {
+            Some(word) if words.contains(&word.as_str()) => {
+                self.bump();
+                // Clipper ignores the rest of a closing line (e.g. `ENDIF comment`).
+                self.skip_statement();
+                Ok(())
+            }
+            _ => {
+                let expected = words.join(" or ");
+                Err(self.error_at(opener, "E2003", format!("{what} without {expected}")))
+            }
+        }
+    }
+
+    fn if_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        let cond = self.expr()?;
+        self.expect_end_of_statement()?;
+        let mut branches = vec![(cond, self.block(&["ELSEIF", "ELSE", "ENDIF", "END"]))];
+        let mut else_branch = None;
+        loop {
+            match self.word_at(0).as_deref() {
+                Some("ELSEIF") => {
+                    self.bump();
+                    let cond = self.expr()?;
+                    self.expect_end_of_statement()?;
+                    branches.push((cond, self.block(&["ELSEIF", "ELSE", "ENDIF", "END"])));
+                }
+                Some("ELSE") if else_branch.is_none() => {
+                    self.bump();
+                    self.expect_end_of_statement()?;
+                    else_branch = Some(self.block(&["ENDIF", "END"]));
+                }
+                _ => break,
+            }
+        }
+        self.close_block(opener, "IF", &["ENDIF", "END"])?;
+        Ok(StmtKind::If {
+            branches,
+            else_branch,
+        })
+    }
+
+    /// `DO CASE`, then `CASE cond` sections, an optional `OTHERWISE` and
+    /// `ENDCASE` (or `END`). Statements between `DO CASE` and the first
+    /// `CASE` are an error, as in xHarbour (harbour.sly, DoCaseBegin).
+    fn case_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        self.bump(); // CASE
+        self.expect_end_of_statement()?;
+        const SECTION_END: [&str; 4] = ["CASE", "OTHERWISE", "ENDCASE", "END"];
+        let stray = self.block(&SECTION_END);
+        if let Some(first) = stray.first() {
+            self.error_at(first.span, "E2009", "Mayhem in CASE handler");
+        }
+        let mut branches = Vec::new();
+        while self.at_word("CASE") {
+            self.bump();
+            let cond = self.expr()?;
+            self.expect_end_of_statement()?;
+            branches.push((cond, self.block(&SECTION_END)));
+        }
+        let otherwise = if self.at_word("OTHERWISE") {
+            self.bump();
+            self.expect_end_of_statement()?;
+            let body = self.block(&SECTION_END);
+            // Sections after OTHERWISE are reported and skipped.
+            let mut reported = false;
+            while self.at_word("CASE") || self.at_word("OTHERWISE") {
+                if !reported {
+                    let span = self.tok().span;
+                    self.error_at(span, "E2010", "CASE or OTHERWISE does not match DO CASE");
+                    reported = true;
+                }
+                self.skip_statement();
+                self.block(&SECTION_END);
+            }
+            Some(body)
+        } else {
+            None
+        };
+        self.close_block(opener, "DO CASE", &["ENDCASE", "END"])?;
+        Ok(StmtKind::Case {
+            branches,
+            otherwise,
+        })
+    }
+
+    /// `SWITCH value`, then `CASE constant` sections, an optional `DEFAULT`
+    /// and `ENDSWITCH` (or `END`), as harbour.sly of xHarbour parses them:
+    /// at least one CASE, nothing before it, DEFAULT last.
+    fn switch_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        let value = self.expr()?;
+        self.expect_end_of_statement()?;
+        // OTHERWISE stands for DEFAULT as in Harbour.
+        const SECTION_END: [&str; 5] = ["CASE", "DEFAULT", "OTHERWISE", "ENDSWITCH", "END"];
+        let stray = self.block(&SECTION_END);
+        if let Some(first) = stray.first() {
+            self.error_at(first.span, "E2012", "statements before the first CASE of SWITCH");
+        }
+        let mut cases = Vec::new();
+        while self.at_word("CASE") {
+            let start = self.bump().span;
+            let constant = self.expr()?;
+            let text = match &constant.kind {
+                ExprKind::String(bytes) => Some(bytes.clone()),
+                _ => None,
+            };
+            let value = match switch_constant(&constant) {
+                Some(value) => value,
+                // Harbour takes strings of any length.
+                None if text.is_some() => 0,
+                None => {
+                    let text = self.sources.snippet_checked(constant.span).unwrap_or("").to_string();
+                    self.error_at(
+                        constant.span,
+                        "E2011",
+                        format!("Invalid SWITCH constant '{}'", text.trim()),
+                    );
+                    0
+                }
+            };
+            self.expect_end_of_statement()?;
+            let body = self.block(&SECTION_END);
+            cases.push(SwitchCase {
+                value,
+                text,
+                body,
+                span: self.span_from(start),
+            });
+        }
+        if cases.is_empty() {
+            let span = self.tok().span;
+            return Err(self.error_at(span, "E2010", "SWITCH needs a CASE"));
+        }
+        let default = if self.at_word("DEFAULT") || self.at_word("OTHERWISE") {
+            self.bump();
+            self.expect_end_of_statement()?;
+            let body = self.block(&SECTION_END);
+            let mut reported = false;
+            while self.at_word("CASE") || self.at_word("DEFAULT") || self.at_word("OTHERWISE") {
+                if !reported {
+                    let span = self.tok().span;
+                    self.error_at(span, "E2010", "CASE or DEFAULT does not match SWITCH");
+                    reported = true;
+                }
+                self.skip_statement();
+                self.block(&SECTION_END);
+            }
+            Some(body)
+        } else {
+            None
+        };
+        self.close_block(opener, "SWITCH", &["ENDSWITCH", "END"])?;
+        Ok(StmtKind::Switch {
+            value,
+            cases,
+            default,
+        })
+    }
+
+    fn while_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        let cond = self.expr()?;
+        self.expect_end_of_statement()?;
+        let body = self.block(&["ENDDO", "END"]);
+        self.close_block(opener, "DO WHILE", &["ENDDO", "END"])?;
+        Ok(StmtKind::While { cond, body })
+    }
+
+    /// `&name` or a macro word after PRIVATE or PUBLIC.
+    fn macro_name(&mut self) -> PResult<Expr> {
+        let expr = self.primary()?;
+        match expr.kind {
+            ExprKind::Macro(name) => Ok(*name),
+            _ => Err(self.error_at(expr.span, "E2007", "expected a macro variable")),
+        }
+    }
+
+    /// `BEGIN SEQUENCE [WITH block] … [RECOVER [USING var] …] END`
+    ///
+    /// `WITH block` (Harbour) makes the block the error handler while the
+    /// body runs. It becomes a first statement `__SEQBLOCK( block )`, which
+    /// swaps the error block for this sequence; leaving the sequence in any
+    /// way restores it, as for TRY.
+    fn sequence_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        self.bump();
+        let with = if self.at_word("WITH") {
+            let start = self.bump().span;
+            let block = self.expr()?;
+            let span = self.span_from(start);
+            Some(Stmt {
+                kind: StmtKind::Expr(Expr {
+                    kind: ExprKind::Call {
+                        name: Ident {
+                            name: "__SEQBLOCK".to_string(),
+                            span: start,
+                        },
+                        args: vec![Some(block)],
+                    },
+                    span,
+                }),
+                span,
+            })
+        } else {
+            None
+        };
+        self.expect_end_of_statement()?;
+        let mut body = self.block(&["RECOVER"]);
+        if let Some(with) = with {
+            body.insert(0, with);
+        }
+        let recover = if self.at_word("RECOVER") {
+            let start = self.bump().span;
+            let var = if self.at_word("USING") {
+                self.bump();
+                Some(self.ident("variable name")?)
+            } else {
+                None
+            };
+            self.expect_end_of_statement()?;
+            let body = self.block(&[]);
+            Some(Recover {
+                var,
+                body,
+                span: start,
+            })
+        } else {
+            None
+        };
+        self.close_block(opener, "BEGIN SEQUENCE", &["END"])?;
+        Ok(StmtKind::Sequence { body, recover })
+    }
+
+    /// `TRY … [CATCH [var] …] [FINALLY …] END`
+    fn try_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        self.expect_end_of_statement()?;
+        let body = self.block(&["CATCH", "FINALLY"]);
+        let catch = if self.at_word("CATCH") {
+            let start = self.bump().span;
+            let var = if self.kind() == TokenKind::Ident {
+                Some(self.ident("variable name")?)
+            } else {
+                None
+            };
+            self.expect_end_of_statement()?;
+            let body = self.block(&["FINALLY"]);
+            Some(Recover {
+                var,
+                body,
+                span: start,
+            })
+        } else {
+            None
+        };
+        let finally = if self.at_word("FINALLY") {
+            self.bump();
+            self.expect_end_of_statement()?;
+            Some(self.block(&[]))
+        } else {
+            None
+        };
+        if catch.is_none() && finally.is_none() {
+            self.error_at(
+                opener,
+                "E2008",
+                "TRY section requires a CATCH or FINALLY handler",
+            );
+        }
+        self.close_block(opener, "TRY", &["END"])?;
+        Ok(StmtKind::Try {
+            body,
+            catch,
+            finally,
+        })
+    }
+
+    fn for_statement(&mut self) -> PResult<StmtKind> {
+        let opener = self.bump().span;
+        if self.word_at(0).as_deref() == Some("EACH")
+            && self.kind_at(1) == TokenKind::Ident
+            && self.word_at(2).as_deref() == Some("IN")
+        {
+            return self.for_each(opener);
+        }
+        let var = self.ident("loop variable")?;
+        if !self.eat(TokenKind::Assign) && !self.eat(TokenKind::Eq) {
+            return Err(self.unexpected("`:=`"));
+        }
+        let start = self.expr()?;
+        if !self.at_word("TO") {
+            return Err(self.unexpected("`TO`"));
+        }
+        self.bump();
+        let end = self.expr()?;
+        let step = if self.at_word("STEP") {
+            self.bump();
+            Some(Box::new(self.expr()?))
+        } else {
+            None
+        };
+        self.expect_end_of_statement()?;
+        let body = self.block(&["NEXT"]);
+        self.close_block(opener, "FOR", &["NEXT"])?;
+        Ok(StmtKind::For {
+            var,
+            start,
+            end,
+            step,
+            body,
+        })
+    }
+
+    /// `FOR EACH var IN expr … NEXT` [DESCEND]` (one variable;
+    /// DESCEND comes from Harbour). It becomes
+    /// `IF __EnumStart( @var, expr [, .T.] ); DO WHILE __EnumNext(); … ENDDO;
+    /// __EnumEnd(); ENDIF`, so LOOP and EXIT work as in a DO WHILE.
+    fn for_each(&mut self, opener: Span) -> PResult<StmtKind> {
+        self.bump(); // EACH
+        let var = self.ident("loop variable")?;
+        self.bump(); // IN
+        let collection = self.expr()?;
+        let descend = self.at_word("DESCEND").then(|| Expr {
+            kind: ExprKind::Logical(true),
+            span: self.bump().span,
+        });
+        self.expect_end_of_statement()?;
+        let body = self.block(&["NEXT"]);
+        self.close_block(opener, "FOR", &["NEXT"])?;
+        let call = |name: &str, args: Vec<Option<Expr>>| Expr {
+            kind: ExprKind::Call {
+                name: Ident {
+                    name: name.to_string(),
+                    span: opener,
+                },
+                args,
+            },
+            span: opener,
+        };
+        let var_ref = Expr {
+            kind: ExprKind::Ref(var.clone()),
+            span: var.span,
+        };
+        let mut start_args = vec![Some(var_ref), Some(collection)];
+        if descend.is_some() {
+            start_args.push(descend);
+        }
+        let start = call("__ENUMSTART", start_args);
+        let looped = Stmt {
+            kind: StmtKind::While {
+                cond: call("__ENUMNEXT", Vec::new()),
+                body,
+            },
+            span: opener,
+        };
+        let end = Stmt {
+            kind: StmtKind::Expr(call("__ENUMEND", Vec::new())),
+            span: opener,
+        };
+        Ok(StmtKind::If {
+            branches: vec![(start, vec![looped, end])],
+            else_branch: None,
+        })
+    }
+
+    // ----- expressions -----------------------------------------------------
+
+    fn expr(&mut self) -> PResult<Expr> {
+        self.binary(0)
+    }
+
+    /// Precedence climbing. Operators of equal precedence associate to the
+    /// left, as in the xHarbour compiler (`hb_compExprSetOperand`).
+    fn binary(&mut self, min_level: u8) -> PResult<Expr> {
+        let mut left = self.unary()?;
+        loop {
+            if min_level <= LEVEL_IN {
+                if let Some(expr) = self.regex_operator(&left)? {
+                    left = expr;
+                    continue;
+                }
+            }
+            let Some((op, level)) = self.binary_op() else {
+                break;
+            };
+            if level < min_level {
+                break;
+            }
+            self.bump();
+            let right = self.binary(level + 1)?;
+            let span = left.span.to(right.span);
+            left = Expr {
+                kind: ExprKind::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(right),
+                },
+                span,
+            };
+        }
+        Ok(left)
+    }
+
+    /// The xHarbour operators `cString HAS cRegex` and `cString LIKE cRegex`
+    /// at the level of `$`, as calls of `__Match()` and `__Like()`.
+    fn regex_operator(&mut self, left: &Expr) -> PResult<Option<Expr>> {
+        let name = if self.at_word("HAS") {
+            "__MATCH"
+        } else if self.at_word("LIKE") {
+            "__LIKE"
+        } else {
+            return Ok(None);
+        };
+        let word = self.bump().span;
+        let right = self.binary(LEVEL_IN + 1)?;
+        let span = left.span.to(right.span);
+        Ok(Some(Expr {
+            kind: ExprKind::Call {
+                name: Ident { name: name.to_string(), span: word },
+                args: vec![Some(left.clone()), Some(right)],
+            },
+            span,
+        }))
+    }
+
+    fn unary(&mut self) -> PResult<Expr> {
+        let start = self.tok().span;
+        let op = match self.kind() {
+            TokenKind::Not => Some((UnaryOp::Not, LEVEL_NOT_OPERAND)),
+            TokenKind::Minus => Some((UnaryOp::Neg, LEVEL_UNARY)),
+            TokenKind::Plus => Some((UnaryOp::Plus, LEVEL_UNARY)),
+            _ => None,
+        };
+        if let Some((op, operand_level)) = op {
+            self.bump();
+            let expr = if operand_level == LEVEL_UNARY {
+                self.unary()?
+            } else {
+                self.binary(operand_level)?
+            };
+            let span = start.to(expr.span);
+            return Ok(Expr {
+                kind: ExprKind::Unary {
+                    op,
+                    expr: Box::new(expr),
+                },
+                span,
+            });
+        }
+        if matches!(self.kind(), TokenKind::Inc | TokenKind::Dec) {
+            let increment = self.bump().kind == TokenKind::Inc;
+            let operand = self.indexed()?;
+            let span = start.to(operand.span);
+            let target = self.assign_target(operand, "`++`/`--`")?;
+            return Ok(Expr {
+                kind: ExprKind::IncDec {
+                    target,
+                    increment,
+                    prefix: true,
+                },
+                span,
+            });
+        }
+        self.postfix()
+    }
+
+    /// A primary expression followed by any number of `[index]` and
+    /// `:message` suffixes.
+    fn indexed(&mut self) -> PResult<Expr> {
+        let opener = self.kind();
+        let mut expr = self.primary()?;
+        if self.kind() == TokenKind::Arrow
+            && matches!(opener, TokenKind::LParen | TokenKind::Int)
+        {
+            expr = self.aliased(Alias::Expr(Box::new(expr)))?;
+        }
+        loop {
+            if self.kind() == TokenKind::Colon && self.kind_at(1) == TokenKind::Ident {
+                self.bump();
+                let message = self.ident("message name")?;
+                let args = if self.eat(TokenKind::LParen) {
+                    self.call_args()?
+                } else {
+                    Vec::new()
+                };
+                let span = self.span_from(expr.span);
+                expr = Expr {
+                    kind: ExprKind::Send {
+                        object: Box::new(expr),
+                        message,
+                        args,
+                    },
+                    span,
+                };
+                continue;
+            }
+            if self.kind() != TokenKind::LBracket {
+                break;
+            }
+            self.bump();
+            loop {
+                let index = self.expr()?;
+                let span = self.span_from(expr.span);
+                expr = Expr {
+                    kind: ExprKind::Index {
+                        base: Box::new(expr),
+                        index: Box::new(index),
+                    },
+                    span,
+                };
+                if !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+            self.expect(TokenKind::RBracket, "`]`")?;
+        }
+        Ok(expr)
+    }
+
+    fn assign_target(&mut self, expr: Expr, what: &str) -> PResult<Target> {
+        Target::from_expr(expr).map_err(|expr| {
+            self.error_at(
+                expr.span,
+                "E2005",
+                format!("{what} needs a variable or an array element"),
+            )
+        })
+    }
+
+    fn postfix(&mut self) -> PResult<Expr> {
+        let expr = self.indexed()?;
+        let assign_op = match self.kind() {
+            TokenKind::Assign => Some(None),
+            TokenKind::PlusEq => Some(Some(BinaryOp::Add)),
+            TokenKind::MinusEq => Some(Some(BinaryOp::Sub)),
+            TokenKind::StarEq => Some(Some(BinaryOp::Mul)),
+            TokenKind::SlashEq => Some(Some(BinaryOp::Div)),
+            TokenKind::PercentEq => Some(Some(BinaryOp::Mod)),
+            TokenKind::PowerEq => Some(Some(BinaryOp::Pow)),
+            _ => None,
+        };
+        if let Some(op) = assign_op {
+            self.bump();
+            let start = expr.span;
+            let target = self.assign_target(expr, "assignment")?;
+            let value = self.expr()?;
+            let span = start.to(value.span);
+            return Ok(Expr {
+                kind: ExprKind::Assign {
+                    target,
+                    op,
+                    value: Box::new(value),
+                },
+                span,
+            });
+        }
+        if matches!(self.kind(), TokenKind::Inc | TokenKind::Dec)
+            && matches!(
+                expr.kind,
+                ExprKind::Var(_)
+                    | ExprKind::Memvar(_)
+                    | ExprKind::Field { .. }
+                    | ExprKind::Index { .. }
+                    | ExprKind::Macro(_)
+                    | ExprKind::Send { .. }
+            )
+        {
+            let increment = self.bump().kind == TokenKind::Inc;
+            let span = self.span_from(expr.span);
+            let target = self.assign_target(expr, "`++`/`--`")?;
+            return Ok(Expr {
+                kind: ExprKind::IncDec {
+                    target,
+                    increment,
+                    prefix: false,
+                },
+                span,
+            });
+        }
+        Ok(expr)
+    }
+
+    fn primary(&mut self) -> PResult<Expr> {
+        let token = self.tok();
+        let kind = match token.kind {
+            TokenKind::Int | TokenKind::Double => {
+                self.bump();
+                ExprKind::Number(self.text(token).to_string())
+            }
+            TokenKind::String => {
+                self.bump();
+                let raw = self.text(token).as_bytes();
+                let inner = if raw.len() >= 2 {
+                    &raw[1..raw.len() - 1]
+                } else {
+                    &raw[1..]
+                };
+                ExprKind::String(inner.to_vec())
+            }
+            TokenKind::True | TokenKind::False => {
+                self.bump();
+                ExprKind::Logical(token.kind == TokenKind::True)
+            }
+            TokenKind::LParen => {
+                self.bump();
+                let inner = self.expr()?;
+                if self.kind() != TokenKind::Comma {
+                    self.expect(TokenKind::RParen, "`)`")?;
+                    return Ok(Expr {
+                        kind: inner.kind,
+                        span: self.span_from(token.span),
+                    });
+                }
+                let mut items = vec![inner];
+                while self.eat(TokenKind::Comma) {
+                    items.push(self.expr()?);
+                }
+                self.expect(TokenKind::RParen, "`)`")?;
+                ExprKind::List(items)
+            }
+            TokenKind::LBrace if self.kind_at(1) == TokenKind::Pipe => return self.codeblock(),
+            TokenKind::LBrace if self.kind_at(1) == TokenKind::Power => return self.date_literal(),
+            TokenKind::At
+                if self.kind_at(1) == TokenKind::Ident
+                    && self.kind_at(2) == TokenKind::LParen
+                    && self.kind_at(3) == TokenKind::RParen =>
+            {
+                self.bump();
+                let name = self.ident("function name")?;
+                self.bump();
+                self.bump();
+                ExprKind::FuncRef(name)
+            }
+            TokenKind::At if self.kind_at(1) == TokenKind::Ident => {
+                self.bump();
+                let name = self.ident("variable name")?;
+                ExprKind::Ref(name)
+            }
+            // `::` is `Self:` (xHarbour's lexer reads it as SELF and `:`).
+            TokenKind::Colon if self.kind_at(1) == TokenKind::Colon => {
+                self.bump();
+                ExprKind::Var(Ident {
+                    name: "Self".to_string(),
+                    span: token.span,
+                })
+            }
+            TokenKind::LBrace if self.is_hash_literal() => return self.hash_literal(),
+            TokenKind::LBrace => {
+                self.bump();
+                let mut items = Vec::new();
+                if !self.eat(TokenKind::RBrace) {
+                    loop {
+                        if matches!(self.kind(), TokenKind::Comma | TokenKind::RBrace) {
+                            items.push(None);
+                        } else {
+                            items.push(Some(self.expr()?));
+                        }
+                        if self.eat(TokenKind::RBrace) {
+                            break;
+                        }
+                        self.expect(TokenKind::Comma, "`,` or `}`")?;
+                    }
+                }
+                ExprKind::Array(items)
+            }
+            TokenKind::Ident => return self.identifier_expr(),
+            TokenKind::Amp | TokenKind::MacroText => return self.macro_expr(),
+            _ => return Err(self.unexpected("an expression")),
+        };
+        Ok(Expr {
+            kind,
+            span: token.span,
+        })
+    }
+
+    /// `{^ year/month/day }`, a date, or with a time `{^ [y/m/d] hh:mm
+    /// [:ss[.ccc]] [AM|PM] }`, a timestamp (xHarbour `HB_ET_DDATETIME`).
+    /// A timestamp becomes a call of the built-in `__DateTimeLit()`.
+    fn date_literal(&mut self) -> PResult<Expr> {
+        let start = self.bump().span;
+        self.bump();
+        let mut parts = [0i64; 3];
+        let time_only = self.kind() == TokenKind::Int && self.kind_at(1) == TokenKind::Colon;
+        if !time_only {
+            for (i, part) in parts.iter_mut().enumerate() {
+                if i > 0 {
+                    self.expect(TokenKind::Slash, "`/`")?;
+                }
+                *part = self.literal_int("a number of the date")?;
+            }
+        }
+        if self.kind() != TokenKind::Int {
+            self.expect(TokenKind::RBrace, "`}`")?;
+            return Ok(Expr {
+                kind: ExprKind::Date {
+                    year: parts[0],
+                    month: parts[1],
+                    day: parts[2],
+                },
+                span: self.span_from(start),
+            });
+        }
+        let mut hour = self.literal_int("the hour")?;
+        self.expect(TokenKind::Colon, "`:`")?;
+        let mut minute = self.literal_int("the minutes")?;
+        let (mut second, mut millis) = (0, 0);
+        if self.eat(TokenKind::Colon) {
+            let token = self.tok();
+            if !matches!(token.kind, TokenKind::Int | TokenKind::Double) {
+                return Err(self.unexpected("the seconds"));
+            }
+            self.bump();
+            let text = self.text(token).to_string();
+            let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+            second = whole.parse().unwrap_or(-1);
+            let mut digits: String = fraction.chars().take(3).collect();
+            while digits.len() < 3 {
+                digits.push('0');
+            }
+            millis = digits.parse().unwrap_or(0);
+        }
+        // AM and PM as hb_datetimeEncode() reads them.
+        let am_pm = match self.word_at(0).as_deref() {
+            Some("AM") => 1,
+            Some("PM") => 2,
+            _ => 0,
+        };
+        if am_pm != 0 {
+            self.bump();
+            if hour <= 12 {
+                hour = hour % 12 + if am_pm == 2 { 12 } else { 0 };
+            } else {
+                (hour, minute, second, millis) = (0, 0, 0, 0);
+            }
+        }
+        self.expect(TokenKind::RBrace, "`}`")?;
+        let span = self.span_from(start);
+        let int = |value: i64| {
+            Some(Expr {
+                kind: ExprKind::Number(value.to_string()),
+                span,
+            })
+        };
+        Ok(Expr {
+            kind: ExprKind::Call {
+                name: Ident {
+                    name: "__DATETIMELIT".to_string(),
+                    span,
+                },
+                args: [parts[0], parts[1], parts[2], hour, minute, second, millis]
+                    .into_iter()
+                    .map(int)
+                    .collect(),
+            },
+            span,
+        })
+    }
+
+    fn literal_int(&mut self, what: &str) -> PResult<i64> {
+        let token = self.tok();
+        if token.kind != TokenKind::Int {
+            return Err(self.unexpected(what));
+        }
+        self.bump();
+        Ok(self.text(token).parse().unwrap_or(-1))
+    }
+
+    /// `=>` written without a space at token `offset`: two tokens `=` and
+    /// `>` that touch.
+    fn hash_arrow_at(&self, offset: usize) -> bool {
+        let at = self.pos + offset;
+        self.kind_at(offset) == TokenKind::Eq
+            && self.kind_at(offset + 1) == TokenKind::Gt
+            && self.tokens[at].span.end == self.tokens[at + 1].span.start
+    }
+
+    fn at_hash_arrow(&self) -> bool {
+        self.hash_arrow_at(0)
+    }
+
+    /// Whether the `{` at the current position starts a hash literal: a
+    /// `=>` comes before the first `,` or `}` outside nested brackets.
+    fn is_hash_literal(&self) -> bool {
+        let mut depth = 0usize;
+        let mut offset = 1;
+        loop {
+            match self.kind_at(offset) {
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket => depth = depth.saturating_sub(1),
+                TokenKind::RBrace if depth == 0 => return false,
+                TokenKind::RBrace => depth -= 1,
+                TokenKind::Comma if depth == 0 => return false,
+                TokenKind::Newline | TokenKind::Eof => return false,
+                TokenKind::Eq if depth == 0 && self.hash_arrow_at(offset) => return true,
+                _ => {}
+            }
+            offset += 1;
+        }
+    }
+
+    /// `{ key => value, … }` or `{=>}`: as in the xHarbour grammar
+    /// (`harbour.sly` Hash), a call of `Hash( key, value, … )`. A missing
+    /// value is NIL.
+    fn hash_literal(&mut self) -> PResult<Expr> {
+        let start = self.bump().span;
+        let mut args = Vec::new();
+        if self.at_hash_arrow() {
+            self.bump();
+            self.bump();
+        } else {
+            loop {
+                args.push(Some(self.expr()?));
+                if !self.at_hash_arrow() {
+                    return Err(self.unexpected("`=>`"));
+                }
+                self.bump();
+                self.bump();
+                if matches!(self.kind(), TokenKind::Comma | TokenKind::RBrace) {
+                    args.push(None);
+                } else {
+                    args.push(Some(self.expr()?));
+                }
+                if !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        self.expect(TokenKind::RBrace, "`}`")?;
+        Ok(Expr {
+            kind: ExprKind::Call {
+                name: Ident {
+                    name: "HASH".to_string(),
+                    span: start,
+                },
+                args,
+            },
+            span: self.span_from(start),
+        })
+    }
+
+    /// `{| a, b | expr, … }`
+    fn codeblock(&mut self) -> PResult<Expr> {
+        let first = self.pos;
+        self.block_depth += 1;
+        let result = self.codeblock_inner();
+        self.block_depth -= 1;
+        let mut expr = result?;
+        if self.block_depth == 0 && std::mem::take(&mut self.block_macro) {
+            let text = self.tokens_text(first, self.pos);
+            if let ExprKind::Block { macro_text, .. } = &mut expr.kind {
+                *macro_text = Some(text);
+            }
+        }
+        Ok(expr)
+    }
+
+    /// Source text of the tokens `from..to`, separated by single spaces;
+    /// a macro operator stays next to its name.
+    fn tokens_text(&self, from: usize, to: usize) -> String {
+        let mut text = String::new();
+        for (i, token) in self.tokens[from..to].iter().enumerate() {
+            if i > 0 && self.tokens[from + i - 1].kind != TokenKind::Amp {
+                text.push(' ');
+            }
+            text.push_str(self.text(*token));
+        }
+        text
+    }
+
+    fn codeblock_inner(&mut self) -> PResult<Expr> {
+        let start = self.bump().span;
+        self.bump();
+        let mut params = Vec::new();
+        if !self.eat(TokenKind::Pipe) {
+            loop {
+                params.push(self.ident("codeblock parameter")?);
+                if self.eat(TokenKind::Pipe) {
+                    break;
+                }
+                self.expect(TokenKind::Comma, "`,` or `|`")?;
+            }
+        }
+        let mut body = Vec::new();
+        if !self.eat(TokenKind::RBrace) {
+            loop {
+                body.push(self.expr()?);
+                if self.eat(TokenKind::RBrace) {
+                    break;
+                }
+                self.expect(TokenKind::Comma, "`,` or `}`")?;
+            }
+        }
+        Ok(Expr {
+            kind: ExprKind::Block {
+                params,
+                body,
+                macro_text: None,
+            },
+            span: self.span_from(start),
+        })
+    }
+
+    /// `&name`, `&( expr )` or a macro word, optionally called.
+    fn macro_expr(&mut self) -> PResult<Expr> {
+        let token = self.bump();
+        // Only `&name` makes a codeblock a macro block; a macro word or
+        // `&( … )` does not (MacroVar in `source/compiler/harbour.sly`).
+        let name = if token.kind == TokenKind::MacroText {
+            let text = self.text(token).to_string();
+            macro_text_expr(&text, token.span)
+        } else if self.kind() == TokenKind::LParen {
+            self.bump();
+            let inner = self.expr()?;
+            self.expect(TokenKind::RParen, "`)`")?;
+            inner
+        } else {
+            if self.block_depth > 0 {
+                self.block_macro = true;
+            }
+            let name = self.ident("macro variable name")?;
+            Expr {
+                span: name.span,
+                kind: ExprKind::Var(name),
+            }
+        };
+        let span = self.span_from(token.span);
+        if self.eat(TokenKind::LParen) {
+            let args = self.call_args()?;
+            let span = self.span_from(token.span);
+            return Ok(Expr {
+                kind: ExprKind::MacroCall {
+                    name: Box::new(name),
+                    args,
+                },
+                span,
+            });
+        }
+        Ok(Expr {
+            kind: ExprKind::Macro(Box::new(name)),
+            span,
+        })
+    }
+
+    /// Clipper's `DO <proc> [WITH <args>]`: a call of the procedure, a
+    /// variable argument passed by reference.
+    fn do_statement(&mut self) -> PResult<StmtKind> {
+        let start = self.bump().span;
+        let target = if self.kind() == TokenKind::Ident {
+            Err(self.ident("procedure name")?)
+        } else {
+            Ok(self.macro_name()?)
+        };
+        let mut args = Vec::new();
+        if self.word_at(0).as_deref() == Some("WITH") {
+            self.bump();
+            loop {
+                if matches!(self.kind(), TokenKind::Comma) {
+                    args.push(None);
+                } else {
+                    let by_ref = self.eat(TokenKind::At);
+                    let arg = if by_ref { self.indexed()? } else { self.expr()? };
+                    let span = arg.span;
+                    let kind = match arg.kind {
+                        ExprKind::Var(name) => ExprKind::Ref(name),
+                        ExprKind::Index { base, index } if by_ref => {
+                            ExprKind::RefIndex { base, index }
+                        }
+                        other => other,
+                    };
+                    args.push(Some(Expr { kind, span }));
+                }
+                if !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        let span = self.span_from(start);
+        let kind = match target {
+            Err(name) => ExprKind::Call { name, args },
+            Ok(name) => ExprKind::MacroCall { name: Box::new(name), args },
+        };
+        Ok(StmtKind::Expr(Expr { kind, span }))
+    }
+
+    /// Arguments after `(` up to and including `)`; empty ones are `None`.
+    fn call_args(&mut self) -> PResult<Vec<Option<Expr>>> {
+        let mut args = Vec::new();
+        if !self.eat(TokenKind::RParen) {
+            loop {
+                if matches!(self.kind(), TokenKind::Comma | TokenKind::RParen) {
+                    args.push(None);
+                } else if self.kind() == TokenKind::At
+                    && self.kind_at(1) == TokenKind::Ident
+                    && self.kind_at(2) != TokenKind::LParen
+                {
+                    let start = self.bump().span;
+                    let target = self.indexed()?;
+                    let kind = match target.kind {
+                        ExprKind::Var(name) => ExprKind::Ref(name),
+                        // xHarbour passes array elements by reference too
+                        // (harbour.sly, Argument: HB_ET_ARRAYAT).
+                        ExprKind::Index { base, index } => ExprKind::RefIndex { base, index },
+                        _ => {
+                            return Err(self.error_at(
+                                target.span,
+                                "E2013",
+                                "invalid use of @ (pass by reference)",
+                            ))
+                        }
+                    };
+                    args.push(Some(Expr {
+                        kind,
+                        span: self.span_from(start),
+                    }));
+                } else {
+                    args.push(Some(self.expr()?));
+                }
+                if self.eat(TokenKind::RParen) {
+                    break;
+                }
+                self.expect(TokenKind::Comma, "`,` or `)`")?;
+            }
+        }
+        Ok(args)
+    }
+
+    /// After an alias, at `->`: a field `alias->name` or an aliased
+    /// expression `alias->( expr, … )`.
+    fn aliased(&mut self, alias: Alias) -> PResult<Expr> {
+        let start = match &alias {
+            Alias::Name(name) => name.span,
+            Alias::Expr(expr) => expr.span,
+        };
+        self.expect(TokenKind::Arrow, "`->`")?;
+        if self.kind() == TokenKind::LParen {
+            let opener = self.bump().span;
+            let mut items = vec![self.expr()?];
+            while self.eat(TokenKind::Comma) {
+                items.push(self.expr()?);
+            }
+            self.expect(TokenKind::RParen, "`)`")?;
+            let inner = if items.len() == 1 {
+                items.pop().expect("one item")
+            } else {
+                Expr {
+                    kind: ExprKind::List(items),
+                    span: self.span_from(opener),
+                }
+            };
+            return Ok(Expr {
+                kind: ExprKind::Aliased {
+                    alias,
+                    expr: Box::new(inner),
+                },
+                span: self.span_from(start),
+            });
+        }
+        let name = self.ident("field name")?;
+        Ok(Expr {
+            span: start.to(name.span),
+            kind: ExprKind::Field {
+                alias: Some(alias),
+                name,
+            },
+        })
+    }
+
+    fn identifier_expr(&mut self) -> PResult<Expr> {
+        let name = self.ident("identifier")?;
+        if self.kind() == TokenKind::Arrow {
+            return match name.key().as_str() {
+                "M" | "MEMVAR" => {
+                    self.bump();
+                    let var = self.ident("variable name")?;
+                    let span = name.span.to(var.span);
+                    Ok(Expr {
+                        kind: ExprKind::Memvar(var),
+                        span,
+                    })
+                }
+                "FIELD" | "_FIELD" | "FIEL" | "_FIEL" => {
+                    self.bump();
+                    // `FIELD->alias->name`, what REPLACE makes of a field
+                    // with an alias, is the field of that alias.
+                    if self.kind() == TokenKind::Ident && self.kind_at(1) == TokenKind::Arrow {
+                        return self.identifier_expr();
+                    }
+                    if self.kind() == TokenKind::LParen {
+                        let alias = self.primary()?;
+                        return self.aliased(Alias::Expr(Box::new(alias)));
+                    }
+                    let field = self.ident("field name")?;
+                    let span = name.span.to(field.span);
+                    Ok(Expr {
+                        kind: ExprKind::Field {
+                            alias: None,
+                            name: field,
+                        },
+                        span,
+                    })
+                }
+                _ => self.aliased(Alias::Name(name)),
+            };
+        }
+        if name.key() == "NIL" {
+            return Ok(Expr {
+                kind: ExprKind::Nil,
+                span: name.span,
+            });
+        }
+        if self.eat(TokenKind::LParen) {
+            let args = self.call_args()?;
+            let span = self.span_from(name.span);
+            if matches!(name.key().as_str(), "IIF" | "IF") {
+                return self.iif(name, args, span);
+            }
+            return Ok(Expr {
+                kind: ExprKind::Call { name, args },
+                span,
+            });
+        }
+        Ok(Expr {
+            span: name.span,
+            kind: ExprKind::Var(name),
+        })
+    }
+}
+
+/// Operand level of `.NOT.`: binds looser than relational operators but
+/// tighter than `.AND.`.
+const LEVEL_NOT_OPERAND: u8 = 3;
+/// Level of `$` and of the words `IN`, `HAS` and `LIKE`.
+const LEVEL_IN: u8 = 5;
+/// Marker for unary minus and plus, which bind tighter than any binary operator.
+const LEVEL_UNARY: u8 = 100;
+
+impl Parser<'_> {
+    /// The binary operator at the current token. `=>` of a hash literal
+    /// ends an expression; the word `IN` is `$` (xHarbour).
+    fn binary_op(&self) -> Option<(BinaryOp, u8)> {
+        if self.at_hash_arrow() {
+            return None;
+        }
+        if self.at_word("IN") {
+            return binary_op(TokenKind::Dollar);
+        }
+        binary_op(self.kind())
+    }
+}
+
+/// Binary operators and their precedence levels, lowest first, following the
+/// order of the xHarbour expression optimizer table.
+fn binary_op(kind: TokenKind) -> Option<(BinaryOp, u8)> {
+    use BinaryOp::*;
+    Some(match kind {
+        TokenKind::Or => (Or, 1),
+        TokenKind::And => (And, 2),
+        TokenKind::Eq => (Eq, 3),
+        TokenKind::EqEq => (ExactEq, 3),
+        TokenKind::NotEq => (NotEq, 3),
+        TokenKind::Lt => (Lt, 4),
+        TokenKind::Le => (Le, 4),
+        TokenKind::Gt => (Gt, 4),
+        TokenKind::Ge => (Ge, 4),
+        TokenKind::Dollar => (In, LEVEL_IN),
+        TokenKind::Plus => (Add, 6),
+        TokenKind::Minus => (Sub, 6),
+        TokenKind::Star => (Mul, 7),
+        TokenKind::Slash => (Div, 7),
+        TokenKind::Percent => (Mod, 7),
+        TokenKind::Power => (Pow, 8),
+        _ => return None,
+    })
+}
+
+/// The string expression of a macro word such as `&a.b` or `x&y.`: name
+/// parts and macro variables joined with `+`, as xHarbour's MacroText rule
+/// in `source/compiler/harbour.sly` builds it.
+fn macro_text_expr(text: &str, span: Span) -> Expr {
+    let mut parts: Vec<Expr> = Vec::new();
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            let start = i + 1;
+            i = start;
+            while i < bytes.len() && (bytes[i] == b'_' || bytes[i].is_ascii_alphanumeric()) {
+                i += 1;
+            }
+            parts.push(Expr {
+                kind: ExprKind::Var(Ident {
+                    name: text[start..i].to_string(),
+                    span,
+                }),
+                span,
+            });
+            if i < bytes.len() && bytes[i] == b'.' {
+                i += 1;
+            }
+        } else {
+            let start = i;
+            while i < bytes.len() && bytes[i] != b'&' {
+                i += 1;
+            }
+            parts.push(Expr {
+                kind: ExprKind::String(text.as_bytes()[start..i].to_vec()),
+                span,
+            });
+        }
+    }
+    let mut parts = parts.into_iter();
+    let first = parts.next().expect("a macro word has a part");
+    parts.fold(first, |left, right| Expr {
+        kind: ExprKind::Binary {
+            op: BinaryOp::Add,
+            left: Box::new(left),
+            right: Box::new(right),
+        },
+        span,
+    })
+}
+
+/// At statement level `x = value` assigns, as in Clipper.
+fn statement_assignment(expr: Expr) -> Expr {
+    match expr.kind {
+        ExprKind::Binary {
+            op: BinaryOp::Eq,
+            left,
+            right,
+        } if matches!(
+            left.kind,
+            ExprKind::Var(_)
+                | ExprKind::Memvar(_)
+                | ExprKind::Field { .. }
+                | ExprKind::Index { .. }
+                | ExprKind::Macro(_)
+                | ExprKind::Send { .. }
+        ) =>
+        {
+            let Ok(target) = Target::from_expr(*left) else {
+                unreachable!()
+            };
+            Expr {
+                kind: ExprKind::Assign {
+                    target,
+                    op: None,
+                    value: right,
+                },
+                span: expr.span,
+            }
+        }
+        kind => Expr {
+            kind,
+            span: expr.span,
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests;

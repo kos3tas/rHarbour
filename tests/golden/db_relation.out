@@ -1,0 +1,407 @@
+
+===== DBFNTX
+-- basic
+          0          0
+  eval: 
+[Ev( "cust", ord->cust )] Ev( "cust", ord->cust ) []
+         0          0          2          0          1
+.F. .F. .F.
+  cus          5 .F. .F. .T.
+  eval: cust 
+  eval: 
+   1 C01 C01 Name01     .T.          5
+  eval: cust 
+   2 C02 C02 Name02     .T.          4
+  eval: cust 
+   3 C03 C03 Name03     .T.          3
+  eval: cust 
+   4 C04 C04 Name04     .T.          2
+  eval: cust 
+   5 C05 C05 Name05     .T.          1
+  eval: cust 
+   6 C06                .F.          6
+  eval: cust 
+  cus          6 .T. .T. .F.
+  eval: 
+  eval: 
+Name04    
+  eval: cust 
+Name01    
+  eval: 
+  eval: cust 
+  cus          2 .F. .F. .F.
+  cus          5 .F. .F. .F.
+  eval: 
+  cus          1 .F. .F. .F.
+  eval: 
+  cus          5 .F. .F. .T.
+  eval: 
+.F.
+  cus          6 .F. .T. .F.
+  eval: 
+  cus          4 .F. .F. .T.
+  eval: 
+.F.
+  eval: cust 
+         5 C05
+  eval: cust 
+  eval: cust 
+         3 C03          5
+  eval: cust 
+         6
+  eval: cust 
+  cus          6 .F. .F. .F.
+  eval: 
+  eval: cust 
+.T. C01
+Ev( "cust", ord->cust )
+[]          0
+  eval: cust 
+  cus          5 .F. .F. .T.
+C01
+C01
+C01
+C04
+C02
+  cus          4 .F. .F. .T.
+  cus          7 .F. .T. .F.
+  cus          5 .F. .F. .T.
+-- chain
+city          4
+  eval: 
+   1                     5 .T. Name01    
+  eval: cust city 
+   2 City04              4 .F. NEW       
+  eval: cust city 
+   3 City03              3 .F. Name03    
+  eval: cust city 
+   4 City02              2 .F. Name04    
+  eval: cust city 
+   5 City01              1 .F. Name05    
+  eval: cust city 
+   6                     5 .T.           
+  eval: cust 
+   0                     5 .T.           
+  eval: cust 
+   0                     5 .T.           
+  eval: cust 
+  cit          5 .T. .T. .F.
+  cus          7 .T. .T. .F.
+  eval: cust 
+City03    
+  eval: city 
+C02 City04    
+C03 City03    
+  eval: city city city city city city 
+  cus          7 .F. .T. .F.
+  cus          7 .F. .T. .F.
+  cus          3 .F. .F. .T.
+  cit          3 .F. .F. .F.
+  eval: cust city city cust city city cust city cust city 
+  cus          3 .F. .F. .T.
+  cit          5 .T. .T. .F.
+-- multi
+         3 cust rec id          2          4          3
+   1 Name01                .T. it04   .T.
+   2 NEW                   .T. it01   .T.
+   3 Name03     City04     .F. it02   .T.
+   4 Name04     City03     .F. it03   .T.
+   5 Name05     City02     .F.        .F.
+   6            City01     .F.        .F.
+   0                       .T.        .F.
+   0                       .T.        .F.
+.T.          3
+         4          9
+         3
+   3 City04    
+   4 City03    
+   6 City01    
+         5
+         1 rec + 1
+         7          3         13
+         2          2
+         0
+-- scoped
+Ev( "id", id ) .T.
+  eval: 
+   1 .T. .F.  it04  it08  it12
+  itm         13 .F. .T. .F.
+   2 .T. .F.  it01  it05  it09
+  itm         13 .F. .T. .F.
+   3 .T. .F.  it02  it06  it10
+  itm         13 .F. .T. .F.
+   4 .T. .F.  it03  it07  it11
+  itm         13 .F. .T. .F.
+   5 .F. .T.
+  itm         13 .T. .T. .F.
+   6 .F. .T.
+  itm         13 .T. .T. .F.
+   0 .F. .T.
+  itm         13 .T. .T. .F.
+   0 .F. .T.
+  itm         13 .T. .T. .F.
+  eval: id id id id id id id id 
+  eval: id 
+  itm          9 .F. .F. .F.
+  itm          2 .F. .F. .F.
+  itm          2 .T. .F. .F.
+   1    1
+         3 .F. .T.
+  eval: id id 
+  eval: id 
+  itm          1 .F. .F. .F.
+   4
+  eval: id 
+NIL NIL
+  itm          1 .F. .F. .T.
+  itm          4 .F. .F. .F.  it02  it06  it10
+.T.
+-- closing
+  eval: 
+  eval: 
+         1 Ev( "id", id )
+  eval: id 
+  itm          1 .F. .F. .T.
+NIL
+  eval: cust city 
+         1
+NEW       
+         0
+  eval: cust 
+-- values
+NIL
+  cus          7 .F. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          2 .F. .F. .F.
+  cit          1 .F. .F. .F.  it01 NEW  it05 NEW  it09 NEW  it04 Name01  it08 Name01  it12 Name01  it02 Name03  it06 Name03  it10 Name03  it03 Name04  it07 Name04  it11 Name04
+NEW       it01  
+it01   Name01    
+         2
+C03
+    .T. .F.
+    .T. .F.
+-- errors
+none error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+one error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+nil error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+log error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+scoped error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+alias error BASE       1002         15 nope Alias does not exist U .T. .F. .F.
+ORD
+number error BASE       1002         15  Alias does not exist U .F. .F. .F.
+zero error BASE       1002         15  Alias does not exist U .F. .F. .F.
+letter NIL
+         2
+expr NIL
+read error BASE       1003         14 NOFIELD Variable does not exist U .T. .F. .F.
+again          1
+CIT
+notable error DBCMD       2001         35 DBSETRELATION Workarea not in use U .F. .T. .F.
+clear NIL
+rel 
+sel          0
+===== DBFCDX
+-- basic
+          0          0
+  eval: 
+[Ev( "cust", ord->cust )] Ev( "cust", ord->cust ) []
+         0          0          2          0          1
+.F. .F. .F.
+  cus          5 .F. .F. .T.
+  eval: cust 
+  eval: 
+   1 C01 C01 Name01     .T.          5
+  eval: cust 
+   2 C02 C02 Name02     .T.          4
+  eval: cust 
+   3 C03 C03 Name03     .T.          3
+  eval: cust 
+   4 C04 C04 Name04     .T.          2
+  eval: cust 
+   5 C05 C05 Name05     .T.          1
+  eval: cust 
+   6 C06                .F.          6
+  eval: cust 
+  cus          6 .T. .T. .F.
+  eval: 
+  eval: 
+Name04    
+  eval: cust 
+Name01    
+  eval: 
+  eval: cust 
+  cus          2 .F. .F. .F.
+  cus          5 .F. .F. .F.
+  eval: 
+  cus          1 .F. .F. .F.
+  eval: 
+  cus          5 .F. .F. .T.
+  eval: 
+.F.
+  cus          6 .F. .T. .F.
+  eval: 
+  cus          4 .F. .F. .T.
+  eval: 
+.F.
+  eval: cust 
+         5 C05
+  eval: cust 
+  eval: cust 
+         3 C03          5
+  eval: cust 
+         6
+  eval: cust 
+  cus          6 .F. .F. .F.
+  eval: 
+  eval: cust 
+.T. C01
+Ev( "cust", ord->cust )
+[]          0
+  eval: cust 
+  cus          5 .F. .F. .T.
+C01
+C01
+C01
+C04
+C02
+  cus          4 .F. .F. .T.
+  cus          7 .F. .T. .F.
+  cus          5 .F. .F. .T.
+-- chain
+city          4
+  eval: 
+   1                     5 .T. Name01    
+  eval: cust city 
+   2 City04              4 .F. NEW       
+  eval: cust city 
+   3 City03              3 .F. Name03    
+  eval: cust city 
+   4 City02              2 .F. Name04    
+  eval: cust city 
+   5 City01              1 .F. Name05    
+  eval: cust city 
+   6                     5 .T.           
+  eval: cust 
+   0                     5 .T.           
+  eval: cust 
+   0                     5 .T.           
+  eval: cust 
+  cit          5 .T. .T. .F.
+  cus          7 .T. .T. .F.
+  eval: cust 
+City03    
+  eval: city 
+C02 City04    
+C03 City03    
+  eval: city city city city city city 
+  cus          7 .F. .T. .F.
+  cus          7 .F. .T. .F.
+  cus          3 .F. .F. .T.
+  cit          3 .F. .F. .F.
+  eval: cust city city cust city city cust city cust city 
+  cus          3 .F. .F. .T.
+  cit          5 .T. .T. .F.
+-- multi
+         3 cust rec id          2          4          3
+   1 Name01                .T. it04   .T.
+   2 NEW                   .T. it01   .T.
+   3 Name03     City04     .F. it02   .T.
+   4 Name04     City03     .F. it03   .T.
+   5 Name05     City02     .F.        .F.
+   6            City01     .F.        .F.
+   0                       .T.        .F.
+   0                       .T.        .F.
+.T.          3
+         4          9
+         3
+   3 City04    
+   4 City03    
+   6 City01    
+         5
+         1 rec + 1
+         7          3         13
+         2          2
+         0
+-- scoped
+Ev( "id", id ) .T.
+  eval: 
+   1 .T. .F.  it04  it08  it12
+  itm         13 .F. .T. .F.
+   2 .T. .F.  it01  it05  it09
+  itm         13 .F. .T. .F.
+   3 .T. .F.  it02  it06  it10
+  itm         13 .F. .T. .F.
+   4 .T. .F.  it03  it07  it11
+  itm         13 .F. .T. .F.
+   5 .F. .T.
+  itm         13 .T. .T. .F.
+   6 .F. .T.
+  itm         13 .T. .T. .F.
+   0 .F. .T.
+  itm         13 .T. .T. .F.
+   0 .F. .T.
+  itm         13 .T. .T. .F.
+  eval: id id id id id id id id 
+  eval: id 
+  itm          9 .F. .F. .F.
+  itm          2 .F. .F. .F.
+  itm          2 .T. .F. .F.
+   1    1
+         3 .F. .T.
+  eval: id id 
+  eval: id 
+  itm          1 .F. .F. .F.
+   4
+  eval: id 
+NIL NIL
+  itm          1 .F. .F. .T.
+  itm          4 .F. .F. .F.  it02  it06  it10
+.T.
+-- closing
+  eval: 
+  eval: 
+         1 Ev( "id", id )
+  eval: id 
+  itm          1 .F. .F. .T.
+NIL
+  eval: cust city 
+         1
+NEW       
+         0
+  eval: cust 
+-- values
+NIL
+  cus          7 .F. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          5 .T. .T. .F.
+  cit          2 .F. .F. .F.
+  cit          1 .F. .F. .F.  it01 NEW  it05 NEW  it09 NEW  it04 Name01  it08 Name01  it12 Name01  it02 Name03  it06 Name03  it10 Name03  it03 Name04  it07 Name04  it11 Name04
+NEW       it01  
+it01   Name01    
+         2
+C03
+    .T. .F.
+    .T. .F.
+-- errors
+none error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+one error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+nil error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+log error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+scoped error DBCMD       1006          1 DBSETRELATION Argument error U .F. .F. .F.
+alias error BASE       1002         15 nope Alias does not exist U .T. .F. .F.
+ORD
+number error BASE       1002         15  Alias does not exist U .F. .F. .F.
+zero error BASE       1002         15  Alias does not exist U .F. .F. .F.
+letter NIL
+         2
+expr NIL
+read error BASE       1003         14 NOFIELD Variable does not exist U .T. .F. .F.
+again          1
+CIT
+notable error DBCMD       2001         35 DBSETRELATION Workarea not in use U .F. .T. .F.
+clear NIL
+rel 
+sel          0

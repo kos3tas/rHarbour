@@ -1,0 +1,26 @@
+
+1 pub ro
+2 ERR       1004         13 Scope Violation <PROTECTED> PROT A .F. .F. .F.          2
+3 ERR       1004         13 Scope Violation <HIDDEN> HID A .F. .F. .F.          2
+4 ERR       1004         13 Scope Violation <READONLY> _RO A .F. .F. .F.          2
+5 ro prothidro2
+6 protprothidro2protmeth
+7a ERR       1004         13 Scope Violation <PROTECTED> PROT A .F. .F. .F.          2
+7b ERR       1004         13 Scope Violation <HIDDEN> HID A .F. .F. .F.          2
+8a ERR       1004         13 Scope Violation <HIDDEN> HIDMETH A .F. .F. .F.          2
+8b ERR       1004         13 Scope Violation <PROTECTED> PROTMETH A .F. .F. .F.          2
+9 hidmethhid
+10 OK hidprot
+12 OK P2R2
+13 ERR       1004         13 Scope Violation <PROTECTED+READONLY> _PROTRO A .F. .F. .F.          2
+14 OK P2/hid
+16 ERR       1004         13 Scope Violation <HIDDEN> HID A .F. .F. .F.          2
+17 OK P2hid
+18 OK prothid
+19 OK prot
+20 OK hidmeth
+21 ERR       1004         13 Scope Violation <PROTECTED> PROT A .F. .F. .F.          2
+22 OK P2
+23 ERR       1004         13 Scope Violation <PROTECTED> PROTSUB A .F. .F. .F.          2
+24 ERR       1004         13 Scope Violation <PROTECTED+READONLY> _ROPROT A .F. .F. .F.          2
+25 ERR       1004         13 Scope Violation <PROTECTED+READONLY> ROPROT A .F. .F. .F.          2

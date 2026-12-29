@@ -1,0 +1,6 @@
+
+start
+Error BASE/1081  Argument error: + Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: C Val: x)
+
+Error at ...: INNER(14) in Module: error_arg.prg
+Called from : MAIN(7) in Module: error_arg.prg

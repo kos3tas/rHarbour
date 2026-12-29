@@ -1,0 +1,49 @@
+
+Error DBCMD         35       2001 DBGOTOP Workarea not in use          0  .T. .F. .F. DBGOTOP
+Error DBCMD         35       2001 DBSKIP Workarea not in use          0  .T. .F. .F. DBSKIP
+Error DBCMD         35       2001 DBAPPEND Workarea not in use          0  .T. .F. .F. DBAPPEND
+NIL NIL NIL          0 .T. .T. .F. .F.          0
+         0 []   /  /            0          0
+Error DBFNTX         21       1001  Open error          2 nothere.dbf .T. .T. .F. DBUSEAREA
+.F. .F. .F.          1
+Error DBCMD          1       1015 DBUSEAREA Argument error          0  .F. .F. .F. DBUSEAREA
+broken
+Error DBCMD          1       1005 DBUSEAREA Argument error          0  .F. .F. .F. DBUSEAREA
+broken
+Error DBCMD          1       1014 DBCREATE Argument error          0  .F. .F. .F. DBCREATE
+broken .F.
+Error DBCMD          1       1014 DBCREATE Argument error          0  .F. .F. .F. DBCREATE
+broken
+Error DBCMD          1       1014 DBCREATE Argument error          0  .F. .F. .F. DBCREATE
+broken
+Error DBCMD         17       1010 1abc Illegal characters in alias          0  .T. .F. .F. DBUSEAREA
+.F. .F.
+FIRST
+Error DBCMD         18       1011 first Alias already in use          0  .T. .F. .F. DBUSEAREA
+.F. .F.
+Error DBCMD         18       1011 c Alias already in use          0  .T. .F. .F. DBUSEAREA
+.F. .F.
+Error DBCMD         17       1010 my alias Illegal characters in alias          0  .T. .F. .F. DBUSEAREA
+.F. .F.
+.T. .T. _OK2
+Error DBFNTX         21       1001  Open error         32 ok.dbf .T. .T. .F. DBUSEAREA
+.F. .F. .F.
+Error DBFNTX         21       1001  Open error         32 ok.dbf .T. .T. .F. DBUSEAREA
+.F. .F. .F.
+         1 FIRST
+Error BASE         15       1002 NOWHERE Alias does not exist          0  .F. .T. .F. (b)MAIN
+broken
+Error BASE         14       1003 NOFIELD Variable does not exist          0  .F. .T. .F. (b)MAIN
+broken
+Error BASE         14       1003 NOFIELD Variable does not exist          0  .F. .T. .F. (b)MAIN
+broken
+Error BASE         14       1003 F2 Variable does not exist          0  .F. .T. .F. (b)MAIN
+broken
+Error BASE         14       1003 UNDECLARED Variable does not exist          0  .F. .T. .F. (b)MAIN
+broken
+Error BASE         15       1002 nowhere Alias does not exist          0  .F. .T. .F. DBSELECTAREA
+broken
+Error BASE          1       1065 & Argument error          0  .F. .F. .T. (b)MAIN
+broken
+         1 FIRST
+.T. .F.

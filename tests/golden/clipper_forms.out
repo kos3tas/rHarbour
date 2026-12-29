@@ -1,0 +1,98 @@
+                         Sales report
+                         second line
+  Name       City       Amount
+             Town             
+  
+  
+  
+  ** City Brno    
+  Ann        Brno        10.50
+  Bob        Brno        21.00
+  ** Subtotal **
+                         31.50
+  
+  ** City Praha   
+  Cyril      Praha       31.50
+  Dana       Praha       42.00
+  Eva        Praha       52.50
+  ** Subtotal **
+                        126.00
+  
+  ** City Zlin    
+  Filip      Zlin        63.00
+  ** Subtotal **
+                         63.00
+  *** Total ***
+                        220.50
+
+----                         Sales report
+                         second line
+  Name       City       Amount
+             Town             
+  
+  
+  
+  ** City Brno    
+  ** Subtotal **
+                         21.00
+  
+  ** City Praha   
+  ** Subtotal **
+                        126.00
+  
+  ** City Zlin    
+  ** Subtotal **
+                         63.00
+  *** Total ***
+                        210.00
+
+----Name   Note          Double
+
+
+Ann    a longer        21.0
+       note that           
+       wraps               
+       aroun               
+Bob    short           42.0
+Cyril  a longer        63.0
+       note that           
+       wraps               
+       aroun               
+Dana   short           84.0
+Eva    a longer       105.0
+       note that           
+       wraps               
+       aroun               
+Filip  short          126.0
+*** Total ***
+                      441.0
+
+----
+       492Ann           Bob
+Brno          Brno
+
+   10.50         21.00
+
+Cyril         Dana
+Praha         Praha
+
+   31.50         42.00
+
+Eva           Filip
+Praha         Zlin
+
+   52.50         63.00
+
+
+----Dana          Eva
+Praha         Praha
+
+   42.00         52.50
+
+Filip         
+Zlin          
+              
+   63.00      
+
+----
+       190

@@ -1,0 +1,45 @@
+H{'MAIN'=>H{'a'=>'1' 'b'=>'2' 'd'=>'x=y' 'long'=>'one two three' 'x'=>'inc' } 'First'=>H{'Key'=>'Value' 'key'=>'other' ''=>'empty' 'e'=>'' 'z'=>'9' 'after'=>'1' } 'Inc'=>H{'y'=>'2' } 'Main'=>H{} 'w'=>H{'v'=>'1 ;x' 'last'=>'' } }
+H{'MAIN'=>H{} 'FIRST'=>H{'KEY'=>'other' ''=>'empty' 'E'=>'' 'Z'=>'9' 'AFTER'=>'1' } 'INC'=>H{'Y'=>'2' } 'W'=>H{'V'=>'1 ;x' 'LAST'=>'' } }
+H{'MAIN'=>H{'a'=>'1' 'b'=>'2' 'c'=>'3' 'd'=>'x=y' 'long'=>'one two three' 'x'=>'inc' } 'First'=>H{'Key'=>'Value' 'key'=>'other' ''=>'empty' 'e'=>'' 'z'=>'9' 'after'=>'1' } 'Inc'=>H{'y'=>'2' } 'Main'=>H{} 'w'=>H{'v'=>'1 ;x' 'last'=>'' } }
+H{'A'=>'1' 'B'=>'2' 'D'=>'x=y' 'LONG'=>'one two three' 'FIRST'=>H{'KEY'=>'other' ''=>'empty' 'E'=>'' 'Z'=>'9' 'AFTER'=>'1' } 'X'=>'inc' 'INC'=>H{'Y'=>'2' } 'MAIN'=>H{} 'W'=>H{'V'=>'1 ;x' 'LAST'=>'' } }
+{H{'MAIN'=>H{} } H{'MAIN'=>H{} } H{} H{'MAIN'=>H{} } H{} H{'MAIN'=>H{} } H{'MAIN'=>H{} } }
+H{'MAIN'=>H{'a'=>'1' 'b'=>'2' 'd'=>'x=y' 'long'=>'one two three' 'x'=>'inc' } 'First'=>H{'Key'=>'Value' 'key'=>'other' ''=>'empty' 'e'=>'' 'z'=>'9' 'after'=>'1' } 'Inc'=>H{'y'=>'2' } 'Main'=>H{} 'w'=>H{'v'=>'1 ;x' 'last'=>'' } }
+'; start<10>a=1<10>b=2<10>d=x=y<10>long=one two three<10>x=inc<10><10>[First]<10>Key=Value<10>key=other<10>=empty<10>e=<10>z=9<10>after=1<10><10>[Inc]<10>y=2<10><10>[Main]<10><10>[w]<10>v=1 ;x<10>last=<10>; end<10>'
+{.T. 'a=1<10>b=2<10>d=0d20240229<10>long=one two three<10>x=inc<10>n=         5<10>l=.T.<10>nil=NIL<10><10>[First]<10>Key=Value<10>key=other<10>=empty<10>e=<10>z=9<10>after=1<10><10>[Inc]<10>y=2<10><10>[Main]<10><10>[w]<10>v=1 ;x<10>last=<10>' }
+{'top=         1.5<10><10>[s]<10>k=v<10>' 'top=         1.5<10><10>[s]<10>k=v<10>' NIL NIL .F. .F. .F. .F. }
+H{'MAIN'=>H{'a'=>'1 ; #' } }
+H{'First'=>H{'Key'=>'Value' 'after'=>'1' 'e'=>'' 'key'=>'other' 'z'=>'9' } 'Inc'=>H{'y'=>'2' } 'MAIN'=>H{'a'=>'1' 'b'=>'2' 'c'=>'3' 'd'=>'x=y' 'long'=>'one two three' 'x'=>'inc' } 'Main'=>H{} 'w'=>H{'last'=>'' 'v'=>'1 ;x' } }
+H{'FIRST'=>H{'AFTER'=>'1' 'E'=>'' 'KEY'=>'other' 'Z'=>'9' } 'INC'=>H{'Y'=>'2' } 'MAIN'=>H{} 'W'=>H{'LAST'=>'' 'V'=>'1 ;x' } }
+H{'First'=>H{'Key'=>'Value' 'after'=>'1' 'e'=>'' 'key'=>'other' 'z'=>'9' } 'Inc'=>H{'y'=>'2' } 'MAIN'=>H{'a'=>'1' 'b'=>'2' 'd'=>'x=y' 'long'=>'one two three' 'x'=>'inc' } 'Main'=>H{} 'w'=>H{'last'=>'' 'v'=>'1 ;x' } }
+H{'A'=>'1' 'B'=>'2' 'C'=>'3' 'D'=>'x=y' 'FIRST'=>H{'AFTER'=>'1' 'E'=>'' 'KEY'=>'other' 'Z'=>'9' } 'INC'=>H{'Y'=>'2' } 'LONG'=>'one two three' 'MAIN'=>H{} 'W'=>H{'LAST'=>'' 'V'=>'1 ;x' } 'X'=>'inc' }
+NIL
+{.T. '; b<10>a = 1<10>b = 2<10>c = 3<10>d = x=y<10>dt = 20240229<10>l = .T.<10>long = one two three<10>n =          5<10>nil = NIL<10>x = inc<10><10>[First]<10>Key=Value<10>after=1<10>e=<10>key=other<10>z=9<10><10>[Inc]<10>y=2<10><10>[Main]<10><10>[w]<10>last=<10>v=1 ;x<10>; e<10>' }
+{.T. 'top =          1.5<10><10>[s]<10>k=v<10>' }
+{{'a' '"b' 'c"' 'd' } {} {'x y' } {'"q" ' 'r' 'ab"cd"e' '""' 'z' } {'last one' } }
+{{'a,"b,c",,d' } {} {',,x' 'y,' } {'"q"' ',r,ab"cd"e,"",z' } {'last' 'one' } }
+{}
+{}
+{{'a' 'b,c' '' 'd' } {} {'' '' 'x y' '' } {'q' 'r' 'acde' '' 'z' } {'last one' } }
+{{'ab,c,,d' } {} {',,x' 'y,' } {'q' ',r,acde"z' } {'last' 'one' } }
+{{} N         0 {} N         0 }
+{{'a' } N         1 {'a' } N         1 }
+{{'' '' } N         2 {',' } N         1 }
+{{'' '' '' } N         3 {',,' } N         1 }
+{{'a' 'b' } N         2 {'a,b' } N         1 }
+{{'a' 'b' } N         2 {'a' 'b' } N         2 }
+{{'a' ',c' } N         2 {'a' ',c' } N         2 }
+{{'a"' } N         1 {'a"' } N         1 }
+{{'a;b' } N         1 {'a' 'b' } N         2 }
+{{'' } N         1 {'' } N         1 }
+{{'1' '2' '3 ' '4' } N         4 {'12 ,3 ,4' } N         1 }
+{N         7 N         4 N        40 N         0 N         0 N         0 }
+{N         0 'a,"b,c",,d<13>' N        12 }
+{N         0 '' N        13 }
+{N         0 ',,x y,' N        20 }
+{N         0 '"q" ,r,ab"cd"e,"",z' N        40 }
+{N         0 'las' N        45 }
+{N        -1 'one' N        -1 '' N        48 }
+{N         0 'a,"b,c",,d' N        -1 '<10>,,x y,<10>"q" ,r,ab"cd"e,"",z<10>last one' }
+no error N        -1
+BASE 3012 Argument error / FREADLINE / A{N         1 'x' NIL NIL }S-
+BASE 3012 Argument error / FREADLINE / A{N         1 '' {} NIL }S-

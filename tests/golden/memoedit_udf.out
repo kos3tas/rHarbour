@@ -1,0 +1,76 @@
+
+Line 1 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+mode          3 line          1 col          0 key          0 changed .F.
+mode          3 line          4 col          5 key          0 changed .F.
+Line 1 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+Line 3 alpha beta gamma 
+mode          2 line          5 col          0 key         13 changed .T.
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+aine 3 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+aine 3 alpha beta gamma 
+mode          2 line          5 col          1 key         97 changed .T.
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+abne 3 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+abne 3 alpha beta gamma 
+mode          2 line          5 col          2 key         98 changed .T.
+mode          2 line          5 col          2 key         -1 changed .T.
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+abne 3 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+abne 3 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+abne 3 alpha beta gamma 
+mode          2 line          5 col          5 key         -2 changed .T.
+Line 1 alpha beta gamma 
+delta                   
+Line 2 alpha beta gamma 
+delta                   
+mode          2 line          1 col         23 key          6 changed .T.
+Line 1 alpha beta       
+gammazdelta             
+Line 2 alpha beta gamma 
+delta                   
+Line 1 alpha beta       
+gammazdelta             
+Line 2 alpha beta gamma 
+delta                   
+mode          2 line          2 col          6 key        122 changed .T.
+mode          2 line          2 col          6 key         27 changed .T.
+same text: .T.
+read only               
+mode          3 line          1 col          0 key         27 changed .F.
+read only               
+mode          1 line          1 col          0 key        120 changed .F.
+mode          1 line          1 col          0 key        121 changed .F.
+read only: read only
+shown                     
+shown                   
+logical udf: shown
+MEMOEDIT       1127 <cString> Argument type error
+MEMOEDIT       1127 <lEditMode> Argument type error
+MEMOEDIT       1127 <nTop,nLeft,nRight,nBottom> Argument error

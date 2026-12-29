@@ -1,0 +1,14 @@
+[package]
+name = "rharbour-sema"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-syntax = { path = "../rharbour-syntax" }
+
+[dev-dependencies]
+rharbour-pp = { path = "../rharbour-pp" }

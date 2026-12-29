@@ -1,0 +1,41 @@
+        24         79 DUMP .T. 
+         0          8 
+box cursor          2          2 
+hb_dispbox cursor          2         41 
+dispoutat          6         92 
+hb_dispoutat          6         92 
+save         20 f          7 
+screen       4000 
+color         30 
+say color        112 GR+/B,W/R,N/N,N/N,W/R 
+enhanced         71 
+shadow          7 
+wrap         18          6 
+scroll         24          5 
+dispcount          1 
+cursor          0          0          1 
+ ┌──────────┐ ╔══════════╗ ┌──────────┐ ABBBB -----
+ │first     │ ║T         ║ │..........│ B   B
+ │ 12.50    │ ║          ║ │..........│ B   B
+ └──────────┘ ╚══════════╝ └──────────┘ BBBBB
+
+                                                                      end of the
+cursor kept
+
+line 1
+line 2
+line 3
+
+  first   xy
+   12.5
+color x e
+
+                                                                           longe
+r text
+
+
+baX
+
+
+last row
+moved

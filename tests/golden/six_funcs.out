@@ -1,0 +1,38 @@
+
+tags          3          3          1          3 CUST
+tagorder          2          2          2          0
+keycount         12          0         12          0
+keyno          4 Bara8               5         92.00
+keyadd .T. .T.          2
+keyadd cur .T.          3 .T.          2
+keydrop .F.          2
+keygoto .T.          8 .F.          8
+keyskip .T.          3 .F. .T.
+wild .T. Cyril3 .T. Cyril9 .F.         13
+wild ? .T. Dana* .F.         13
+seeklast .T. Bara8 .F. Bara8
+findrec .T.          7 .F. .T.
+tagunique .F. descend NIL .T.
+indextype          3          3  []
+scope NIL NIL          8 NIL D
+clrscope         12          1          4         -1
+shared .T. .F. .F. sx_t.dbf
+rlock .T. .T.          3          2
+islocked .F.          3 .F.          2
+unlock          1
+unlock all          0
+rollback .T. .T.
+after .T.
+compress A          4          8 .T.         12
+decompress .T. abc ab          5
+stored          6          1
+fcompress .T. .F. .T. .T. .F. .F.
+sxchar 12     T 2024 [          ]
+sxnum 12.5          1    2415022          0.00
+sxdate 00000000 .T. sxlog .T. .F. .T.
+killtag .T.          2
+bags          2          1 sx_c.cdx
+killbag .T. .F.          1
+version 1.00.00 20070530 01:00
+settag .T.          1 .T.          2 .F.          2
+settag bag .T.          1 .T.          0

@@ -1,0 +1,30 @@
+// VS Code for the development of rHarbour itself. Description: docs/vscode.md
+{
+  // rHarbour sources are in UTF-8 with LF line endings (.gitattributes).
+  "files.encoding": "utf8",
+  "files.autoGuessEncoding": false,
+  "files.eol": "\n",
+  "[bat]": { "files.eol": "\r\n" },
+
+  // The code is not formatted with rustfmt, saving would rewrite whole files.
+  "[rust]": { "editor.formatOnSave": false },
+
+  "rust-analyzer.linkedProjects": ["source/rharbour/Cargo.toml"],
+  "rust-analyzer.check.command": "clippy",
+  // Its own directory in target/, so that analysis does not block cargo in the terminal.
+  "rust-analyzer.cargo.targetDir": true,
+
+  // A copy made by the task "rHarbour: prepare for the editor". The editor then
+  // does not hold the build in target/ open and cargo can overwrite it.
+  "rharbour.path": "${workspaceFolder}\\bin\\rharbour.exe",
+
+  "search.exclude": {
+    "**/target": true,
+    "references/xharbour": true,
+    "**/Cargo.lock": true
+  },
+  "files.watcherExclude": {
+    "**/target/**": true,
+    "references/**": true
+  }
+}

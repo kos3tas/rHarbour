@@ -1,0 +1,4 @@
+
+Error BASE/1001  Undefined function: MISSING Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: L Val: .T.)
+
+Error at ...: MAIN(6) in Module: error_nofunc.prg

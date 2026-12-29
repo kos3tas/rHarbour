@@ -1,0 +1,13 @@
+# Sample project: stock records (stock.prg)
+#
+#    rharbour build samples\stock.hbp      makes samples\stock.exe
+#    rharbour run samples\stock.hbp        compiles and runs at once
+#
+# The format is described in docs/building.md, part ".hbp projects".
+
+-ostock
+
+# The sources are in the code page CP852. hbmk2 skips the options -3rd=.
+-3rd=rharbour_source_codepage=CS852
+
+stock.prg

@@ -1,0 +1,14 @@
+[package]
+name = "rharbour-syntax"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-lexer = { path = "../rharbour-lexer" }
+
+[dev-dependencies]
+rharbour-pp = { path = "../rharbour-pp" }

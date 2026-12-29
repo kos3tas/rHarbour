@@ -1,0 +1,15 @@
+
+ErrorSys static .T.
+main after ErrorSys
+division          0
+block other block
+ErrorSys after ErrorSys .F.
+the same          0 B
+error BASE       1132 Bound error
+from INNER         67
+from (b)OUTER         63
+from AEVAL          0
+from OUTER         63
+from MAIN         20
+log: array access
+error.log .F.

@@ -1,0 +1,148 @@
+{
+  "name": "rharbour",
+  "displayName": "rHarbour",
+  "description": "Completion, messages of the compiler, syntax highlighting and debugging of PRG programs with rHarbour",
+  "version": "0.3.0",
+  "publisher": "rharbour",
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages", "Debuggers"],
+  "main": "./extension.js",
+  "activationEvents": ["onDebugResolve:rharbour", "onDebugDynamicConfigurations:rharbour"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "rharbour",
+        "aliases": ["rHarbour", "Harbour", "Clipper"],
+        "extensions": [".prg", ".PRG", ".ch", ".CH"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rharbour",
+        "scopeName": "source.rharbour",
+        "path": "./syntaxes/rharbour.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "rHarbour",
+      "properties": {
+        "rharbour.path": {
+          "type": "string",
+          "default": "rharbour",
+          "scope": "machine-overridable",
+          "description": "The rharbour program; a full path when it is not in PATH. ${workspaceFolder} stands for the open folder."
+        },
+        "rharbour.includePaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Folders of #include files for sources that are in no .hbp project."
+        },
+        "rharbour.defines": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Names defined for such sources, NAME or NAME=value."
+        },
+        "rharbour.sourceCodepage": {
+          "type": "string",
+          "default": "",
+          "description": "Code page of such sources, for example CS852. Empty is UTF-8."
+        },
+        "rharbour.unknownFunctions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn of calls of functions that are not defined anywhere."
+        }
+      }
+    },
+    "breakpoints": [
+      { "language": "rharbour" },
+      { "language": "harbour" }
+    ],
+    "debuggers": [
+      {
+        "type": "rharbour",
+        "label": "rHarbour",
+        "languages": ["rharbour", "harbour"],
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Program (.prg) or project (.hbp).",
+                "default": "${file}"
+              },
+              "args": {
+                "type": ["array", "string"],
+                "items": { "type": "string" },
+                "description": "Arguments of the program.",
+                "default": []
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working folder of the program; the folder of the program when empty."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": { "type": ["string", "null"] },
+                "description": "Environment variables of the program."
+              },
+              "console": {
+                "type": "string",
+                "enum": ["integratedTerminal", "externalTerminal", "internalConsole"],
+                "description": "Where the program runs. The debug console has no keyboard.",
+                "default": "integratedTerminal"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Stop at the first line.",
+                "default": false
+              },
+              "codepage": {
+                "type": "string",
+                "description": "Code page of the program (--codepage), for example CS852."
+              },
+              "sourceCodepage": {
+                "type": "string",
+                "description": "Code page of the source files (--source-codepage)."
+              },
+              "gt": {
+                "type": "string",
+                "description": "Terminal driver (--gt)."
+              },
+              "options": {
+                "type": ["array", "string"],
+                "items": { "type": "string" },
+                "description": "More options of rharbour run, for example -I or -D."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "name": "rHarbour: current file",
+            "type": "rharbour",
+            "request": "launch",
+            "program": "${file}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "rHarbour: program",
+            "body": {
+              "name": "rHarbour: ${1:program}",
+              "type": "rharbour",
+              "request": "launch",
+              "program": "^\"\\${workspaceFolder}/${2:program.prg}\""
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

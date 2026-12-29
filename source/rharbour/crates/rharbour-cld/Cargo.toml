@@ -1,0 +1,21 @@
+[package]
+name = "rharbour-cld"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour debugger: full screen in the terminal, as CLD of Clipper"
+
+[dependencies]
+rharbour-runtime = { path = "../rharbour-runtime" }
+rharbour-vm = { path = "../rharbour-vm" }
+
+[dev-dependencies]
+rharbour-compiler = { path = "../rharbour-compiler" }
+rharbour-bytecode = { path = "../rharbour-bytecode" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-ir = { path = "../rharbour-ir" }
+rharbour-pp = { path = "../rharbour-pp" }
+rharbour-sema = { path = "../rharbour-sema" }
+rharbour-source = { path = "../rharbour-source" }
+rharbour-syntax = { path = "../rharbour-syntax" }

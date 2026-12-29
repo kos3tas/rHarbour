@@ -1,0 +1,13 @@
+[package]
+name = "rharbour-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# TLS for hb_inet* and TIP (SMTPS, POP3S, HTTPS, FTPS); the only crates
+# from outside the project.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+ring = "0.17"

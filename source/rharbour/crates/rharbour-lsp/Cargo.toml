@@ -1,0 +1,18 @@
+[package]
+name = "rharbour-lsp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour language server: the Language Server Protocol for editors"
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-lexer = { path = "../rharbour-lexer" }
+rharbour-pp = { path = "../rharbour-pp" }
+rharbour-syntax = { path = "../rharbour-syntax" }
+rharbour-sema = { path = "../rharbour-sema" }
+rharbour-compiler = { path = "../rharbour-compiler" }
+rharbour-vm = { path = "../rharbour-vm" }
+rharbour-dap = { path = "../rharbour-dap" }

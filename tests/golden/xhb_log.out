@@ -1,0 +1,120 @@
+
+         9          9
+b z NIL          0
+b b df
+v          0
+[a1b    2c00003d+4e    5.68fstr%|    ab|c    .\]
+[3 -0042 +   7 8]
+Type='A' -> { Array of 4 Items }
+{
+ [1] =>          1, 
+ [2] => "a", 
+ [3] => { Array of 2 Items }
+   {
+    [1] =>          2, 
+    [2] => .T.
+   }, 
+ [4] => { Hash of 1 Items }
+   {
+    ["k"] =>          5
+   }
+}
+
+Type='A' -> { Array of 3 Items }
+{
+ [1] =>          1, 
+ [2] => "a", 
+ [3] => { Array of 2 Items }
+   {
+    [1] =>          2, 
+    [2] => { Array of 1 Items }
+{ Array of 1 Items }
+   }
+}
+
+Type='H' -> { Hash of 2 Items }
+{
+ ["a"] =>          1, 
+ ["b"] => { Array of 1 Items }
+}
+
+         5
+
+<TX Object>
+ | 
+ +- PRIVATE/HIDDEN:
+ |  +- >> Begin Data    ------
+ |  +- H                    [Data   ] [Hi                ] C => "hid"
+ |  +- >> End   Data    ------
+ |   
+ +- PROTECTED:
+ |  +- >> Begin Data    ------
+ |  +- P                    [Data   ] [Pr                ] L => .T.
+ |  +- >> End   Data    ------
+ |   
+ +- EXPORTED/VISIBLE/PUBLIC:
+ |  +- >> Begin Data    ------
+ |  +- A                    [Data   ] [Ex                ] N =>          1
+ |  +- B                    [Data   ] [Ex                ] A => { Array of 2 Items }
+   {
+    [1] =>          1, 
+    [2] => "x"
+   }
+
+ |  +- >> End   Data    ------
+ |   
+ |  +- >> Begin Methods ------
+ |  +- ASEXPSTR             [Inline ] [Ex,Su             ] 
+ |  +- ASSTRING             [Inline ] [Ex,Su             ] 
+ |  +- BASICSIZE            [Inline ] [Ex,Su             ] 
+ |  +- COPY                 [Method ] [Ex,Su             ] 
+ |  +- DEEPCOPY             [Method ] [Ex,Su             ] 
+ |  +- ERROR                [Method ] [Ex,Su             ] 
+ |  +- EVAL                 [Virtual] [Ex,Su             ] 
+ |  +- EXEC                 [Virtual] [Ex,Su             ] 
+ |  +- HBOBJECT             [Method ] [Ex,Su             ] 
+ |  +- INIT                 [Inline ] [Ex,Su             ] 
+ |  +- ISDERIVEDFROM        [Method ] [Ex,Su             ] 
+ |  +- ISEQUAL              [Inline ] [Ex,Su             ] 
+ |  +- ISKINDOF             [Method ] [Ex,Su             ] 
+ |  +- ISSCALAR             [Inline ] [Ex,Su             ] 
+ |  +- M                    [Method ] [Ex                ] 
+ |  +- MSGNOTFOUND          [Method ] [Ex,Su             ] 
+ |  +- NEW                  [       ] [Ex,Su             ] 
+ |  +- SUPER                [Super  ] [Ex                ] 
+ |  +- TX                   [Method ] [Ex                ] 
+ |  +- >> End   Methods ------
+ |     
+ +- PUBLISHED:
+ | 
+ +----------->
+
+.T.
+[xhb_log.prg->MAIN] (32)
+Type: C >>>abc<<<
+Type: N >>>         5<<<
+Type: L >>>.T.<<<
+Type: U >>>NIL<<<
+
+
+        12 .T.
+        12
+         5 hello            6
+hello world!          6
+         1         -1
+         0
+         1
+         1
+         2
+         3
+.T. .F.          0         50
+B NIL
+<time> -- prog start -- 
+prog INFO: first 5 .T.
+prog WARNING: warn
+prog ERROR: xxxxxxxxxxxxxxxxxxxxxxxxxxxx
+<time> LogFile: Closing file due to size limit breaking 
+<time> LogFile: Reopening file due to size limit breaking 
+prog INFO: after
+<time> -- prog end -- 
+.T.

@@ -1,0 +1,54 @@
+
+MENUITEM &Save .T. .F.          7 Save it         -1 .F.
+       251         16          0          0
+.F. NIL          0          0          0
+.T. .T. NIL
+POPUPMENU         -1         -1          0          0          0          0          0 .F.
+N/W,W/N,W+/W,W+/N,N+/W,W/N         11
+        16          5          1          5          1          0
+         2          4          1
+         2
+         4          5          2
+         4
+         5          4          0          0
+         1          2        111          0
+NIL NIL E&xit
+         3 Cu&t          9
+         3
+         3         24 NIL
+C&opy         24
+NIL NIL TOPBARMENU          0          2         70          0          0         2         8        14        20
+         1          4          1          0
+         2          4          1
+         0
+         0
+         2          4          0          0          0
+         3          0
+         1          1          2          2          0          4          0          0         2         8        14        20        26         2        14        20        26
+                                                                       
+ File    
+F           Edit                
+E     Help                      
+H     Quit                            
+Q
+        10          0          1          2          7         17          5         18          8         24
+         3         40          0          0
+
+ Cut                                                              
+t
+ Copy                                                            
+o
+ Paste                                                          
+P
+.T.          7         63
+        -1         -2         -3         -8          1          2
+        -8         -4         -6          0
+     -4098
+.F.          0 [one]
+.T.         31          1 [open]
+.T.         12          2
+.F.         12
+.F.         12 [exit]
+.T.         14          5 [one]
+.T.         31 [new]
+.T.         11

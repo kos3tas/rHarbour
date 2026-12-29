@@ -1,0 +1,110 @@
+
+B U
+B B B
+NIL NIL NIL
+Press:
+ShowHelp MAIN         21 []w
+[w]          1
+Press any key to continue...
+         0          1
+Press any key to continue...
+        13
+        -2         13
+a
+a         98         99         13
+NIL before
+      1097       1097         13
+B B
+U U
+First
+Second
+Third
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Second          
+Second
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Third          
+Third
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Third
+choice          3
+no items          0
+Yes
+No
+Yes 
+Yes
+No
+hot key          2 
+Yes 
+Yes
+ShowHelp MAIN         67 [NUNKNOWN]
+esc          0 N
+Alpha     
+Beta      
+Gamma      
+Gamma     
+         3
+Alpha     
+Beta      
+Gamma     
+Alpha     
+         1
+Alpha     
+Beta      
+Gamma     
+Alpha     
+         0          0
+Alpha     
+Beta      
+Gamma     
+udf          3          1          0         27
+Alpha     
+         0Hello
+world (Yes, No) 
+         1line 1
+line 3 (OK) 
+         112.5 (Ok) .T. (Ok) 
+         1          1 NIL

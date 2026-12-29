@@ -1,0 +1,19 @@
+
+go on
+body
+        10
+guarded         20
+        21
+after
+error
+guarded         60
+finally         50         61
+caught Argument error
+a loop
+n          1
+        10
+n          2
+        20
+n          3
+        30
+end

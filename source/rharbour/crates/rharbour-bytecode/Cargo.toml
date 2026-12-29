@@ -1,0 +1,17 @@
+[package]
+name = "rharbour-bytecode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour bytecode: instruction set, code generation from IR, binary format and verifier"
+
+[dependencies]
+rharbour-ir = { path = "../rharbour-ir" }
+
+[dev-dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-pp = { path = "../rharbour-pp" }
+rharbour-syntax = { path = "../rharbour-syntax" }
+rharbour-sema = { path = "../rharbour-sema" }

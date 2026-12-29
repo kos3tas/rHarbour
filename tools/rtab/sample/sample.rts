@@ -1,0 +1,18 @@
+* A sample batch for rTab. From the root of the project:
+*    tools\rtab\rtab.exe -b tools\rtab\sample\sample.rts tools/rtab/sample
+* %1 is the first parameter, the folder with the file goods.csv.
+
+CREATE %1/sample_goods FROM %1/goods.csv
+INDEX ON Upper( NAME ) TAG NAME
+LIST
+
+* A check first, otherwise the batch ends with an error.
+ASSERT RecCount() > 0, "the file goods.csv is empty"
+
+DUPLICATES ON NAME NOCASE
+REPLACE PRICE WITH Round( PRICE * 1.1, 2 ) FOR PRICE > 0 .AND. PRICE < 50
+STATISTICS PRICE
+COPY TO %1/sample_export.csv FIELDS CODE, NAME, PRICE FOR QUANTITY > 0
+COPY TO %1/sample_stock.xlsx TITLE "Stock"
+PRINT CODE, NAME, PRICE, QUANTITY, PRICE * QUANTITY AS Value TO %1/sample_stock.pdf TITLE "Goods in stock" TOTAL Value
+CLOSE

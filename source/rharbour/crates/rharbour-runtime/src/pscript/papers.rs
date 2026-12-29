@@ -1,0 +1,90 @@
+//! Paper sizes of the Windows `DMPAPER_*` numbers that PageScript uses
+//! (`PScript.ch`), in millimetres, portrait. A PDF document takes its page
+//! size from here; a printer reports its own.
+
+/// Width and height in millimetres of a paper number, `None` for an
+/// unknown one.
+pub fn size_mm(paper: i64) -> Option<(f64, f64)> {
+    const INCH: f64 = 25.4;
+    let inches = |w: f64, h: f64| Some((w * INCH, h * INCH));
+    match paper {
+        1 | 2 => inches(8.5, 11.0),
+        3 => inches(11.0, 17.0),
+        4 => inches(17.0, 11.0),
+        5 => inches(8.5, 14.0),
+        6 => inches(5.5, 8.5),
+        7 => inches(7.25, 10.5),
+        8 => Some((297.0, 420.0)),
+        9 | 10 => Some((210.0, 297.0)),
+        11 => Some((148.0, 210.0)),
+        12 => Some((250.0, 354.0)),
+        13 => Some((182.0, 257.0)),
+        14 => inches(8.5, 13.0),
+        15 => Some((215.0, 275.0)),
+        16 => inches(10.0, 14.0),
+        17 => inches(11.0, 17.0),
+        18 => inches(8.5, 11.0),
+        19 => inches(3.875, 8.875),
+        20 => inches(4.125, 9.5),
+        21 => inches(4.5, 10.375),
+        22 => inches(4.75, 11.0),
+        23 => inches(5.0, 11.5),
+        24 => inches(17.0, 22.0),
+        25 => inches(22.0, 34.0),
+        26 => inches(34.0, 44.0),
+        27 => Some((110.0, 220.0)),
+        28 => Some((162.0, 229.0)),
+        29 => Some((324.0, 458.0)),
+        30 => Some((229.0, 324.0)),
+        31 => Some((114.0, 162.0)),
+        32 => Some((114.0, 229.0)),
+        33 => Some((250.0, 353.0)),
+        34 => Some((176.0, 250.0)),
+        35 => Some((176.0, 125.0)),
+        36 => Some((110.0, 230.0)),
+        37 => inches(3.875, 7.5),
+        38 => inches(3.625, 6.5),
+        39 => inches(14.875, 11.0),
+        40 => inches(8.5, 12.0),
+        41 => inches(8.5, 13.0),
+        42 => Some((250.0, 353.0)),
+        43 => Some((100.0, 148.0)),
+        44 => inches(9.0, 11.0),
+        45 => inches(10.0, 11.0),
+        46 => inches(15.0, 11.0),
+        47 => Some((220.0, 220.0)),
+        50 => inches(9.5, 12.0),
+        51 => inches(9.5, 15.0),
+        52 => inches(11.69, 18.0),
+        53 => inches(9.27, 12.69),
+        54 => inches(8.5, 11.0),
+        55 => Some((210.0, 297.0)),
+        56 => inches(9.5, 12.0),
+        57 => Some((227.0, 356.0)),
+        58 => Some((305.0, 487.0)),
+        59 => inches(8.5, 12.69),
+        60 => Some((210.0, 330.0)),
+        61 => Some((148.0, 210.0)),
+        62 => Some((182.0, 257.0)),
+        63 => Some((322.0, 445.0)),
+        64 => Some((174.0, 235.0)),
+        65 => Some((201.0, 276.0)),
+        66 => Some((420.0, 594.0)),
+        67 => Some((297.0, 420.0)),
+        68 => Some((322.0, 445.0)),
+        _ => None,
+    }
+}
+
+/// Names of the paper numbers that a PDF document offers
+/// (`PSGetPaperNames()` without a printer).
+pub const PDF_PAPERS: [(i64, &str); 8] = [
+    (9, "A4"),
+    (8, "A3"),
+    (11, "A5"),
+    (1, "Letter"),
+    (5, "Legal"),
+    (66, "A2"),
+    (13, "B5 (JIS)"),
+    (27, "Envelope DL"),
+];

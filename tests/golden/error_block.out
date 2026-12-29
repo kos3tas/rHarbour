@@ -1,0 +1,7 @@
+
+start
+Error BASE/1081  Argument error: + Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: C Val: a)
+
+Error at ...: (b)MAIN(6) in Module: error_block.prg
+Called from : AEVAL(0) in Module: 
+Called from : MAIN(9) in Module: error_block.prg

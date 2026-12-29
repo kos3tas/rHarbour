@@ -1,0 +1,62 @@
+
+https www.example.com 8443 /path/more/ file.php a=1&b=x john secret
+/path/more/file.php?a=1&b=x
+https://john:secret@www.example.com:8443/path/more/file.php?a=1&b=x&q=a+b&z=%C3%A4%26
+user@firm.org phrase ftp.firm.org         -1 []
+[::1] 110 /
+jan@example.com x@y.cz
+Novák, Jan
+a+b%2Fc%3Fd%3D%C3%A9 a+b/c?d a b/c?
+Price =3D 10 =E2=82=AC =20
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=
+xxxxx
+a=bcé
+&lt;a href=&quot;x&quot;&gt;&amp;&#039;&lt;/a&gt;
+application/pdf application/octet-stream application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+application/pdf image/png unknown
+       420          0
+.T. .T.
+SGVsbG8= quoted-printable y
+d41d8cd98f00b204e9800998ecf8427e .T.
+a9993e364706816aba3e25717850c26c9cd0d89d
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+750c783e6ab0b503eaa86e310a5db738
+5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+3421780262 3421780262
+SGVsbG8gd8O2cmxk Hello wörld
+YWFhYWFhYWFhYWFhYWFh
+YWFhYWFhYWFhYWFhYWFh
+414200 41:42:43 ABC
+.T. .F.
+         1 def
+         5          5          2
+         5          0         12.50 .T. NIL          1 .T. .F.          3          2 .F. .F.          3          3 .F. .T.          3 a          1 b          2
+Cc: cc@example.com
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+From: =?UTF-8?B?Wm/Dqw==?= <zoe@example.com>
+MIME-Version: 1.0
+Subject: =?UTF-8?B?UsOpc3Vtw6k=?=
+To: You <you@example.com>, him@example.com
+
+This is a multi-part message in MIME format.
+
+--BOUNDARY
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=UTF-8
+
+Text at the caf=C3=A9
+
+--BOUNDARY
+Content-Disposition: attachment; filename="a.bin"
+Content-Transfer-Encoding: base64
+Content-Type: application/octet-stream; name="a.bin"
+
+AP9uYcOvdmU=
+
+--BOUNDARY--
+
+=?UTF-8?B?UsOpc3Vtw6k=?= multipart/mixed BOUNDARY
+         2 .T.
+text/plain  546578742061742074686520636166C3A90D0A
+application/octet-stream a.bin 00FF6E61C3AF7665
+.T. .T. .T.

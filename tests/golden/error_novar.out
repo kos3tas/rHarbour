@@ -1,0 +1,5 @@
+
+after
+Error BASE/1003  Variable does not exist: CHILD
+
+Error at ...: MAIN(8) in Module: error_novar.prg

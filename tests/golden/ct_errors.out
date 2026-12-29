@@ -1,0 +1,152 @@
+[]
+CT       3231 CHAREVEN  substitute          2          1 | .F.
+[]
+CT       3231 CHAREVEN default           2          1 | []
+[]
+CT       3301 CHARODD default           2          1 | []
+[BA]
+[BA]
+[]
+CT       3111 ADDASCII  substitute          2          4 | .F.
+[]
+CT       3441 CHARSORT default           2          7 | []
+[]
+CT       3441 CHARSORT default           2          7 | []
+[AA]
+CT       3331 CHAROR default           2          2 | [AA]
+[]
+CT       3961 TOKENLOWER  substitute          2          4 | .F.
+[AA]
+CT       3271 CHARMIX default           2          2 | [AA]
+[]
+CT       3271 CHARMIX  substitute          2          2 | .F.
+[AA]
+[AA]
+[]
+CT       4061 WORDSWAP  substitute          2          2 | .F.
+0
+CT       3162 ATNUM  substitute          2          4 | .F.
+[a]
+CT       3171 ATREPL  substitute          2          6 | .F.
+0
+CT       3642 NUMTOKEN  substitute          2          3 | .F.
+.F.
+CT       3554 CSETREF default           2          1 | .F.
+.F.
+CT       3544 CSETATMUPA default           2          1 | .F.
+[]
+CT       4051 WORDREPL  substitute          2          4 | .F.
+[a]
+CT       4071 WORDTOCHAR  substitute          2          3 | .F.
+[]
+CT       3321 CHARONLY  substitute          2          2 | .F.
+[]
+CT       3371 CHARREM  substitute          2          2 | .F.
+1
+CT       3702 POSDIFF  substitute          2          3 | .F.
+0
+CT       3712 POSEQUAL  substitute          2          4 | .F.
+[]
+CT       3791 REMALL  substitute          2          2 | .F.
+[]
+CT       3891 STRSWAP  substitute          2          2 | .F.
+0
+0
+0
+CT       3132 ASCIISUM  substitute          2          1 | .F.
+[]
+CT       3651 PADLEFT  substitute          2          3 | .F.
+[]
+CT       3661 PADRIGHT default           2          3 | []
+[]
+CT       3901 TABEXPAND  substitute          2          6 | .F.
+[]
+CT       3911 TABPACK  substitute          2          6 | .F.
+[]
+CT       3921 TOKEN  substitute          2          6 | .F.
+0
+CT       3182 ATTOKEN  substitute          2          4 | .F.
+97
+97
+97
+97
+1
+1
+1.99
+1.99
+-1.00 -1.00
+-1.00 -1.00
+0.38
+0.38
+1.56
+1.56
+0.00
+0.00
+*************
+*************
+97.00
+97.00
+0.01
+0.01
+1.00
+1.00
+-1.00
+-1.00
+0.85
+0.85
+[a]
+CT       3381 CHARREPL  substitute          2          3 | .F.
+[]
+CT       3751 POSREPL  substitute          2          3 | .F.
+[abc]
+[abc]
+0
+CT       3672 POSALPHA  substitute          2          3 | .F.
+0
+CT       3732 POSLOWER  substitute          2          3 | .F.
+[]
+CT       3771 RANGEREM  substitute          2          3 | .F.
+[]
+CT       3781 RANGEREPL  substitute          2          4 | .F.
+[]
+CT       3571 JUSTLEFT  substitute          2          1 | .F.
+0
+CT       3622 NUMAT  substitute          2          3 | .F.
+[]
+CT       3121 AFTERATNUM  substitute          2          4 | .F.
+[]
+CT       3191 BEFORATNUM  substitute          2          4 | .F.
+5
+5
+[]
+[]
+[]
+CT       3471 CHARSWAP  substitute          2          1 | .F.
+36.11
+36.11
+[]
+[]
+0
+0
+[]
+[]
+0
+0
+0.00
+0.00
+1024
+1024
+20480
+20480
+11.00
+11.00
+.F.
+.F.
+1.52 6
+1.52 6
+-2.44 *********************** 1.00 1.69 5557.69
+-2.44 *********************** 1.00 1.69 5557.69
+[] [] []
+CT       4021 WORDONE  substitute          2          2 | CT       4031 WORDONLY  substitute          2          2 | CT       4041 WORDREM  substitute          2          2 | .F. .F. .F.
+0 []
+CT       3352 CHARRELA  substitute          2          4 | CT       3361 CHARRELREP  substitute          2          5 | .F. .F.

@@ -1,0 +1,36 @@
+
+         1 A .F. {"005", 2, .T., 0d20261228, {"a", {"b", 1.5}}, {}, NIL}
+   1  005
+   2  2
+   3  T
+   4  28.12.2026
+   5  {2}
+      1  a
+      2  {2}
+         1  b
+         2  1.5
+   6  {}
+   7  NIL
+         2 A .F. {}
+   {}
+         3 M .T. text
+   text
+{"005", 2, .T., 0d20261228, {"a", {"b", 1.5}}, {}, NIL} .F.
+{"005 .T.
+         0 .T.
+         3
+CODE;NOTE | "  1";"{""005"", 2, .T., 0d20261228, {""a"", {""b"", 1.5}}, {}, NIL}" | "  2";{} | "  3";text | 
+a changed structure, with FPT and with DBT memos
+         3          0
+         1 A {"005", 2, .T., 0d20261228, {"a", {"b", 1.5}}, {}, NIL}
+         2 A {}
+         3 M text
+         3          0
+         1 M {"005", 2, .T., 0d20261228, {"a", {"b", 1.5}}, {}, NIL}
+         2 M 
+         3 M text
+the guess of a code page does not depend on the current one
+EN CS852
+CS852 CS852
+CSWIN CS852
+CSKAM CS852

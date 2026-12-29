@@ -1,0 +1,50 @@
+
+.cdx .T. .T. .F. .T.          0
+-- tags
+         5 CODE D items items          5 .cdx
+qty > 2 .T. .T.          3          5
+.T.          3          1 .cdx N          8          6
+2:AB02 4:BA01 6:AB01 1:AB01 3:AC10 5:BB20 
+2:-3 4:1 6:2 1:5 3:8 5:9 
+.T.          3          8.00 .T.          2 .F.          7
+.T.          3 D 20251224
+.T.          4          5          6 .T.          6
+-- keys follow the records
+ZZ99            2
+  20          2
+1:5 3:8 5:9 2:20 
+.T. 001 010.000.224.001
+-- the structural index at USE
+         5          0 qty UCODE
+1:AB01 6:AB01 3:AC10 4:BA01 5:BB20 2:ZZ99 
+         5          2          4
+         0          0
+         5          1
+-- clearing the order list
+         6 second          6
+         5          0
+         6          6
+         6
+         5
+         6
+-- PACK, REINDEX, ZAP
+         4          4          4          4
+         4          4          4          4
+1:AB01 3:AC10 4:BB20 2:ZZ99 
+         0          0          6
+         1          1
+-- OrdDestroy
+         2 .T. UCODE
+         1 .F. OTHER
+000
+         0
+001
+-- shared
+         1          0
+.T.          1
+A               2
+-- long keys
+        34       1026 .T. Data width error
+         2        240          2
+        34       1026 .T.
+         2

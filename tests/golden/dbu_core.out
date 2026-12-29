@@ -1,0 +1,103 @@
+
+names
+a/b/ b.dbf .T. a.b/c.cdx
+T_1_GOODS T_A LONG_FILE_
+numbers 12:12 -1 234,50:-1234.50 1,234.5:1234.5 1.234,5:1234.5 1.2.3:0! abc:0! :0 +7:7 -:0!
+dates 20261222:20261222 2026-12-22:20261222 1. 2. 2026:20260201 31.2.2026:        ! x:        ! .  .:         1.2.26:        !
+stamps 2026-12-22 13:45:2026-12-22 13:45:00 2026-12-22T13:45:07.25:2026-12-22 13:45:07.250 22.12.2026:2026-12-22 00:00:00 25:00:! 1.1.2026 24:00:! :
+split 3[a|] 3[a|d] 2[say "hi"|x] 1[open;1|open;1]+ 3[|] 2[5" disk|b]
+expressions
+Upper( TITLE ) + 'NAME' + name2 + STR(TITLE) + FIELD->TITLE
+Left( SIDE, 3 )
+column names NAZEV_ZBOZ NAZEV_ZBO2 P2ND FIELD4 CAROVY_KOD X
+---- DBFCDX
+export          3
+<239><187><191>CODE;NAME;PRICE;DAY;OK;NOTE;T<13><LF>
+A1;<197><160>roub;1.50;2026-01-02;T;"line 1<13><LF>
+line ""2""";2026-01-02 03:04:05<13><LF>
+B2;"a;b";-12345.67;;F;;<13><LF>
+007;12;7.00;2000-12-31;F;tail ;<13><LF>
+
+export          4
+A1,<230>roub,"1,50",02.01.2026,T,"line 1<13><LF>
+line ""2""",2026-01-02 03:04:05<13><LF>
+B2,a;b,"-12345,67",,F,,<13><LF>
+C3," x","0,00",31.12.2000,F,tail ,1999-12-31 23:59:59.500<13><LF>
+007,12,"7,00",31.12.2000,F,tail ,<13><LF>
+
+; , .T. .F.
+import
+         3          0          0          7
+A1            138      1.50 02.01.2026 .T.          2 2026-01-02 03:04:05
+structure of a CSV file
+CODE       C   3  0
+NAME       C   5  0
+PRICE      N   9  2
+DAY        D   8  0
+OK         L   1  0
+NOTE       C  16  0
+T          T   8  0
+rebuild
+         7          7          1 TITLE dbutest_bak.dbf          1          1
+mark CS852 / 
+dbutest.cdx CODE CODE  .T.
+.F.        230 .F.   0 1.50       02.01.2026   0.0 1 20260102
+.F.         97 .F.   0 -12345.67               0.0 0         
+.T.         32 .T.   0 0.00       31.12.2000   0.0 0 19991231
+.F.         49 .F.   7 7.00       31.12.2000   0.0 0         
+.F.        230 .F.   0 1.50       02.01.2026   0.0 1 20260102
+.F.         97 .F.   0 -12345.67               0.0 0         
+.F.         49 .F.   7 7.00       31.12.2000   0.0 0         
+a failure leaves the table alone
+Argument error
+.T.          0          2          1 EN
+a failed rename puts the files back
+Cannot rename dbutest.fpt to dbutest_bak.fpt
+dbutest.dbf         99
+dbutest.fpt       1024
+---- DBFNTX
+export          3
+<239><187><191>CODE;NAME;PRICE;DAY;OK;NOTE;T<13><LF>
+A1;<197><160>roub;1.50;2026-01-02;T;"line 1<13><LF>
+line ""2""";2026-01-02 03:04:05<13><LF>
+B2;"a;b";-12345.67;;F;;<13><LF>
+007;12;7.00;2000-12-31;F;tail ;<13><LF>
+
+export          4
+A1,<230>roub,"1,50",02.01.2026,T,"line 1<13><LF>
+line ""2""",2026-01-02 03:04:05<13><LF>
+B2,a;b,"-12345,67",,F,,<13><LF>
+C3," x","0,00",31.12.2000,F,tail ,1999-12-31 23:59:59.500<13><LF>
+007,12,"7,00",31.12.2000,F,tail ,<13><LF>
+
+; , .T. .F.
+import
+         3          0          0          7
+A1            138      1.50 02.01.2026 .T.          2 2026-01-02 03:04:05
+structure of a CSV file
+CODE       C   3  0
+NAME       C   5  0
+PRICE      N   9  2
+DAY        D   8  0
+OK         L   1  0
+NOTE       C  16  0
+T          T   8  0
+rebuild
+         7          7          1 TITLE dbutest_bak.dbf          0          2
+mark CS852 / 
+dbuname.ntx DBUNAME Upper( TITLE )  .F.
+dbucode.ntx DBUCODE CODE  .T.
+.F.        230 .F.   0 1.50       02.01.2026   0.0 1 20260102
+.F.         97 .F.   0 -12345.67               0.0 0         
+.T.         32 .T.   0 0.00       31.12.2000   0.0 0 19991231
+.F.         49 .F.   7 7.00       31.12.2000   0.0 0         
+.F.        230 .F.   0 1.50       02.01.2026   0.0 1 20260102
+.F.         97 .F.   0 -12345.67               0.0 0         
+.F.         49 .F.   7 7.00       31.12.2000   0.0 0         
+a failure leaves the table alone
+Argument error
+.T.          0          2          1 EN
+a failed rename puts the files back
+Cannot rename dbutest.dbt to dbutest_bak.dbt
+dbutest.dbf         99
+dbutest.dbt        512

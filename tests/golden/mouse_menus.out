@@ -1,0 +1,117 @@
+
+         0          0
+One
+Two
+Three
+Three
+Three
+One
+menu click          1
+One
+Two
+Three
+Two
+Two
+One
+One
+One
+menu move          1
+
+
+
+First
+Second          
+Second          
+Second          
+Second
+menu outside          2
+Alpha      
+Beta       
+Gamma      
+Delta      
+Alpha      
+achoice click          1
+Alpha      
+Beta       
+Gamma      
+Delta      
+Alpha      
+achoice dblclk          1
+Alpha      
+Beta       
+Gamma      
+Delta      
+Epsilon    
+Zeta       
+Eta        
+Delta      
+achoice wheel down          4
+
+
+
+Alpha      
+Beta       
+Gamma      
+Delta      
+Epsilon    
+Zeta       
+Eta        
+Alpha      
+Beta       
+Gamma      
+Alpha      
+achoice wheel up          1
+Beta       
+Gamma      
+Delta      
+Epsilon    
+Beta       
+achoice outside          2
+Alpha      
+Beta       
+Gamma      
+Delta      
+Alpha      
+achoice udf          0          3         13
+first     
+second                                                         
+
+first     
+first     
+   
+second    
+Xecond    
+Xecond    
+read hit first      Xecond    
+first                                                          
+first     
+Yirst     
+Yirst     
+read same Yirst     
+          
+second                                                         
+
+          
+          
+   
+
+Z         
+Z         
+   
+
+Z         
+   
+second    
+second    
+read valid Z          second    
+first     
+second                                                         
+
+first     
+second                                                         
+
+Wirst     
+Wirst     
+   
+second                                                         
+read when Wirst      second    

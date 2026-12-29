@@ -1,0 +1,12 @@
+CREATE TABLE "goods" (
+   "CODE" VARCHAR(2),
+   "NAME" VARCHAR(15),
+   "PRICE" NUMERIC(7,2),
+   "DATE" DATE
+);
+BEGIN;
+INSERT INTO "goods" ("CODE", "NAME", "PRICE", "DATE") VALUES
+('A1', 'SPARKLING ROSÉ', 25.00, '2026-01-05'),
+('A2', 'Green tea', 45.00, '2026-02-11'),
+('B1', 'Café', 89.90, '2026-03-01');
+COMMIT;

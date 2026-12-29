@@ -1,0 +1,100 @@
+
+hello world 
+K [hello world ]          1 NIL .F. .T. .F. .F. .F. .F.          1          2
+hZello world
+K ins [hZello world]          3 NIL .T. .F. .F. .F. .F. .F.          1          4
+QhZello worl
+K home ins [QhZello worl]          2 NIL .T. .F. .F. .F. .F. .F.          1          3
+wr [QhZello worl]          9 NIL .T. .F. .F. .F. .F. .F.          1         10
+wr2 [QhZello worl]         12 NIL .T. .F. .F. .F. .F. .F.          1         13
+wl [QhZello worl]          9 NIL .T. .F. .F. .F. .F. .F.          1         10
+QhZello     
+dwr [QhZello     ]          9 NIL .T. .F. .F. .F. .F. .F.          1         10
+            
+dwl [            ]          1 NIL .T. .F. .F. .F. .F. .F.          1          2
+reset [hello world ]          1 NIL .T. .F. .F. .F. .F. .F.          2          0
+hello world 
+   0.00
+X [   0.00]          1          5 .F. .T. .F. .F. .F. .F.          2          2
+-   .  
+X - [-   .  ]          2          5 .T. .F. .F. .F. .F. .F.          2          3
+-5  .  
+X 5 [-5  .  ]          3          5 .T. .F. .F. .F. .F. .F.          2          4
+        -5
+   5.00 DB
+X kill [NIL] NIL          5 .T. .F. .F. .T. .F. .F.          2         12
+        -5
+( 12.50)
+( [( 12.50)]          1          5 .F. .T. .F. .F. .F. .F.          3          2
+( bs [( 12.50)]          1          5 .F. .F. .T. .F. .F. .F.          3          2
+1 12.50)
+( 1 [1 12.50)]          2          5 .T. .F. .F. .F. .F. .F.          3          3
+ 112.50
+ 112.50  
+$$$3.00
+$ [$$$3.00]          1          5 .F. .T. .F. .F. .F. .F.          4          2
+7   .  
+$ 7 [7   .  ]          2          5 .T. .F. .F. .F. .F. .F.          4          3
+$$$7.00
+$ todec [$$$7.00]          6          5 .T. .F. .F. .F. .F. .F.          4          7
+$$$7.20
+$ 2 [$$$7.20]          7          5 .T. .F. .F. .F. .F. .F.          4          8
+$$$7.20
+   7.20  
+***   
+P [abc   ]          1 NIL .F. .F. .F. .F. .F. .F.          5          2
+*     
+P x [x     ]          2 NIL .T. .F. .F. .F. .F. .F.          5          3
+*     
+x       
+03/15/24
+DE [03/15/24]          1 NIL .F. .F. .F. .F. .F. .F.          6          2
+23/15/24
+DE 2 [23/15/24]          2 NIL .T. .F. .F. .F. .F. .T.          6          3
+  /  /  
+  /  /  
+ab
+AB
+sub [AB]          1 NIL .F. .F. .F. .F. .F. .F.          7          2
+QB
+sub q [QB]          2 NIL .T. .F. .F. .F. .F. .F.          7          3
+QB
+QB
+B memvar    
+memvar      
+1emvar    
+A 1 [1emvar    ]          2 NIL .T. .F. .F. .F. .F. .F.          8          3
+1zmvar    
+A z [1zmvar    ]          3 NIL .T. .F. .F. .F. .F. .F.          8          4
+1zmvar    
+1zmvar    
+U U
+hell     
+:    :
+Name
+N
+         9          1
+hell     
+:    :
+Name
+N
+delim [hello world ]          1 NIL .F. .F. .F. .F. .F. .F.          9          6
+hell     
+:    :
+Name
+N
+GR+/B,W+/R,GR+/B,GR+/B
+hell     
+:    :
+Name
+N
+W/N,W/N,W/N,W/N
+changed! changed! C
+@!
+NIL
+CHANGED!  
+ZZ
+upd [ZZ]          1 NIL .F. .F. .F. .F. .F. .F.         10          2
+CHANGED!
+undo [CHANGED!]          1 NIL .F. .F. .F. .F. .F. .F.         10          2
+changed!

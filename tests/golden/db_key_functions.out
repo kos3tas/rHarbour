@@ -1,0 +1,6 @@
+
+DBFNTX
+iif( Deleted(), "1", "0" ) + Str( RecNo(), 4 )          4 1 3 4 2*
+DBFCDX
+Deleted()          4 1 3 4 2*
+FIELD->CODE + Str( RecNo(), 4 )          3 4 3 1

@@ -1,0 +1,32 @@
+
+good files
+.dbf         dbf - 0
+.cdx         cdx - 0
+.fpt         fpt - 0
+2.ntx        ntx - 0
+2.dbf        dbf - 0
+wrong tables
+_text.dbf    text - 0
+_empty.dbf   empty - 0
+_xlsx.dbf    xlsx - 0
+_zip.dbf     zip - 0
+_pdf.dbf     pdf - 0
+_index.dbf   cdx - 0
+_header.dbf  dbf header 0
+_field.dbf   dbf field 0
+_short.dbf   dbf memo 0
+_nomemo.dbf  dbf memo 0
+_short2.dbf  dbf short 1
+_random.dbf  unknown - 0
+missing missing
+folder folder
+log
+action:    Open
+error:     DBFCDX/1001 Open error (general code 21)
+OS error:  2
+looks as:  missing
+called from:
+   MAIN (1)
+.T. .T.
+         2 .T. .T.
+.F.

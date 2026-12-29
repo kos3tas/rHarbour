@@ -1,0 +1,160 @@
+norm  => {'' '' '' '' }
+norm . => {'./' './' '.' '.' }
+norm .. => {'..' '../' '..' '..' }
+norm / => {'/' '/' '/' '/' }
+norm // => {'//' '//' '//' '//' }
+norm ///a => {'//a' '///a/' '///a' '///a' }
+norm a => {'a' 'a/' 'a' 'a' }
+norm a/ => {'a/' 'a/' 'a' 'a/' }
+norm a// => {'a/' 'a//' 'a' 'a//' }
+norm a/. => {'a' 'a/./' 'a/.' 'a/.' }
+norm a/./ => {'a/' 'a/./' 'a/.' 'a/./' }
+norm a/.. => {'./' 'a/../' 'a/..' 'a/..' }
+norm a/../ => {'./' 'a/../' 'a/..' 'a/../' }
+norm a/b/.. => {'a' 'a/b/../' 'a/b/..' 'a/b/..' }
+norm a/b/../.. => {'./' 'a/b/../../' 'a/b/../..' 'a/b/../..' }
+norm a/b/../../.. => {'..' 'a/b/../../../' 'a/b/../../..' 'a/b/../../..' }
+norm ../a => {'../a' '../a/' '../a' '../a' }
+norm ../../a/../b => {'../../b' '../../a/../b/' '../../a/../b' '../../a/../b' }
+norm /.. => {'/..' '/../' '/..' '/..' }
+norm /a/.. => {'./' '/a/../' '/a/..' '/a/..' }
+norm /a/../.. => {'/..' '/a/../../' '/a/../..' '/a/../..' }
+norm a/b/../c/.. => {'a' 'a/b/../c/../' 'a/b/../c/..' 'a/b/../c/..' }
+norm ./a => {'a' './a/' './a' './a' }
+norm .//a => {'a' './/a/' './/a' './/a' }
+norm a/./../b => {'b' 'a/./../b/' 'a/./../b' 'a/./../b' }
+{'' '' '' '' '' }
+join NILNIL=>''
+rel NILNIL=>''''
+join NIL''=>''
+join NIL'f'=>'f'
+rel NIL'f'=>''''
+join NIL'f.txt'=>'f.txt'
+rel NIL'f.txt'=>''''
+join NIL'd/f'=>'d/f'
+rel NIL'd/f'=>''''
+join NIL'/r/f'=>'/r/f'
+rel NIL'/r/f'=>''''
+join NIL'../f.x'=>'../f.x'
+rel NIL'../f.x'=>''''
+join NIL'd/'=>'d/'
+rel NIL'd/'=>''''
+join ''NIL=>''
+rel ''NIL=>''''
+join ''''=>''
+join '''f'=>'f'
+rel '''f'=>'f''f'
+join '''f.txt'=>'f.txt'
+rel '''f.txt'=>'f.txt''f.txt'
+join '''d/f'=>'d/f'
+rel '''d/f'=>'d/f''d/f'
+join '''/r/f'=>'/r/f'
+rel '''/r/f'=>'/r/f''/r/f'
+join '''../f.x'=>'../f.x'
+rel '''../f.x'=>'../f.x''../f.x'
+join '''d/'=>'d/'
+rel '''d/'=>'d''d'
+join 'a'NIL=>''
+rel 'a'NIL=>''''
+join 'a'''=>''
+join 'a''f'=>'f'
+rel 'a''f'=>'BASE/f''BASE/f'
+join 'a''f.txt'=>'f.txt'
+rel 'a''f.txt'=>'BASE/f.txt''BASE/f.txt'
+join 'a''d/f'=>'d/f'
+rel 'a''d/f'=>'BASE/d/f''BASE/d/f'
+join 'a''/r/f'=>'/r/f'
+rel 'a''/r/f'=>'/r/f''/r/f'
+join 'a''../f.x'=>'../f.x'
+rel 'a''../f.x'=>'BASE/../f.x''BASE/../f.x'
+join 'a''d/'=>'d/'
+rel 'a''d/'=>'BASE/d/''BASE/d/'
+join 'a/'NIL=>''
+rel 'a/'NIL=>''''
+join 'a/'''=>'a/'
+join 'a/''f'=>'a/f'
+rel 'a/''f'=>'BASE/f''BASE/f'
+join 'a/''f.txt'=>'a/f.txt'
+rel 'a/''f.txt'=>'BASE/f.txt''BASE/f.txt'
+join 'a/''d/f'=>'a/d/f'
+rel 'a/''d/f'=>'BASE/d/f''BASE/d/f'
+join 'a/''/r/f'=>'/r/f'
+rel 'a/''/r/f'=>'/r/f''/r/f'
+join 'a/''../f.x'=>'a/../f.x'
+rel 'a/''../f.x'=>'BASE/../f.x''BASE/../f.x'
+join 'a/''d/'=>'a/d/'
+rel 'a/''d/'=>'BASE/d/''BASE/d/'
+join '/a/b'NIL=>''
+rel '/a/b'NIL=>''''
+join '/a/b'''=>'/a/'
+join '/a/b''f'=>'/a/f'
+rel '/a/b''f'=>'BASE/f''BASE/f'
+join '/a/b''f.txt'=>'/a/f.txt'
+rel '/a/b''f.txt'=>'BASE/f.txt''BASE/f.txt'
+join '/a/b''d/f'=>'/a/d/f'
+rel '/a/b''d/f'=>'BASE/d/f''BASE/d/f'
+join '/a/b''/r/f'=>'/r/f'
+rel '/a/b''/r/f'=>'/r/f''/r/f'
+join '/a/b''../f.x'=>'/a/../f.x'
+rel '/a/b''../f.x'=>'BASE/../f.x''BASE/../f.x'
+join '/a/b''d/'=>'/a/d/'
+rel '/a/b''d/'=>'BASE/d/''BASE/d/'
+join '/a/b/'NIL=>''
+rel '/a/b/'NIL=>''''
+join '/a/b/'''=>'/a/b/'
+join '/a/b/''f'=>'/a/b/f'
+rel '/a/b/''f'=>'BASE/f''BASE/f'
+join '/a/b/''f.txt'=>'/a/b/f.txt'
+rel '/a/b/''f.txt'=>'BASE/f.txt''BASE/f.txt'
+join '/a/b/''d/f'=>'/a/b/d/f'
+rel '/a/b/''d/f'=>'BASE/d/f''BASE/d/f'
+join '/a/b/''/r/f'=>'/r/f'
+rel '/a/b/''/r/f'=>'/r/f''/r/f'
+join '/a/b/''../f.x'=>'/a/b/../f.x'
+rel '/a/b/''../f.x'=>'BASE/../f.x''BASE/../f.x'
+join '/a/b/''d/'=>'/a/b/d/'
+rel '/a/b/''d/'=>'BASE/d/''BASE/d/'
+join '../x/'NIL=>''
+rel '../x/'NIL=>''''
+join '../x/'''=>'../x/'
+join '../x/''f'=>'../x/f'
+rel '../x/''f'=>'BASE/f''BASE/f'
+join '../x/''f.txt'=>'../x/f.txt'
+rel '../x/''f.txt'=>'BASE/f.txt''BASE/f.txt'
+join '../x/''d/f'=>'../x/d/f'
+rel '../x/''d/f'=>'BASE/d/f''BASE/d/f'
+join '../x/''/r/f'=>'/r/f'
+rel '../x/''/r/f'=>'/r/f''/r/f'
+join '../x/''../f.x'=>'../x/../f.x'
+rel '../x/''../f.x'=>'BASE/../f.x''BASE/../f.x'
+join '../x/''d/'=>'../x/d/'
+rel '../x/''d/'=>'BASE/d/''BASE/d/'
+{'d/e.txt' '/a/b/x/e.txt' '/a/b' '' 'a' }
+{'a.x' 'a.b' 'd.d/a.x' 'a' 'a.' }
+{.T. .T. .F. }
+{'../../z' .T. .T. .T. }
+{N         0 .T. .T. N        -1 .T. .T. .F. .F. .T. }
+{N         0 N         2 N        -1 }
+{.T. .T. .F. .T. .F. .T. }
+{.F. .F. .F. .F. .T. .T. .F. }
+{'f.txt' 'r/a.txt' 'r/s/b.txt' 'r/s/c.dat' }
+{'f.txt' 'r/a.txt' 'r/s/b.txt' }
+{'f.txt' 'r/a.txt' 'r/s/b.txt' }
+{'.' '..' 'f.txt' 'r' 'r/.' 'r/..' 'r/a.txt' 'r/s' 'r/s/.' 'r/s/..' 'r/s/b.txt' 'r/s/c.dat' }
+{N         4 N         5 'A' }
+{'a.txt' }
+{.T. .F. .F. .F. .F. }
+{'.' '..' 'f.txt' 'r' 'r/.' 'r/..' 'r/s' 'r/s/.' 'r/s/..' 'r/s/b.txt' 'r/s/c.dat' }
+{.T. .F. .T. .T. .T. }
+{N         0 N         0 'abc<0>def' N        -1 N         2 .F. N        -1 .T. N        -1 N         2 }
+{.T. .T. T20240229123456000 .T. D20240229 '12:34:56' }
+{.T. .T. T20200101010203000 }
+{.T. .T. .T. '07:08' }
+{.T. .T. .T. .F. N         2 .F. T00000000000000000 N         2 .F. D         '' .F. }
+{.T. .T. .F. N         2 }
+{'abc<0>d' .F. 'ef' .T. '' '' .T. N         6 '' N         6 }
+{.T. N         0 .T. .F. .F. N         6 .F. N         0 }
+{.T. 'pre' .T. N         1 .T. 'x' N         0 }
+{.T. './pre' '.ext' N        15 .T. N         0 }
+{N        -1 N        -1 }
+{'/' .T. .T. .T. .T. N         2 }

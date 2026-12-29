@@ -1,0 +1,36 @@
+
+DirMake          0 .T.
+DirName .T.
+FileSize       1230         -1
+FileDate .T. .T.
+FileTime          8 : []
+SetFDaTi .T.
+  -> 20240229 13:45:07
+SetFDaTi .T.
+  -> 20231231 08:09:10
+SetFDaTi none .F.
+FileCDati .T.
+FileCopy       1230 .F.
+  ->       1230 20231231 08:09:10
+FileCopy none          0 .F.
+FileCDati .T. .F.
+FileCopy       1230 .T.
+FileAppend       1230       2460
+FileAppend new       1230       1230
+FileAppend none          0       1230
+RenameFile          0 .T.
+RenameFile none         -2
+FileMove          0 .T.
+DeleteFile          0         -2 .F.
+DirRemove          0
+FileDelete .T. .F. .F.
+FileDelete none .F.
+FileSeek ctf_s1.txt         5         8 today        32
+FileSeek ctf_s2.txt         7         8 today        32
+FileSeek end [] []
+FileAttr         -1
+FileDelete .T. .F.
+DriveType N
+NumDiskL N
+DiskName C
+Os C .T.

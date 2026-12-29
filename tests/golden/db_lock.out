@@ -1,0 +1,20 @@
+
+.T.          3 1073741824 .F.
+         2          2          1
+         2          2
+b rlock 2 .F. b rlock 1 .T.          1
+b flock .F.
+a flock .T. .T.
+b rlock 1 while a flock .F.
+        38       1022 DBFCDX 
+        40       1024 DBFCDX .T.
+append default .F.
+.T.          1          2
+.F.          3          3          3
+    3 third from b
+.T. first
+       200
+         0          0          0
+         5  9223372032559808513 .T.
+         1 1000000000 .T.          1
+         1          1          2

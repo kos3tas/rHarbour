@@ -1,0 +1,31 @@
+{N         0 N         5 N         0 N         7 N         0 N         1 N         0 N         3 N         0 N         0 N         5 N         0 N         0 N         1 N         0 }
+{N     46280 N     58615 N3421780262 N2945799407 N 152371677 N 152961502 N     36974 N4068017635 N        47 N     12739 N     44790 N2309065087 N        22 N       141 N        25 }
+{N     47795 N     31871 N2536065572 N3271840856 N  92040981 N 190344982 N     42650 N 957914878 N       212 N     20929 N     26461 N          1784852417 N        19 N        87 N        29 }
+BASE 3012 Argument error / HB_CRC / A{N         5 }--
+BASE 3012 Argument error / HB_ADLER32 / U--
+BASE 3012 Argument error / HB_CRC32 / A{N         5 }--
+{.T. .T. N       520 N       520 N         0 }
+{NIL N        -5 .T. N         0 NIL N        -5 NIL N        -3 N        -1 N        -3 N        -1 N        -5 }
+{NIL N        -5 '' N         0 '' N         0 N      1013 N       533 N        35 }
+{.T. N       600 'Hello world! Hello w' 'rld!                                                                                 ' N         0 }
+{'1F8B08' .T. }
+'incompatible version'
+'buffer error'
+'insufficient memory'
+'data error'
+'stream error'
+'file error'
+''
+'stream end'
+'need dictionary'
+BASE 3012 Argument error / HB_ZCOMPRESS / A{N         5 }S-
+BASE 3012 Argument error / HB_ZUNCOMPRESS / US-
+BASE 3012 Argument error / HB_ZCOMPRESSBOUND / US-
+BASE 3012 Argument error / HB_ZUNCOMPRESSLEN / A{N         1 }S-
+{.T. .T. N         0 NIL N        -5 NIL N        -3 NIL N        -3 .T. N         0 }
+{'Hello world! Hello w' N        12 N       127 N       143 N      1441 'data error' '' 'buffer error' }
+{N         0 'Hello world! He' N       600 '   ' }
+{N        -5 N        -5 }
+BASE 3012 Argument error / HB_UNCOMPRESS / A{N       600 }S-
+BASE 3012 Argument error / HB_COMPRESS / A{N         5 }S-
+BASE 3012 Argument error / HB_UNCOMPRESS / A{'a' }S-

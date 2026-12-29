@@ -1,0 +1,186 @@
+none -1 rec 0 off 0 bof .F. eof .T. ln []
+none 2 rec 0 off 0 bof .F. eof .T. ln []
+none 0 rec 0 off 0 bof .F. eof .T. ln []
+===== aaa\nbb\nc\n 
+use .T. rec 1 off 0 bof .F. eof .F. ln [aaa]
+last 3 rec 1 off 0 bof .F. eof .F. ln [aaa]
+skip 1 rec 2 off 4 bof .F. eof .F. ln [bb]
+skip 1 rec 3 off 7 bof .F. eof .F. ln [c]
+skip 0 rec 3 off 7 bof .F. eof .T. ln [c]
+back 1 rec 2 off 4 bof .F. eof .F. ln [bb]
+back 1 rec 1 off 0 bof .F. eof .F. ln [aaa]
+back 0 rec 1 off 0 bof .T. eof .F. ln [aaa]
+s3 2 rec 3 off 7 bof .F. eof .T. ln [c]
+s-2 2 rec 1 off 0 bof .F. eof .F. ln [aaa]
+s99 2 rec 3 off 7 bof .F. eof .T. ln [c]
+s-99 2 rec 1 off 0 bof .T. eof .F. ln [aaa]
+g2 NIL rec 2 off 4 bof .F. eof .F. ln [bb]
+g99 NIL rec 3 off 7 bof .F. eof .T. ln [c]
+g0 NIL rec 3 off 7 bof .F. eof .F. ln [c]
+g1 NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+bot NIL rec 3 off 7 bof .F. eof .F. ln [c]
+top NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+s0 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+err 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+===== aaa\r\nbb\r\n\r\nddddd 
+use .T. rec 1 off 0 bof .F. eof .F. ln [aaa]
+last 4 rec 1 off 0 bof .F. eof .F. ln [aaa]
+skip 1 rec 2 off 5 bof .F. eof .F. ln [bb]
+skip 1 rec 3 off 9 bof .F. eof .F. ln []
+skip 1 rec 4 off 11 bof .F. eof .F. ln [ddddd]
+skip 0 rec 4 off 11 bof .F. eof .T. ln [ddddd]
+back 1 rec 3 off 9 bof .F. eof .F. ln []
+back 1 rec 2 off 5 bof .F. eof .F. ln [bb]
+back 1 rec 1 off 0 bof .F. eof .F. ln [aaa]
+back 0 rec 1 off 0 bof .T. eof .F. ln [aaa]
+s3 3 rec 4 off 11 bof .F. eof .F. ln [ddddd]
+s-2 2 rec 2 off 5 bof .F. eof .F. ln [bb]
+s99 2 rec 4 off 11 bof .F. eof .T. ln [ddddd]
+s-99 3 rec 1 off 0 bof .T. eof .F. ln [aaa]
+g2 NIL rec 2 off 5 bof .F. eof .F. ln [bb]
+g99 NIL rec 4 off 11 bof .F. eof .T. ln [ddddd]
+g0 NIL rec 4 off 11 bof .F. eof .F. ln [ddddd]
+g1 NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+bot NIL rec 4 off 11 bof .F. eof .F. ln [ddddd]
+top NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+s0 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+err 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+=====  
+use .T. rec 1 off 0 bof .F. eof .F. ln []
+last 1 rec 1 off 0 bof .F. eof .F. ln []
+skip 0 rec 1 off 0 bof .F. eof .T. ln []
+back 0 rec 1 off 0 bof .T. eof .F. ln []
+s3 0 rec 1 off 0 bof .F. eof .T. ln []
+s-2 0 rec 1 off 0 bof .T. eof .F. ln []
+s99 0 rec 1 off 0 bof .F. eof .T. ln []
+s-99 0 rec 1 off 0 bof .T. eof .F. ln []
+g2 NIL rec 1 off 0 bof .F. eof .T. ln []
+g99 NIL rec 1 off 0 bof .F. eof .T. ln []
+g0 NIL rec 1 off 0 bof .F. eof .F. ln []
+g1 NIL rec 1 off 0 bof .F. eof .F. ln []
+bot NIL rec 1 off 0 bof .F. eof .F. ln []
+top NIL rec 1 off 0 bof .F. eof .F. ln []
+s0 0 rec 1 off 0 bof .F. eof .F. ln []
+err 0 rec 1 off 0 bof .F. eof .F. ln []
+===== one 
+use .T. rec 1 off 0 bof .F. eof .F. ln [one]
+last 1 rec 1 off 0 bof .F. eof .F. ln [one]
+skip 0 rec 1 off 0 bof .F. eof .T. ln [one]
+back 0 rec 1 off 0 bof .T. eof .F. ln [one]
+s3 0 rec 1 off 0 bof .F. eof .T. ln [one]
+s-2 0 rec 1 off 0 bof .T. eof .F. ln [one]
+s99 0 rec 1 off 0 bof .F. eof .T. ln [one]
+s-99 0 rec 1 off 0 bof .T. eof .F. ln [one]
+g2 NIL rec 1 off 0 bof .F. eof .T. ln [one]
+g99 NIL rec 1 off 0 bof .F. eof .T. ln [one]
+g0 NIL rec 1 off 0 bof .F. eof .F. ln [one]
+g1 NIL rec 1 off 0 bof .F. eof .F. ln [one]
+bot NIL rec 1 off 0 bof .F. eof .F. ln [one]
+top NIL rec 1 off 0 bof .F. eof .F. ln [one]
+s0 0 rec 1 off 0 bof .F. eof .F. ln [one]
+err 0 rec 1 off 0 bof .F. eof .F. ln [one]
+===== \n 
+use .T. rec 1 off 0 bof .F. eof .F. ln []
+last 1 rec 1 off 0 bof .F. eof .F. ln []
+skip 0 rec 1 off 0 bof .F. eof .T. ln []
+back 0 rec 1 off 0 bof .T. eof .F. ln []
+s3 0 rec 1 off 0 bof .F. eof .T. ln []
+s-2 0 rec 1 off 0 bof .T. eof .F. ln []
+s99 0 rec 1 off 0 bof .F. eof .T. ln []
+s-99 0 rec 1 off 0 bof .T. eof .F. ln []
+g2 NIL rec 1 off 0 bof .F. eof .T. ln []
+g99 NIL rec 1 off 0 bof .F. eof .T. ln []
+g0 NIL rec 1 off 0 bof .F. eof .F. ln []
+g1 NIL rec 1 off 0 bof .F. eof .F. ln []
+bot NIL rec 1 off 0 bof .F. eof .F. ln []
+top NIL rec 1 off 0 bof .F. eof .F. ln []
+s0 0 rec 1 off 0 bof .F. eof .F. ln []
+err 0 rec 1 off 0 bof .F. eof .F. ln []
+===== xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
+use .T. rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+last 3 rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+skip 1 rec 2 off 4097 bof .F. eof .F. ln [yyyyyyyy]
+skip 1 rec 3 off 8193 bof .F. eof .F. ln [z]
+skip 0 rec 3 off 8193 bof .F. eof .T. ln [z]
+back 1 rec 2 off 4097 bof .F. eof .F. ln [yyyyyyyy]
+back 1 rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+back 0 rec 1 off 0 bof .T. eof .F. ln [xxxxxxxx]
+s3 2 rec 3 off 8193 bof .F. eof .T. ln [z]
+s-2 2 rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+s99 2 rec 3 off 8193 bof .F. eof .T. ln [z]
+s-99 2 rec 1 off 0 bof .T. eof .F. ln [xxxxxxxx]
+g2 NIL rec 2 off 4097 bof .F. eof .F. ln [yyyyyyyy]
+g99 NIL rec 3 off 8193 bof .F. eof .T. ln [z]
+g0 NIL rec 3 off 8193 bof .F. eof .F. ln [z]
+g1 NIL rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+bot NIL rec 3 off 8193 bof .F. eof .F. ln [z]
+top NIL rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+s0 0 rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+err 0 rec 1 off 0 bof .F. eof .F. ln [xxxxxxxx]
+===== aaa\r\nbb\r\ncccc\r\n 
+use .T. rec 1 off 0 bof .F. eof .F. ln [aaa]
+last 3 rec 1 off 0 bof .F. eof .F. ln [aaa]
+skip 1 rec 2 off 5 bof .F. eof .F. ln [bb]
+skip 1 rec 3 off 9 bof .F. eof .F. ln [cccc]
+skip 0 rec 3 off 9 bof .F. eof .T. ln [cccc]
+back 1 rec 2 off 5 bof .F. eof .F. ln [bb]
+back 1 rec 1 off 0 bof .F. eof .F. ln [aaa]
+back 0 rec 1 off 0 bof .T. eof .F. ln [aaa]
+s3 2 rec 3 off 9 bof .F. eof .T. ln [cccc]
+s-2 2 rec 1 off 0 bof .F. eof .F. ln [aaa]
+s99 2 rec 3 off 9 bof .F. eof .T. ln [cccc]
+s-99 2 rec 1 off 0 bof .T. eof .F. ln [aaa]
+g2 NIL rec 2 off 5 bof .F. eof .F. ln [bb]
+g99 NIL rec 3 off 9 bof .F. eof .T. ln [cccc]
+g0 NIL rec 3 off 9 bof .F. eof .F. ln [cccc]
+g1 NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+bot NIL rec 3 off 9 bof .F. eof .F. ln [cccc]
+top NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+s0 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+err 0 rec 1 off 0 bof .F. eof .F. ln [aaa]
+wrl .T. rec 2 off 5 bof .F. eof .F. ln [BBBB] FILE aaa\r\nBBBB\r\ncccc\r\n
+wrs .T. rec 2 off 5 bof .F. eof .F. ln [b] FILE aaa\r\nb\r\ncccc\r\n
+ins .T. rec 2 off 5 bof .F. eof .F. ln [new] FILE aaa\r\nnew\nb\r\ncccc\r\n
+fins .T. rec 2 off 5 bof .F. eof .F. ln [] FILE aaa\r\n\nnew\nb\r\ncccc\r\n
+fins2 .T. rec 2 off 5 bof .F. eof .F. ln [] FILE aaa\r\n\n\n\nnew\nb\r\ncccc\r\n
+del .T. rec 2 off 5 bof .F. eof .F. ln [] FILE aaa\r\n\n\nnew\nb\r\ncccc\r\n
+del2 .T. rec 2 off 5 bof .F. eof .F. ln [new] FILE aaa\r\nnew\nb\r\ncccc\r\n
+app .T. rec 5 off 18 bof .F. eof .F. ln []
+appw .T. rec 5 off 18 bof .F. eof .F. ln [last] FILE aaa\r\nnew\nb\r\ncccc\r\nlast\n
+app3 .T. rec 8 off 25 bof .F. eof .F. ln [] FILE aaa\r\nnew\nb\r\ncccc\r\nlast\n\n\n
+appw .T. rec 8 off 25 bof .F. eof .F. ln [end] FILE aaa\r\nnew\nb\r\ncccc\r\nlast\n\n\nend\n
+last 8 rec 8 off 25 bof .F. eof .F. ln [end]
+top NIL rec 1 off 0 bof .F. eof .F. ln [aaa]
+del .T. rec 1 off 0 bof .F. eof .F. ln [new] FILE new\nb\r\ncccc\r\nlast\n\n\nend\n
+s99 6 rec 7 off 20 bof .F. eof .T. ln [end]
+del .T. rec 6 off 19 bof .F. eof .T. ln [] FILE new\nb\r\ncccc\r\nlast\n\n\n
+sel 1 rec 0 off 0 bof .F. eof .T. ln []
+sel 2 rec 0 off 0 bof .F. eof .T. ln []
+sel 2 rec 6 off 19 bof .F. eof .T. ln []
+sel 1 rec 6 off 19 bof .F. eof .T. ln []
+end .T. rec 1 off 0 bof .F. eof .F. ln [new]
+wr .F. rec 1 off 0 bof .F. eof .F. ln [new]
+err 0 rec 1 off 0 bof .F. eof .F. ln [new]
+
+.T. x_a.txt X_A .T. .T. .F.
+.T. .T. .T. .T.
+         4          4 .T. .T. .F.
+.T.          2 .T.          4 .F. .T.
+<first>
+<second>
+<third>
+<sec 2>
+.T.          4 two .T. sec 2
+.F.
+         1          2 .T. OTHER          2          1
+first
+two
+third
+sec 2
+      4096          3          4 first third
+         2 two          3
+.T. |
+.T. .F. NIL .F.
+.T. .T. .T. C
+.T.
+         0

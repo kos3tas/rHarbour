@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PRG: open file",
+      "type": "rharbour",
+      "request": "launch",
+      "program": "${file}"
+    },
+    {
+      "name": "PRG: stock sample (CP852)",
+      "type": "rharbour",
+      "request": "launch",
+      "program": "${workspaceFolder}/samples/stock.hbp"
+    },
+    {
+      "name": "Rust: rharbour run with the open PRG",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "preLaunchTask": "rHarbour: build",
+      "program": "${workspaceFolder}/source/rharbour/target/debug/rharbour.exe",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

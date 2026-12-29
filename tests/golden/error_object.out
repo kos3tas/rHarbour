@@ -1,0 +1,21 @@
+
+B
+ERROR O
+BASE          1       1081
+Argument error |+|
+         2          1 a
+.T. .F. .F.
+         2          0 ||          0
+MAIN         13 error_object.prg
+U
+SUBSTR       1110 SUBSTR          0 ||
+subst:       1081 v
+zero:       1340
+         0 || MAIN
+Bound error          2 c .T.
+Zero divisor
+        13       1004 Class: 'ERROR' has no exported method FOO
+        16       1005 Class: 'ERROR' has no property FOO
+Class: 'NUMERIC' has no exported method          1
+         3
+default block again: B

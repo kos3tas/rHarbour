@@ -1,0 +1,98 @@
+Created: goods.dbf, fields: 5, records: 6
+goods.dbf  DBFCDX  CSWIN  records: 6
+   1  CODE       C     2
+   2  NAME       C    15
+   3  PRICE      N     5,2
+   4  QUANTITY   N     2
+   5  DATE       D     8
+  Record  CODE NAME            PRICE * QUANTITY
+       1  A1   Sparkling rosé            125.00
+       3  A3   sparkling  rosé            50.00
+       5  B2   Café                      665.00
+       6  B3   Pâté                        0.00
+Records: 4
+for, to: while with it is ok          2
+Index NAME, keys: 6
+Index PRICE, keys: 5
+NAME       Upper( NAME )
+PRICE      PRICE  FOR PRICE > 0
+Record 4
+B1          4
+Not found.
+Record 1
+Record 3
+Not found.
+Records changed: 2
+PRICE * QUANTITY: 1150.00
+QUANTITY: 36
+Records: 6
+PRICE: 55.98
+Records: 5
+  Record  CODE NAME            PRICE
+       1  A1   SPARKLING ROSÉ  25.00
+       2  A2   Green tea       45.00
+       3  A3   SPARKLING  ROSÉ 25.00
+Records: 3
+  Record  CODE
+       1  A1
+Records: 1
+Records              6
+Zero                 1  (16.7 %)
+Negative             0  (0.0 %)
+Different values     5
+Only once            4
+Most frequent        25.00  (2x)
+Smallest             0.00
+Largest              95.00
+Median               35
+Sum                  279.9
+Average              46.65
+Standard deviation   34.9397
+         2   33.3 %  Café
+         1   16.7 %  Green tea
+Different values: 5, records: 6
+Café  records 4, 5
+SPARKLING ROSÉ  records 1, 3
+Groups: 2, extra records: 2
+Marked as deleted: 2
+Records: 4
+discount         11
+Records written: 3 to copy.dbf
+Records written: 3 to copy.csv
+Records written: 1 to copy.txt
+Records written: 4 to output.xlsx
+Records written: 4 to output.html
+Records written: 4 to output.json
+Records written: 3 to output.sql
+Records written: 1 to output_my.sql
+Records written: 2 to output_ms.sql
+Records: 4, pages: 1, written to output.pdf
+Records: 0, pages: 1, written to output_wide.pdf
+Written to sorted.dbf
+Created: blank.dbf
+Recalled: 2
+Marked as deleted: 1
+Records removed: 1, remaining: 5
+Records: 2
+Records added: 3
+Records added: 3
+Record 7
+Records changed: 1
+  Record  CODE NAME            PRICE QUANTITY DATE
+       1  A1   SPARKLING ROSÉ   0.00        0   .  .
+       2  A2   Green tea        0.00        0   .  .
+       3  B1   Café             0.00        0   .  .
+       4  A1                   25.00        0   .  .
+       5  A2                   45.00        0   .  .
+       6  B1                   89.90        0   .  .
+       7       new rosé         1.50        0   .  .
+Records: 7
+Done, records: 7 Original table: blank_bak.dbf
+  GOODS      goods.dbf
+* BLANK      blank.dbf
+GOODS          5
+Records: 3
+Records removed: 7, remaining: 0
+Records: 0
+ERROR: check.rts, line 4: ASSERT LastRec() > 0, "the table %1 is empty"
+   The check failed: the table blank.dbf is empty

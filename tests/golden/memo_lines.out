@@ -1,0 +1,43 @@
+
+         4         15         16          9
+         0 [The quick   ]          1
+         1 [The quick   ]          1
+         2 [brown fox   ]         11
+         3 [jumps over  ]         21
+         4 [the lazy    ]         32
+         5 [dog.        ]         41
+         6 [Second  line]         53
+         7 [with    tabs]         59
+         8 [            ]         69
+         9 [Averyveryver]         72
+        10 [ylongwordwit]         84
+        11 [houtanyblank]         96
+        12 [satall      ]        108
+        13 [endsoft     ]        115
+        14 [joined      ]        125
+        15 []        130
+         1 [The quick br]          1
+         2 [own fox jump]         13
+         3 [s over the l]         25
+         4 [azy dog.    ]         37
+         5 [Second   lin]         49
+         6 [e with   tab]         60
+         7 [s           ]         70
+         8 [            ]         82
+         9 [Averyveryver]         94
+        10 [ylongwordwit]        106
+        11 [houtanyblank]        120
+        12 [satall end  ]        130
+        13 [soft joined ]        130
+[The quick brown fox jumps over the lazy dog.                                   ]
+[jumps over the lazy ] 1:1/0 2:1/1 5:1/4 10:1/9 44:4/12 45:5/4 46:5/5 47:5/6 50:5/9 60:6/10 130:14/5 135:14/6 0:0/0
+ 1,4 11,14 21,24 32,35 41,44 53,53
+         1          1          1
+[The quick brown]         17
+[fox jumps over ]         32
+a;b c
+a|b_c
+abc  
+         4         13 .T.
+         0          0 .T.          3
+         8          5

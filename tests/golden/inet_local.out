@@ -1,0 +1,18 @@
+
+.T.
+.T. .F. .F.
+         0
+connect          0 127.0.0.1
+accept .T. 127.0.0.1
+        32
+HELO one         10
+line two         10
+block          8
+         4 rest          4
+         0
+         0
+         0         -2
+         0         -1         -1
+         0
+bad         -5
+A

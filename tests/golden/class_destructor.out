@@ -1,0 +1,14 @@
+
+new a
+start
+done a RES:__DESTRUCTOR
+after nil
+new b
+new c
+done b RES:__DESTRUCTOR
+after b
+done c RES:__DESTRUCTOR
+after c
+new kept
+end kept
+done kept RES:__DESTRUCTOR

@@ -1,0 +1,1740 @@
+# Built-in functions of rHarbour for completion, signature help and hover:
+#
+#    Name( parameters ) -> result | description
+#
+# Parameters in brackets are optional, `...` stands for more of them. The
+# functions of the PRG library are not here, they are read from its sources.
+# A test compares the names with the ones the VM knows.
+
+# Strings
+AllTrim( cString, [lAnySpace] ) -> cString | Removes spaces from both ends.
+Asc( cString ) -> nCode | Code of the first character.
+At( cSearch, cString, [nStart], [nEnd] ) -> nPos | Position of the first occurrence, 0 when there is none.
+Chr( nCode ) -> cChar | Character with a code.
+HardCR( cText ) -> cText | Soft line breaks of a memo as hard ones.
+hb_CdpList() -> aIds | Known code pages.
+hb_CdpSelect( [cNewId] ) -> cOldId | Current code page; sets another one.
+hb_SetCodepage( [cNewId] ) -> cOldId | Current code page; sets another one.
+hb_SetDispCP( cTermCP, [cHostCP] ) -> NIL | Code page of the terminal output.
+hb_SetTermCP( cTermCP, [cHostCP] ) -> NIL | Code page of the terminal.
+hb_StrToUTF8( cString, [cCodepage] ) -> cUtf8 | Converts a string to UTF-8.
+hb_Translate( cString, [cIdIn], [cIdOut] ) -> cString | Converts a string between code pages.
+hb_UTF8ToStr( cUtf8, [cCodepage] ) -> cString | Converts UTF-8 to a code page.
+IsAlNum( cString ) -> lYes | Whether the first character is a letter or a digit.
+IsAlpha( cString ) -> lYes | Whether the first character is a letter.
+IsDigit( cString ) -> lYes | Whether the first character is a digit.
+IsLower( cString ) -> lYes | Whether the first character is a lower-case letter.
+IsSpace( cString ) -> lYes | Whether the first character is white space.
+IsUpper( cString ) -> lYes | Whether the first character is an upper-case letter.
+Left( cString, nCount ) -> cString | The first characters.
+Lower( cString ) -> cString | Lower-case letters.
+LTrim( cString ) -> cString | Removes spaces from the start.
+MemoLine( cText, [nWidth], [nLine], [nTab], [lWrap], , [@nPos] ) -> cLine | One line of a text.
+MemoTran( cText, [cHard], [cSoft] ) -> cText | Replaces the line breaks of a text.
+MLCount( cText, [nWidth], [nTab], [lWrap] ) -> nLines | Number of lines of a text.
+MLCToPos( cText, nWidth, nLine, nCol, [nTab], [lWrap] ) -> nPos | Position in a text of a line and column.
+MLPos( cText, nWidth, nLine, [nTab], [lWrap] ) -> nPos | Position in a text where a line starts.
+MPosToLC( cText, nWidth, nPos, [nTab], [lWrap] ) -> aLineCol | Line and column of a position in a text.
+Pad( xValue, nLength, [cFill] ) -> cString | Fills or cuts on the right, as PadR().
+PadC( xValue, nLength, [cFill] ) -> cString | Centers a value in a length.
+PadL( xValue, nLength, [cFill] ) -> cString | Fills on the left to a length.
+PadR( xValue, nLength, [cFill] ) -> cString | Fills on the right to a length.
+RAt( cSearch, cString, [nStart], [nEnd] ) -> nPos | Position of the last occurrence, 0 when there is none.
+Replicate( cString, nCount ) -> cString | Repeats a string.
+Right( cString, nCount ) -> cString | The last characters.
+RTrim( cString, [lAnySpace] ) -> cString | Removes spaces from the end.
+Space( nCount ) -> cString | A string of spaces.
+Str( nNumber, [nLength], [nDecimals], [lLtrim] ) -> cString | Number as a text.
+StrTran( cString, cSearch, [cReplace], [nStart], [nCount] ) -> cString | Replaces occurrences of a text.
+StrZero( nNumber, [nLength], [nDecimals] ) -> cString | Number as a text with leading zeros.
+Stuff( cString, nStart, nDelete, cInsert ) -> cString | Deletes and inserts characters.
+SubStr( cString, nStart, [nCount] ) -> cString | Part of a string; a negative start counts from the end.
+Transform( xValue, cPicture ) -> cString | Formats a value by a PICTURE.
+Trim( cString, [lAnySpace] ) -> cString | Removes spaces from the end.
+Upper( cString ) -> cString | Upper-case letters.
+Val( cNumber ) -> nNumber | Number written in a text.
+
+# Numbers
+Abs( nNumber ) -> nNumber | Absolute value.
+Exp( nExponent ) -> nNumber | e raised to a power.
+Int( nNumber ) -> nNumber | Number without its decimals.
+Log( nNumber ) -> nNumber | Natural logarithm.
+Max( xValue1, xValue2 ) -> xValue | The larger of two numbers or dates.
+Min( xValue1, xValue2 ) -> xValue | The smaller of two numbers or dates.
+Mod( nDividend, nDivisor ) -> nRest | Remainder of a division.
+Round( nNumber, nDecimals ) -> nNumber | Rounds to decimals.
+Sqrt( nNumber ) -> nNumber | Square root.
+
+# Dates and times
+CDoW( dDate ) -> cDay | Name of the day of the week.
+CMonth( dDate ) -> cMonth | Name of the month.
+CToD( cDate ) -> dDate | Date written by SET DATE.
+CToT( cText, [xOptions] ) -> tValue | Date and time written by SET DATE and SET TIME.
+Date() -> dToday | Today's date.
+DateTime( [nYear], [nMonth], [nDay], [nHour], [nMinute], [nSecond], [nMSec] ) -> tValue | A date with a time, now without parameters.
+Day( dDate ) -> nDay | Day of the month.
+DoW( dDate ) -> nDay | Day of the week, 1 is Sunday.
+DToC( dDate ) -> cDate | Date as a text by SET DATE.
+DToS( dDate ) -> cDate | Date as `YYYYMMDD`.
+Hour( tValue ) -> nHour | Hour of a time.
+Minute( tValue ) -> nMinute | Minute of a time.
+Month( dDate ) -> nMonth | Number of the month.
+Seconds() -> nSeconds | Seconds since midnight.
+Secs( tValue ) -> nSeconds | Seconds of a time.
+SToD( [cDate] ) -> dDate | Date written as `YYYYMMDD`, an empty date without a parameter.
+SToT( cValue ) -> tValue | Date and time written as `YYYYMMDDhhmmss.ccc`.
+Time() -> cTime | Current time as `hh:mm:ss`.
+TToC( tValue, [xOptions] ) -> cText | Date and time as a text by SET DATE and SET TIME.
+TToD( tValue ) -> dDate | Date of a date with a time.
+TToS( tValue ) -> cValue | Date and time as `YYYYMMDDhhmmss.ccc`.
+Year( dDate ) -> nYear | Year of a date.
+__DateTimeLit( nYear, nMonth, nDay, [nHour], [nMinute], [nSecond] ) -> tValue | A date and time literal, used by the compiler.
+
+# Arrays
+AAdd( aArray, xValue ) -> xValue | Adds an element to the end.
+AClone( aArray ) -> aCopy | Copy of an array with its nested arrays.
+ACopy( aSource, aTarget, [nStart], [nCount], [nTargetPos] ) -> aTarget | Copies elements to another array.
+ADel( aArray, [nPos], [lShrink] ) -> aArray | Deletes an element; the last one becomes NIL.
+AEval( aArray, bBlock, [nStart], [nCount] ) -> aArray | Evaluates a codeblock with each element and its index.
+AFields( [aNames], [aTypes], [aLens], [aDecs] ) -> nFields | Fills arrays with the structure of the table.
+AFill( aArray, xValue, [nStart], [nCount] ) -> aArray | Sets elements to a value.
+AIns( aArray, nPos, [xValue], [lExtend] ) -> aArray | Inserts an element.
+Array( nElements, [nElements...] ) -> aArray | New array, also with more dimensions.
+AScan( aArray, xValue, [nStart], [nCount], [lExact] ) -> nPos | Finds a value, or the element for which a codeblock is true.
+ASize( aArray, nLength ) -> aArray | Changes the length.
+ASort( aArray, [nStart], [nCount], [bOrder] ) -> aArray | Sorts an array; the codeblock compares two elements.
+ATail( aArray ) -> xValue | The last element.
+Directory( [cMask], [cAttr], [lDirOnly], [lFullPath] ) -> aFiles | Files of a folder: name, size, date, time, attributes.
+Len( xValue ) -> nLength | Length of a string, array or hash.
+
+# Hashes
+HAADelAt( hHash, nPos ) -> hHash | Deletes a pair by the order of insertion.
+HAAGetKeyAt( hHash, nPos ) -> xKey | Key by the order of insertion.
+HAAGetPos( hHash, xKey ) -> nPos | Position of a key by the order of insertion.
+HAAGetRealPos( hHash, nPos ) -> nPos | Sorted position of a pair given by the order of insertion.
+HAAGetValueAt( hHash, nPos ) -> xValue | Value by the order of insertion.
+HAASetValueAt( hHash, nPos, xValue ) -> xValue | Sets a value by the order of insertion.
+HAllocate( hHash, nItems ) -> NIL | Reserves memory for pairs.
+Hash( [xKey1], [xValue1], ... ) -> hHash | New hash with pairs.
+HClone( hHash ) -> hCopy | Copy of a hash.
+HCopy( hSource, hDest, [nStart], [nCount], [xMode] ) -> hDest | Copies pairs to another hash.
+HDel( hHash, xKey ) -> hHash | Deletes a key.
+HDelAt( hHash, nPos ) -> hHash | Deletes the pair at a position.
+HEval( hHash, bBlock, [nStart], [nCount] ) -> hHash | Evaluates a codeblock with each key, value and position.
+HFill( hHash, xValue ) -> hHash | Sets all values.
+HGet( hHash, xKey ) -> xValue | Value of a key; an error when it is missing.
+HGetAACompatibility( hHash ) -> lOn | Whether the hash keeps the order of insertion.
+HGetAutoAdd( hHash ) -> lOn | Whether an assignment adds keys.
+HGetCaseMatch( hHash ) -> lOn | Whether keys are case sensitive.
+HGetKeyAt( hHash, nPos ) -> xKey | Key at a position.
+HGetKeys( hHash ) -> aKeys | All keys.
+HGetPairAt( hHash, nPos, [@xKey], [@xValue] ) -> aPair | Key and value at a position.
+HGetPartition( hHash, [@nPageSize], [@nLevel] ) -> lPartitioned | Partitioning of a hash.
+HGetPos( hHash, xKey ) -> nPos | Position of a key, 0 when it is missing.
+HGetVAAPos( hHash ) -> aPositions | Positions of the pairs by the order of insertion.
+HGetValueAt( hHash, nPos ) -> xValue | Value at a position.
+HGetValues( hHash ) -> aValues | All values.
+HHasKey( hHash, xKey ) -> lYes | Whether a key exists.
+HMerge( hDest, hSource, [xMode] ) -> hDest | Merges pairs of another hash.
+HScan( hHash, xValue, [nStart], [nCount], [lExact] ) -> nPos | Finds a value, or the pair for which a codeblock is true.
+HSet( hHash, xKey, xValue ) -> NIL | Sets the value of a key.
+HSetAACompatibility( hHash, lOn ) -> lDone | Keeps the order of insertion.
+HSetAutoAdd( hHash, lOn ) -> hHash | Whether an assignment adds keys.
+HSetCaseMatch( hHash, lOn ) -> hHash | Whether keys are case sensitive.
+HSetPartition( hHash, [nPageSize], [nLevel] ) -> NIL | Partitioning of a hash.
+HSetValueAt( hHash, nPos, xValue ) -> xValue | Sets the value at a position.
+
+# Types and values
+Empty( xValue ) -> lEmpty | Whether a value is empty: NIL, 0, .F., spaces, an empty array.
+hb_IsArray( xValue ) -> lYes | Whether a value is an array.
+hb_IsBlock( xValue ) -> lYes | Whether a value is a codeblock.
+hb_IsChar( xValue ) -> lYes | Whether a value is a string, not a memo.
+hb_IsDate( xValue ) -> lYes | Whether a value is a date.
+hb_IsDateTime( xValue ) -> lYes | Whether a value is a date, with or without a time.
+hb_IsHash( xValue ) -> lYes | Whether a value is a hash.
+hb_IsLogical( xValue ) -> lYes | Whether a value is logical.
+hb_IsMemo( xValue ) -> lYes | Whether a value is a memo.
+hb_IsNIL( xValue ) -> lYes | Whether a value is NIL.
+hb_IsNull( xValue ) -> lYes | Whether a string, array or hash has no elements.
+hb_IsNumeric( xValue ) -> lYes | Whether a value is a number.
+hb_IsObject( xValue ) -> lYes | Whether a value is an object.
+hb_IsPointer( xValue ) -> lYes | Whether a value is a pointer (`@Func()`).
+hb_IsString( xValue ) -> lYes | Whether a value is a string.
+hb_IsTimeStamp( xValue ) -> lYes | Whether a value is a date with a time.
+Type( cExpr ) -> cType | Type of the value of an expression in a text.
+ValType( xValue ) -> cType | Type of a value: `C`, `N`, `D`, `L`, `A`, `H`, `B`, `O`, `M`, `T`, `U`.
+
+# Program
+hb_Default( @xVar, xDefault ) -> NIL | Sets the variable to xDefault when its type differs (Harbour).
+hb_DefaultValue( xValue, xDefault ) -> xValue | xDefault when the type of the value differs (Harbour).
+hb_LangSelect( [cLangID] ) -> cOldLangID | Selects the language of messages (only English yet).
+hb_Random( [nMin], [nMax] ) -> nNumber | Random number in 0..1, 0..nMax or nMin..nMax.
+hb_RandomInt( [nMin], [nMax] ) -> nNumber | Random integer 0 or 1, 1..nMax or nMin..nMax.
+hb_RandomSeed( [nSeed] ) -> NIL | Seeds the random numbers.
+AltD( [nAction] ) -> NIL | Stops in the debugger; 0 turns it off, 1 on.
+Break( [xValue] ) -> NIL | Jumps to RECOVER of the nearest BEGIN SEQUENCE.
+DosParam() -> cParams | Command line of the program.
+ErrorBlock( [bNew] ) -> bOld | Codeblock called on a runtime error.
+ErrorSys() -> NIL | Sets the default error block; called at startup when the program defines it.
+__BreakBlock() -> bBlock | Codeblock that calls Break() with the error (Harbour), for BEGIN SEQUENCE WITH.
+__SeqBlock( bHandler ) -> NIL | Error block of the current sequence, used by the compiler for BEGIN SEQUENCE WITH.
+ErrorLevel( [nNew] ) -> nOld | Exit code of the program.
+Eval( bBlock, [xArgs...] ) -> xValue | Evaluates a codeblock.
+ExeName() -> cFile | File of the program.
+GetE( cName, [cDefault] ) -> cValue | Environment variable, as GetEnv().
+GetEnv( cName, [cDefault] ) -> cValue | Environment variable.
+hb_AParams( [nLevel] ) -> aParams | Parameters of the function.
+hb_ArgC() -> nCount | Number of command line arguments.
+hb_ArgCheck( cSwitch ) -> lGiven | Whether the command line has a switch (`//name`).
+hb_ArgString( cSwitch ) -> cValue | Value of a switch of the command line.
+hb_ArgV( nArgument ) -> cArgument | Argument of the command line, 0 is the program.
+hb_DirBase() -> cFolder | Folder of the program.
+hb_EnumIndex() -> nIndex | Position in the running FOR EACH.
+hb_GCAll( [lForce] ) -> NIL | Frees unused memory.
+hb_ProgName() -> cFile | File of the program.
+PCount() -> nCount | Number of parameters given to the function.
+ProcFile( [nLevel] ) -> cFile | Source file of a function on the call stack.
+ProcLine( [nLevel] ) -> nLine | Line of a function on the call stack.
+ProcName( [nLevel] ) -> cName | Name of a function on the call stack.
+PValue( nParam, [xNew] ) -> xValue | Parameter by its number.
+Set( nSpecifier, [xNewValue], [xOption] ) -> xOldValue | Setting of the SET commands (`_SET_...`).
+SetCancel( [lNew] ) -> lOld | Whether Alt+C ends the program.
+Throw( oError ) -> xValue | Raises an error object, for TRY ... CATCH.
+Version() -> cVersion | Version of the compiler.
+Os() -> cSystem | Name and version of the operating system.
+__Quit() -> NIL | Ends the program (QUIT).
+__SetCentury( [xOnOff] ) -> lOld | Years with four digits (SET CENTURY).
+__mvExist( cName ) -> lExists | Whether a PRIVATE or PUBLIC variable exists.
+__mvGet( cName ) -> xValue | Value of a PRIVATE or PUBLIC variable.
+__mvPut( cName, xValue ) -> xValue | Sets a PRIVATE or PUBLIC variable.
+__mvScope( cName ) -> nScope | Kind of a PRIVATE or PUBLIC variable.
+__EnumStart( @xVar, xCollection ) -> lAny | Starts FOR EACH, used by the compiler.
+__EnumMsg( @xVar, cMessage, [xValue] ) -> xResult | The messages xVar:__enumIndex(), __enumIsLast() and others of a FOR EACH variable, used by the compiler.
+__EnumNext() -> lNext | Next element of FOR EACH, used by the compiler.
+__EnumEnd() -> NIL | Ends FOR EACH, used by the compiler.
+__SwitchEq( xValue, xCase ) -> lEqual | Tests a SWITCH CASE with a string constant, used by the compiler.
+
+# Files
+CurDir( [cDrive] ) -> cFolder | Current folder without the drive.
+DirChange( cFolder ) -> nError | Changes the current folder, 0 is success.
+DirRemove( cFolder ) -> nError | Deletes an empty folder, 0 is success.
+DiskChange( cDrive ) -> lDone | Makes a drive current (Windows).
+DiskName() -> cDrive | Current drive letter, "" without drives.
+DiskSpace( [nDrive] ) -> nBytes | Bytes available on a drive, 1 is A:.
+FClose( nHandle ) -> lDone | Closes a file.
+FCreate( cFile, [nAttr] ) -> nHandle | Creates a file, -1 on an error.
+FErase( cFile ) -> nError | Deletes a file, 0 is success.
+FError() -> nError | Error of the last file function, 0 is success.
+File( cMask ) -> lExists | Whether a file exists.
+FOpen( cFile, [nMode] ) -> nHandle | Opens a file, -1 on an error.
+FRead( nHandle, @cBuffer, nBytes, [nOffset] ) -> nRead | Reads bytes to a variable.
+FReadStr( nHandle, nBytes ) -> cData | Reads bytes up to Chr(0).
+FRename( cOld, cNew ) -> nError | Renames a file, 0 is success.
+FSeek( nHandle, nOffset, [nOrigin] ) -> nPos | Moves in a file.
+FWrite( nHandle, cData, [nBytes], [nOffset] ) -> nWritten | Writes bytes.
+hb_FCommit( nHandle ) -> NIL | Writes a file to the disk.
+hb_FCreate( cFile, [nAttr], [nFlags] ) -> nHandle | Creates a file with sharing flags.
+hb_DiskSpace( [cPath | nDrive], [nType] ) -> nBytes | Bytes available, free, used or total.
+hb_F_Eof( nHandle ) -> nEof | Whether a file is at its end, 0 is no.
+hb_MemoWrit( cFile, cText ) -> lDone | Writes a file without Chr(26) at the end.
+hb_OSDriveSeparator() -> cChar | Character after a drive letter.
+hb_OSFileMask() -> cMask | Mask of all files.
+hb_OSNewLine() -> cEol | Line break of the system.
+hb_OSPathListSeparator() -> cChar | Separator of folders in PATH.
+hb_OSPathSeparator() -> cChar | Separator of folders in a path.
+IsDirectory( cName ) -> lExists | Whether a folder exists.
+IsDisk( cDrive ) -> lReady | Whether a drive is ready (Windows).
+MakeDir( cFolder ) -> nError | Makes a folder, 0 is success.
+MemoRead( cFile ) -> cText | Whole file as a string.
+MemoWrit( cFile, cText, [lEofMark] ) -> lDone | Writes a string to a file.
+
+# Tables
+Alias( [nArea] ) -> cAlias | Alias of a work area.
+Bof() -> lStart | Whether a skip went before the first record.
+DbAppend( [lReleaseLocks] ) -> NIL | Adds a record.
+DbClearFilter() -> NIL | Removes the filter.
+DbClearFil() -> NIL | DbClearFilter() by its 10-character Clipper name.
+DbClearIndex() -> NIL | Closes indexes.
+DbClearRelation() -> NIL | Removes relations.
+DbCloseAll() -> NIL | Closes all tables.
+DbCloseArea() -> NIL | Closes the table.
+DbCommit() -> NIL | Writes the table to the disk.
+DbCommitAll() -> NIL | Writes all tables to the disk.
+DbCreate( cFile, aStruct, [cDriver], [lNew], [cAlias], [cDelim], [cCodePage] ) -> lDone | Creates a table; the structure has name, type, length and decimals.
+DbCreateIndex( cBag, cKeyExpr, bKey, [lUnique], [cOrder] ) -> NIL | Creates an index.
+DbDelete() -> NIL | Marks the record as deleted.
+DbEval( bBlock, [bFor], [bWhile], [nNext], [nRecord], [lRest] ) -> NIL | Evaluates a codeblock for records.
+Dbf() -> cAlias | Alias of the work area.
+DbFilter() -> cFilter | Text of the filter.
+DbGoBottom() -> NIL | Goes to the last record.
+DbGoto( xRecord ) -> NIL | Goes to a record by its number.
+DbGoTop() -> NIL | Goes to the first record.
+DbInfo( nIndex, [xNewValue] ) -> xValue | Information on the table (`DBI_...` of dbinfo.ch).
+DbOrderInfo( nInfo, [xBag], [xOrder], [xNewValue] ) -> xValue | Information on an index (`DBOI_...` of dbinfo.ch).
+DbRecall() -> NIL | Removes the deleted mark of the record.
+DbReindex() -> NIL | Rebuilds indexes.
+DbRelation( [nRelation] ) -> cExpr | Expression of a relation.
+DbRLock( [xRecord] ) -> lLocked | Locks a record and keeps other locks.
+DbRLockList() -> aRecords | Locked records.
+DbRSelect( [nRelation] ) -> nArea | Work area of the child of a relation.
+DbRUnlock( [xRecord] ) -> NIL | Unlocks a record.
+DbSeek( xKey, [lSoftSeek], [lLast] ) -> lFound | Finds a key in the index.
+DbSelectArea( xArea ) -> NIL | Selects a work area by its number or alias.
+DbSelectAr( xArea ) -> NIL | DbSelectArea() by its 10-character Clipper name.
+DbSetDriver( [cDriver] ) -> cOldDriver | Default table driver.
+DbSetFilter( bFilter, [cFilter] ) -> NIL | Sets the filter.
+DbSetIndex( cIndex ) -> NIL | Opens an index.
+DbSetOrder( nOrder ) -> NIL | Selects the controlling index.
+DbSetRelation( xArea, bRelation, [cRelation], [lScoped] ) -> NIL | Links a child table to this one.
+DbSkip( [nRecords] ) -> NIL | Moves by records.
+DbStruct() -> aStruct | Structure of the table: name, type, length, decimals.
+DbTableExt() -> cExt | Extension of table files.
+DbUnlock() -> NIL | Unlocks the table and its records.
+DbUnlockAll() -> NIL | Unlocks all tables.
+DbUseArea( [lNew], [cDriver], cFile, [cAlias], [lShared], [lReadOnly], [cCodePage] ) -> NIL | Opens a table.
+Deleted() -> lDeleted | Whether the record is marked as deleted.
+Eof() -> lEnd | Whether the table is past the last record.
+FCount() -> nFields | Number of fields.
+Field( nField ) -> cName | Name of a field.
+FieldDec( nField ) -> nDecimals | Decimals of a field.
+FieldGet( nField ) -> xValue | Value of a field by its number.
+FieldLen( nField ) -> nLength | Length of a field.
+FieldName( nField ) -> cName | Name of a field.
+FieldPos( cName ) -> nField | Number of a field, 0 when it is missing.
+FieldPut( nField, xValue ) -> xValue | Sets a field by its number.
+FieldType( nField ) -> cType | Type of a field.
+FLock() -> lLocked | Locks the whole table.
+Found() -> lFound | Whether the last search found a record.
+hb_FieldDec( nField ) -> nDecimals | Decimals of a field.
+hb_FieldLen( nField ) -> nLength | Length of a field.
+hb_FieldType( nField ) -> cType | Type of a field.
+hb_RddInfo( nIndex, [xNewValue], [cDriver] ) -> xValue | Setting of a table driver.
+Header() -> nBytes | Length of the header of the table.
+IndexExt() -> cExt | Extension of index files.
+IndexKey( [nOrder] ) -> cExpr | Key expression of an index.
+IndexOrd() -> nOrder | Number of the controlling index.
+LastRec() -> nRecords | Number of records of the table.
+Lock() -> lLocked | Locks the record, as RLock().
+LUpdate() -> dDate | Date of the last change of the table.
+NetErr( [lNew] ) -> lError | Whether the last USE or APPEND failed because of other users.
+OrdBagClear( cBag ) -> lDone | Closes an index file.
+OrdBagExt() -> cExt | Extension of index files.
+OrdBagName( [xOrder] ) -> cFile | File of an index.
+OrdCondSet( [cFor], [bFor], [lAll], [bWhile], [bEval], [nEvery], ... ) -> lDone | Conditions of the next OrdCreate().
+OrdCount( [cBag] ) -> nCount | Number of open indexes.
+OrdCreate( cBag, [cTag], cKeyExpr, [bKey], [lUnique] ) -> NIL | Creates an index.
+OrdCustom( [xOrder], [cBag], [lNewCustom] ) -> lOld | Whether keys are added only by OrdKeyAdd().
+OrdDescend( [xOrder], [cBag], [lNewDescend] ) -> lOld | Whether the index goes from the last key.
+OrdDestroy( xOrder, [cBag] ) -> lDone | Deletes a tag.
+OrdFindRec( nRecNo, [lCurrentRec] ) -> lFound | Finds the key of a record.
+OrdFor( [xOrder], [cBag] ) -> cExpr | FOR condition of an index.
+OrdIsUnique( [xOrder], [cBag] ) -> lUnique | Whether an index is unique.
+OrdKey( [xOrder], [cBag] ) -> cExpr | Key expression of an index.
+OrdKeyAdd( [xOrder], [cBag], [xKey] ) -> lDone | Adds a key to a custom index.
+OrdKeyCount( [xOrder], [cBag] ) -> nKeys | Number of keys.
+OrdKeyDel( [xOrder], [cBag], [xKey] ) -> lDone | Deletes a key of a custom index.
+OrdKeyGoto( nKeyNo ) -> lDone | Goes to a key by its position.
+OrdKeyNo( [xOrder], [cBag] ) -> nKeyNo | Position of the record in the index.
+OrdKeyRelPos( [nNewPos] ) -> nPos | Relative position in the index from 0 to 1.
+OrdKeyVal() -> xKey | Key of the record.
+OrdListAdd( cBag, [cOrder] ) -> NIL | Opens an index file.
+OrdListClear() -> NIL | Closes indexes.
+OrdListRebuild() -> NIL | Rebuilds indexes.
+OrdName( [nOrder], [cBag] ) -> cName | Name of an index.
+OrdNumber( [cOrder], [cBag] ) -> nOrder | Number of an index.
+OrdScope( nScope, [xValue] ) -> xOldValue | Range of keys: 0 is the top, 1 the bottom.
+OrdSetFocus( [xOrder], [cBag] ) -> cOldOrder | Selects the controlling index.
+OrdSkipRaw( [nToSkip] ) -> lDone | Moves in the index without the filter.
+OrdSkipUnique( [nDirection] ) -> lDone | Moves to the next different key.
+OrdWildSeek( cPattern, [lContinue], [lBackward] ) -> lFound | Finds a key by a pattern with `*` and `?`.
+RddInfo( nIndex, [xNewValue], [cDriver] ) -> xValue | Setting of a table driver (`RDDI_...` of dbinfo.ch).
+RddList( [nType] ) -> aDrivers | Known table drivers.
+RddName() -> cDriver | Driver of the table.
+RddSetDefault( [cDriver] ) -> cOldDriver | Default table driver.
+RecCount() -> nRecords | Number of records of the table.
+RecNo() -> nRecord | Number of the current record.
+RecSize() -> nBytes | Length of a record.
+RLock() -> lLocked | Locks the record.
+Select( [xArea] ) -> nArea | Number of the work area, or of an alias.
+Used() -> lUsed | Whether a table is open in the work area.
+__dbApp( cFile, [aFields], [bFor], [bWhile], [nNext], [nRecord], [lRest], [cDriver] ) -> lDone | APPEND FROM.
+__dbArrange( nArea, aStruct, [bFor], [bWhile], [nNext], [nRecord], [lRest], [aFields] ) -> lDone | Copies sorted records (SORT).
+__dbClearRelation() -> NIL | Removes relations.
+__dbContinue() -> NIL | Finds the next record of LOCATE (CONTINUE).
+__dbCopy( cFile, [aFields], [bFor], [bWhile], [nNext], [nRecord], [lRest], [cDriver] ) -> lDone | COPY TO.
+__dbLocate( [bFor], [bWhile], [nNext], [nRecord], [lRest] ) -> NIL | Finds a record (LOCATE).
+__dbOpenSDF( ... ) -> lDone | Opens a text file as a table, used by COPY and APPEND.
+__dbPack( [bBlock], [nEvery] ) -> NIL | Removes deleted records (PACK).
+__dbSetFound( lFound ) -> NIL | Sets the result of Found().
+__dbSetLocate( bFor ) -> NIL | Condition for CONTINUE.
+__dbSetRelation( xArea, bRelation, [cRelation], [lScoped] ) -> NIL | Links a child table to this one.
+__dbTrans( nArea, aStruct, [bFor], [bWhile], [nNext], [nRecord], [lRest] ) -> lDone | Copies records between tables.
+__dbZap() -> NIL | Deletes all records (ZAP).
+
+# Screen
+Alert( xMessage, [aOptions], [cColor], [nDelay] ) -> nChoice | Message with buttons; 0 is Esc.
+Col() -> nCol | Column of the cursor.
+ColorSelect( nColor ) -> NIL | Selects one of the colors of SetColor().
+DbgShadow( nTop, nLeft, nBottom, nRight, [nAttr] ) -> NIL | Shadow of a box.
+DevOut( xValue, [cColor], [nRow], [nCol] ) -> NIL | Writes a value to the current device.
+DevOutPict( xValue, cPicture, [cColor], [nRow], [nCol] ) -> NIL | Writes a value by a PICTURE.
+DevPos( nRow, nCol ) -> NIL | Moves the cursor or the print head.
+__Eject() -> NIL | Form feed on the printer (EJECT).
+DispBegin() -> NIL | Keeps the output until DispEnd().
+DispBox( nTop, nLeft, nBottom, nRight, [xFrame], [cColor] ) -> NIL | Box on the screen (frames of box.ch).
+DispCount() -> nCount | Number of open DispBegin().
+DispEnd() -> NIL | Shows the output kept since DispBegin().
+DispOut( xValue, [cColor] ) -> NIL | Writes a value to the screen.
+DispOutAt( nRow, nCol, xValue, [cColor] ) -> NIL | Writes a value to a place on the screen.
+hb_ClrArea( nTop, nLeft, nBottom, nRight, nAttr ) -> NIL | Changes the color of an area.
+hb_ColorIndex( cColor, nIndex ) -> cColor | One color of a color string.
+hb_ColorToN( cColor ) -> nAttr | Color as a number.
+hb_DispBox( nTop, nLeft, nBottom, nRight, [cFrame], [xColor] ) -> NIL | Box that does not move the cursor.
+hb_DispOutAt( nRow, nCol, xValue, [xColor] ) -> NIL | Text that does not move the cursor.
+hb_GtAlert( xMessage, [aOptions], [xColorNorm], [xColorHigh], [nDelay] ) -> nChoice | Message with buttons.
+hb_GtVersion( [nType] ) -> xVersion | Terminal driver: 0 its name, 1 its description.
+hb_NToColor( nAttr ) -> cColor | Color given by a number.
+hb_Scroll( [nTop], [nLeft], [nBottom], [nRight], [nVert], [nHoriz], [xColor], [xChar] ) -> NIL | Scrolls an area and fills it.
+hb_Shadow( nTop, nLeft, nBottom, nRight, [nAttr] ) -> NIL | Shadow of a box.
+IsColor() -> lColor | Whether the terminal has colors.
+MaxCol() -> nCol | The last column of the screen.
+MaxRow() -> nRow | The last row of the screen.
+hb_gtInfo( nInfo, [xNewValue] ) -> xValue | Information about the terminal (hbgtinfo.ch); settings it cannot use are kept.
+NoSnow( [lOn] ) -> NIL | No effect, for old programs.
+OutErr( [xValues...] ) -> NIL | Writes values to the standard error output.
+OutStd( [xValues...] ) -> NIL | Writes values to the standard output.
+QOut( [xValues...] ) -> NIL | Writes values on a new line (`?`).
+PCol() -> nCol | Column of the print head.
+PRow() -> nRow | Row of the print head.
+QQOut( [xValues...] ) -> NIL | Writes values (`??`).
+RestScreen( [nTop], [nLeft], [nBottom], [nRight], cScreen, [lNoCheck] ) -> NIL | Shows a saved area.
+Row() -> nRow | Row of the cursor.
+SaveScreen( [nTop], [nLeft], [nBottom], [nRight], [lNoCheck] ) -> cScreen | Saves an area of the screen.
+Scroll( [nTop], [nLeft], [nBottom], [nRight], [nVert], [nHoriz] ) -> NIL | Scrolls or clears an area.
+ScrollFixed( nTop, nLeft, nBottom, nRight, [nRows], [nCols] ) -> NIL | Scrolls an area exactly as given.
+SetBlink( [lOn] ) -> lOld | Whether `*` in a color blinks.
+SetColor( [cColor] ) -> cOldColor | Colors of the screen: standard, enhanced, ..., unselected.
+SetCursor( [nStyle] ) -> nOldStyle | Shape of the cursor (`SC_...` of setcurs.ch).
+SetMode( nRows, nCols ) -> lDone | Changes the size of the screen.
+SetPos( nRow, nCol ) -> nRow | Moves the cursor.
+SetPosBS() -> NIL | Moves the cursor one column to the right.
+SetPrc( nRow, nCol ) -> NIL | Sets the row and column of the print head.
+Tone( nFrequency, nDuration ) -> NIL | Sound; the duration is in 1/18 s.
+__AtPrompt( nRow, nCol, cPrompt, [xMessage], [cColor] ) -> lDone | Item of a menu (@ ... PROMPT).
+__Box( nTop, nLeft, nBottom, nRight, cFrame ) -> NIL | Box on the screen.
+__BoxD( nTop, nLeft, nBottom, nRight ) -> NIL | Box with a double line.
+__BoxS( nTop, nLeft, nBottom, nRight ) -> NIL | Box with a single line.
+__MenuTo( bVariable, cVariable ) -> nChoice | Menu of the items (MENU TO).
+__XRestScreen() -> NIL | RESTORE SCREEN.
+__XSaveScreen() -> NIL | SAVE SCREEN.
+
+# Keyboard and mouse
+AChoice( nTop, nLeft, nBottom, nRight, acItems, [xSelect], [xUserFunc], [nItem], [nRow] ) -> nChoice | Choice from a list; 0 is Esc.
+hb_KeyPut( xKeys ) -> NIL | Adds keys to the keyboard buffer.
+hb_SetLastKey( nKey ) -> nOldKey | Sets the result of LastKey().
+Inkey( [nSeconds], [nEventMask] ) -> nKey | Waits for a key; 0 waits without a limit.
+LastKey( [nEventMask] ) -> nKey | The last key read.
+MCol() -> nCol | Column of the mouse.
+MDblClk( [nMilliseconds] ) -> nOld | Time of a double click.
+MHide() -> NIL | Hides the mouse cursor.
+MLeftDown() -> lDown | Whether the left button is down.
+MPresent() -> lMouse | Whether there is a mouse.
+MRestState( cState ) -> NIL | Restores the state of the mouse.
+MRightDown() -> lDown | Whether the right button is down.
+MRow( [lAbsolute] ) -> nRow | Row of the mouse.
+MSaveState() -> cState | Saves the state of the mouse.
+MSetBounds( [nTop], [nLeft], [nBottom], [nRight] ) -> NIL | Area of the mouse.
+MSetCursor( [lVisible] ) -> lOld | Whether the mouse cursor is visible.
+MSetPos( nRow, nCol ) -> NIL | Moves the mouse.
+MShow() -> NIL | Shows the mouse cursor.
+NextKey( [nEventMask] ) -> nKey | The next key in the buffer, which stays there.
+NumButtons() -> nButtons | Number of mouse buttons.
+SetInkeyAfterBlock( [bBlock] ) -> bOld | Codeblock that can change each key read.
+SetInkeyBeforeBlock( [bBlock] ) -> bOld | Codeblock evaluated before each wait for a key.
+SetKey( nKey, [bAction], [bCondition] ) -> bOldAction | Codeblock called by a key in wait states.
+SetMouse( [lVisible], [nRow], [nCol] ) -> lOld | Shows and moves the mouse cursor.
+__Accept( [cPrompt] ) -> cText | Reads a line (ACCEPT).
+__AcceptStr() -> cText | The last line read by ACCEPT.
+__Keyboard( [xKeys], [lNoClear] ) -> NIL | Fills the keyboard buffer (KEYBOARD).
+__SetFunction( nFunctionKey, [cText] ) -> NIL | Text typed by a function key (SET FUNCTION).
+__Wait( [xPrompt] ) -> cKey | Waits for a key (WAIT).
+hb_IdleAdd( bBlock ) -> nHandle | Adds a background task run while the program waits for a key.
+hb_IdleDel( nHandle ) -> bBlock | Removes a background task.
+hb_IdleState() -> NIL | Runs the background tasks once.
+hb_IdleSleep( nSeconds ) -> NIL | Waits, running the background tasks.
+
+# Windows (CA-Clipper Tools)
+CtwInit() -> nHandle | Starts the window system.
+CtwLastKey( [nNewKey] ) -> nKey | The last key of window functions.
+GetClearA() -> nAttr | Color for clearing.
+GetClearB() -> nChar | Character for clearing.
+SetClearA( [xColor] ) -> cEmpty | Color for clearing.
+SetClearB( [xChar] ) -> cEmpty | Character for clearing.
+WAClose() -> nHandle | Closes all windows.
+WAlias( nHandle ) -> nHandle | Handle of the window under another number.
+WBoard( [nTop], [nLeft], [nBottom], [nRight] ) -> nError | Area where windows may be.
+WBox( [xFrame], [xColor] ) -> nHandle | Frame around the window.
+WCenter( [lCenter] ) -> nHandle | Centers the window or brings it back.
+WClose() -> nHandle | Closes the window.
+WCol( [lCenter] ) -> nCol | Left column of the window.
+WFCol( [lCenter] ) -> nCol | Left column of the formatted area.
+WFLastCol() -> nCol | Right column of the formatted area.
+WFLastRow() -> nRow | Bottom row of the formatted area.
+WFormat( [nTop], [nLeft], [nBottom], [nRight] ) -> nHandle | Usable area inside the window.
+WFRow( [lCenter] ) -> nRow | Top row of the formatted area.
+WLastCol() -> nCol | Right column of the window.
+WLastRow() -> nRow | Bottom row of the window.
+WList() -> aHandles | Open windows.
+WMode( [lTop], [lLeft], [lBottom], [lRight] ) -> nError | Which edges of the screen windows may cross.
+WMove( nTop, nLeft ) -> nHandle | Moves the window.
+WNum() -> nHandle | The highest window handle.
+WOpen( nTop, nLeft, nBottom, nRight, [lClear], [xColor] ) -> nHandle | Opens a window.
+WRow( [lCenter] ) -> nRow | Top row of the window.
+WSelect( [nHandle] ) -> nHandle | Selects a window, 0 is the screen.
+WSetMove( [lMove] ) -> lOld | Whether keys move windows.
+WSetShadow( [xColor] ) -> nOld | Color of window shadows.
+WStep( nRows, nCols ) -> nError | Step of moving windows by keys.
+_WStack() -> aHandles | Open windows.
+
+# Clipper Tools: strings, numbers, dates and tokens
+AddMonth( [dDate], nMonths ) -> dDate | The same day nMonths later, the last day of a shorter month.
+AscPos( cString, [nPos] ) -> nCode | Code of the character at a position (the last by default).
+Atan( nNumber ) -> nRadians | Arc tangent.
+AtRepl( cSearch, cString, [cReplace], [nCounter], [lOnlyNth], [nIgnore] ) -> cResult | Replaces matches of a substring.
+AtToken( cString, [cSeparators], [nToken], [nSkip] ) -> nPos | Position of a token (the last by default).
+BoM( [dDate] ) -> dDate | First day of the month.
+BoQ( [dDate] ) -> dDate | First day of the quarter.
+BoY( [dDate] ) -> dDate | First day of the year.
+Ceiling( nNumber ) -> nInteger | Smallest integer not below the number.
+Center( [cText], [nWidth], [cFill], [lMode] ) -> cResult | The trimmed text centred; without lMode trailing spaces are cut.
+CharMirr( cString, [lKeepSpaces] ) -> cResult | The string reversed.
+CharMix( cString1, [cString2] ) -> cResult | Characters of both strings in turn.
+CharOnly( cSet, cString ) -> cResult | Keeps only the characters of the set.
+CharRem( cSet, cString ) -> cResult | Removes the characters of the set.
+CharRepl( cSearch, cString, cReplace, [lOnce] ) -> cResult | Replaces characters by the characters at the same place.
+ClearBit( xNumber, nBit, [nBit...] ) -> nResult | Clears bits 1..32; -1 for a bad argument.
+ColorToN( cColor ) -> nAttribute | Attribute of a colour ("W+/B").
+Cos( nRadians ) -> nCosine | Cosine.
+CountLeft( cString, [cChar] ) -> nCount | Number of the character at the start (spaces by default).
+CountRight( cString, [cChar] ) -> nCount | Number of the character at the end (spaces by default).
+Crypt( cString, cKey ) -> cResult | Encrypts or decrypts with the algorithm of CA-Tools.
+CSetAtMuPa( [lOverlap] ) -> lOld | Whether matches of the AT functions may overlap.
+CToDoW( cDay ) -> nDay | Number of a day name, 1 for Sunday.
+CToMonth( cMonth ) -> nMonth | Number of a month name.
+CToN( cNumber, [nBase], [lSigned16] ) -> nValue | Value of a number written in a base.
+DaysInMonth( nMonth, [lLeap] ) -> nDays | Days of a month.
+DaysToMonth( nMonth, [lLeap] ) -> nDays | Days of the year before a month.
+Dmy( [dDate], [lPeriod] ) -> cText | Date as "15 February 2024".
+Doy( [dDate] ) -> nDay | Day of the year.
+DToR( nDegrees ) -> nRadians | Degrees to radians.
+EoM( [dDate] ) -> dDate | Last day of the month.
+EoQ( [dDate] ) -> dDate | Last day of the quarter.
+EoY( [dDate] ) -> dDate | Last day of the year.
+Fact( nNumber ) -> nFactorial | Factorial of 0..21, -1 for others.
+Floor( nNumber ) -> nInteger | Largest integer not above the number.
+IsBit( xNumber, [nBit] ) -> lSet | Tests a bit (1 by default) of a number or hexadecimal string.
+IsLeap( [dDate] ) -> lLeap | Whether the year is a leap year.
+LastDayOM( [dDate | nMonth] ) -> nDays | Days of the month.
+Log10( nNumber ) -> nLog | Decimal logarithm.
+Mdy( [dDate] ) -> cText | Date as "February 15 2024".
+MilliSec( nDelay ) -> "" | Waits nDelay milliseconds.
+NToC( xNumber, [nBase], [nLength], [cPad] ) -> cNumber | A number written in a base (2..36).
+NToCDoW( nDay ) -> cDay | Name of a day, 1 for Sunday.
+NToCMonth( nMonth ) -> cMonth | Name of a month.
+NToColor( nAttribute, [lLetters] ) -> cColor | Colour text of an attribute.
+NumAnd( xNumber1, xNumber2, [xNumber...] ) -> nResult | Bitwise AND of 32-bit numbers.
+NumNot( xNumber ) -> nResult | The lower 16 bits inverted.
+NumOr( xNumber1, xNumber2, [xNumber...] ) -> nResult | Bitwise OR of 32-bit numbers.
+NumToken( cString, [cSeparators], [nSkip] ) -> nCount | Number of tokens.
+NumXor( xNumber1, xNumber2, [xNumber...] ) -> nResult | Bitwise XOR of 32-bit numbers.
+Pi() -> nPi | The number pi.
+PosDel( cString, [nStart], [nLength] ) -> cResult | Deletes characters, by default the last one.
+PosIns( cString, cInsert, [nStart] ) -> cResult | Inserts a string before a position.
+PosRepl( cString, cReplace, [nStart] ) -> cResult | Overwrites from a position, by default at the end.
+Quarter( [dDate] ) -> nQuarter | Quarter of the year.
+Rand( [nSeed] ) -> nNumber | Random number in 0..1.
+Random( [lMode] ) -> nNumber | Random number 0..65535, with .F. -32768..32767.
+RToD( nRadians ) -> nDegrees | Radians to degrees.
+SecToTime( [nSeconds], [lHundredths], [lThousandths] ) -> cTime | Seconds as "hh:mm:ss".
+SetAtLike( [nMode], [cWildcard] ) -> nOld | 0 exact search, 1 with a wildcard character.
+SetBit( xNumber, nBit, [nBit...] ) -> nResult | Sets bits 1..32; -1 for a bad argument.
+Sign( nNumber ) -> nSign | -1, 0 or 1.
+Sin( nRadians ) -> nSine | Sine.
+Tan( nRadians ) -> nTangent | Tangent.
+TimeToSec( [cTime] ) -> nSeconds | Seconds of "hh:mm:ss", -1 for an invalid time.
+TimeValid( cTime ) -> lValid | Whether a time "hh[:mm[:ss[:hh]]]" is valid.
+Token( cString, [cSeparators], [nToken], [nSkip], [@cPre], [@cPost] ) -> cToken | A token (the last by default).
+TokenAt( [lSeparator], [nToken], [@cEnv] ) -> nPos | Position of the current token of TokenInit().
+TokenEnd( [@cEnv] ) -> lEnd | Whether TokenNext() passed the last token.
+TokenExit() -> lReleased | Releases the tokens of TokenInit().
+TokenInit( [cString], [cSeparators], [nSkip], [@cEnv] ) -> lOk | Finds the tokens for TokenNext(); without a string rewinds.
+TokenLower( cString, [cSeparators], [nTokens], [nSkip] ) -> cResult | First letters of the tokens in lower case.
+TokenNext( cString, [nToken], [@cEnv] ) -> cToken | The next token of TokenInit().
+TokenNum( [@cEnv] ) -> nCount | Number of tokens of TokenInit().
+TokenSep( [lBehind] ) -> cSeparator | Separator before (or behind) the last token of Token().
+TokenUpper( cString, [cSeparators], [nTokens], [nSkip] ) -> cResult | First letters of the tokens in upper case.
+ValPos( cString, [nPos] ) -> nDigit | Value of the digit at a position.
+WaitPeriod( [nHundredths] ) -> lRunning | Starts a period, then tells whether it still runs.
+Week( [dDate], [lSimple] ) -> nWeek | Week of the year.
+WoM( [dDate] ) -> nWeek | Week of the month.
+WordOnly( cSet, cString ) -> cResult | Keeps only the pairs of characters of the set.
+WordRem( cSet, cString ) -> cResult | Removes the pairs of characters of the set.
+SayDown( cText, [nDelay], [nRow], [nCol] ) -> "" | Writes the text from top to bottom, slowly.
+SayMoveIn( cText, [nDelay], [nRow], [nCol], [lBack] ) -> "" | The text slides in from the side.
+SetTime( cTime ) -> lSet | Sets the time of day of the system clock (Windows).
+
+# Clipper Tools: files and drives
+DeleteFile( cFile ) -> nError | Deletes a file, 0 or the negative system error.
+DirMake( cFolder ) -> nError | Makes a folder, 0 or the negative system error.
+DirName( [cDrive] ) -> cFolder | Current folder with a leading separator.
+DriveType( cDrive ) -> nType | 0 RAM, 2 removable, 3 fixed, 4 CD, 5 network, 9 unknown.
+FileAppend( cSource, cTarget ) -> nBytes | Appends a file to another one.
+FileAttr( [cFile] ) -> nAttr | Attributes of a file or of the last FileSeek().
+FileCClose() -> lDone | Closes the source of FileCopy() that did not fit.
+FileCCont( cTarget ) -> nBytes | Copies the rest of the source of FileCopy().
+FileCDati( [lNewMode] ) -> lOldMode | Whether FileCopy() keeps the time of the source.
+FileCOpen() -> lOpen | Whether the source of FileCopy() did not fit on the target.
+FileCopy( cSource, cTarget ) -> nBytes | Copies a file.
+FileDate( [cMask] ) -> dDate | Date of a file or of the last FileSeek().
+FileDelete( cMask, [nAttr] ) -> lDeleted | Deletes the files of a mask.
+FileMove( cOld, cNew ) -> nError | Moves a file, 0 or the negative system error.
+FileSeek( [cMask], [nAttr] ) -> cName | First file of a mask, the next one without arguments.
+FileSize( [cMask], [nAttr] ) -> nBytes | Size of a file or of the last FileSeek(), -1 if none.
+FileTime( [cMask] ) -> cTime | Time of a file or of the last FileSeek().
+NetDisk( cDrive ) -> lNetwork | Whether a drive is on the network.
+NumDiskL() -> nDrives | Number of drive letters.
+RenameFile( cOld, cNew ) -> nError | Renames a file, 0 or the negative system error.
+SetFAttr( cFile, [nAttr] ) -> nError | Sets the attributes of a file (Windows).
+SetFDaTi( cFile, [dDate], [cTime] ) -> lDone | Sets the date and time of a file.
+Network() -> lNetwork | Whether a network is installed (Windows).
+PrintReady( [nPort] ) -> lReady | Whether the printer on LPTn is ready.
+IsPrinter( [cPrinter] ) -> lReady | Whether the printer or port is ready.
+
+# Clipper Tools: the rest of the string functions
+AddAscii( cString, nValue, [nPosition], [lCarryOver] ) -> cResult | Adds to the character at a position (the last by default).
+AfterAtNum( cSearch, cString, [nCounter], [nIgnore] ) -> cResult | The rest of the string behind a match (the last by default).
+AsciiSum( cString ) -> nSum | Sum of the character codes.
+AtAdjust( cSearch, cString, nColumn, [nCounter], [nIgnore], [cnFill] ) -> cResult | Moves the string from a match to a column.
+AtNum( cSearch, cString, [nCounter], [nIgnore] ) -> nPos | Position of a match (the last by default).
+BeforAtNum( cSearch, cString, [nCounter], [nIgnore] ) -> cResult | The string before a match (the last by default).
+CharAdd( cString1, cString2 ) -> cResult | Adds the codes of the characters, the second string repeats.
+CharAnd( cString1, cString2 ) -> cResult | Combines the characters with AND, the second string repeats.
+CharEven( cString ) -> cResult | Characters at even positions.
+CharHist( cString ) -> aCounts | Counts of the 256 characters.
+CharList( cString ) -> cResult | The different characters in order of appearance.
+CharNoList( cString ) -> cResult | The characters that are not in the string.
+CharNot( cString ) -> cResult | Inverts all bits of the characters.
+CharOdd( cString ) -> cResult | Characters at odd positions.
+CharOne( [cSet], cString ) -> cResult | Successive equal characters only once.
+CharOr( cString1, cString2 ) -> cResult | Combines the characters with OR, the second string repeats.
+CharPack( cString, [nMethod] ) -> cPacked | Packs repeated characters (method 0 or 1).
+CharRela( cSearch1, cString1, cSearch2, cString2 ) -> nPos | First position where both strings have their match.
+CharRelRep( cSearch1, cString1, cSearch2, cString2, cReplace ) -> cResult | Replaces in the second string at the positions of CharRela().
+CharRLL( cString, nBits ) -> cResult | Rotates the bits of the characters to the left.
+CharRLR( cString, nBits ) -> cResult | Rotates the bits of the characters to the right.
+CharSHL( cString, nBits ) -> cResult | Shifts the bits of the characters to the left.
+CharSHR( cString, nBits ) -> cResult | Shifts the bits of the characters to the right.
+CharSList( cString ) -> cResult | The different characters in order of code.
+CharSort( cString, [nElementLen], [nCompareLen], [nIgnore], [nElementOffset], [nSortLen], [lDescending] ) -> cResult | Sorts the elements of a string.
+CharSpread( cString, nLength, [cnChar] ) -> cResult | Spreads the words of a string to a length.
+CharSub( cString1, cString2 ) -> cResult | Subtracts the codes of the characters, the second string repeats.
+CharSwap( cString ) -> cResult | Exchanges the characters of each pair.
+CharUnpack( cPacked, [nMethod] ) -> cString | The string packed by CharPack().
+CharXor( cString1, cString2 ) -> cResult | Combines the characters with XOR, the second string repeats.
+CheckSum( cString ) -> nSum | Check sum of a string.
+CSetRef( [lNoResult] ) -> lOld | Whether functions that change an argument by reference return nothing.
+Expand( cString, [ncCount], [cnChar] ) -> cResult | Inserts characters between the characters of a string.
+JustLeft( cString, [cnChar] ) -> cResult | Moves leading characters to the end.
+JustRight( cString, [cnChar] ) -> cResult | Moves trailing characters to the beginning.
+Like( cPattern, cString ) -> lMatch | Whether the whole string matches a pattern with * and ?.
+MaxLine( cText ) -> nLength | Length of the longest line.
+NumAt( cSearch, cString, [nIgnore] ) -> nCount | Number of matches.
+NumLine( cText, [nWidth] ) -> nLines | Number of lines cut at a width (80 by default).
+PadLeft( cString, nLength, [cnChar] ) -> cResult | Fills or cuts the string on the left.
+PadRight( cString, nLength, [cnChar] ) -> cResult | Fills or cuts the string on the right.
+PosAlpha( cString, [lMode], [nIgnore] ) -> nPos | First letter, with lMode the first other character.
+PosChar( cString, cnChar, [nPosition] ) -> cResult | Replaces the character at a position (the last by default).
+PosDiff( cString1, cString2, [nIgnore] ) -> nPos | First position where the strings differ.
+PosEqual( cString1, cString2, [nCompare], [nIgnore] ) -> nPos | First position from which the strings are equal.
+PosLower( cString, [lMode], [nIgnore] ) -> nPos | First lower-case letter, with lMode the first other character.
+PosRange( cFrom, cTo, cString, [lMode], [nIgnore] ) -> nPos | First character of a range, with lMode the first other one.
+PosUpper( cString, [lMode], [nIgnore] ) -> nPos | First upper-case letter, with lMode the first other character.
+RangeRem( cnFrom, cnTo, cString ) -> cResult | Removes a range of characters.
+RangeRepl( cnFrom, cnTo, cString, cnChar ) -> cResult | Replaces a range of characters.
+RemAll( cString, [cnChar] ) -> cResult | Removes characters on both sides.
+RemLeft( cString, [cnChar] ) -> cResult | Removes characters on the left.
+RemRight( cString, [cnChar] ) -> cResult | Removes characters on the right.
+ReplAll( cString, cnNew, [cnOld] ) -> cResult | Replaces leading and trailing characters.
+ReplLeft( cString, cnNew, [cnOld] ) -> cResult | Replaces leading characters.
+ReplRight( cString, cnNew, [cnOld] ) -> cResult | Replaces trailing characters.
+RestToken( cEnv ) -> cOldEnv | Puts back the tokens of SaveToken().
+SaveToken() -> cEnv | The tokens of TokenInit() as a string.
+StrDiff( cString1, cString2, [nReplace], [nDelete], [nInsert] ) -> nDistance | Price of changing one string to the other.
+StrSwap( @cString1, @cString2 ) -> cNull | Exchanges the beginnings of two strings.
+TabExpand( cString, [nWidth], [cnFill], [cEOL], [cnTab], [lIgnore141] ) -> cResult | Replaces tabs with spaces.
+TabPack( cString, [nWidth], [cnFill], [cEOL], [cnTab], [lIgnore141] ) -> cResult | Replaces spaces with tabs.
+WordOne( cSet, cString ) -> cResult | Successive equal pairs of characters only once.
+WordRepl( cSearch, cString, cReplace, [lMode] ) -> cResult | Replaces pairs of characters.
+WordSwap( cString, [lCharSwap] ) -> cResult | Exchanges the pairs in each four characters.
+WordToChar( cSearch, cString, cReplace ) -> cResult | Replaces pairs of characters with single ones.
+
+# Clipper Tools: the rest of the numbers and conversions
+ACos( nCosine ) -> nRadians | Arc cosine.
+ASin( nSine ) -> nRadians | Arc sine.
+Atn2( nSine, nCosine ) -> nRadians | Angle of a point.
+BitToC( nInteger, cPattern, [lSpaces] ) -> cResult | Characters of the pattern whose bits are set.
+Blank( xValue, [lSpaces] ) -> xEmpty | Empty value of the same type.
+Celsius( nFahrenheit ) -> nCelsius | Converts a temperature.
+Complement( xValue ) -> xOpposite | Opposite value for descending indexes.
+CosH( nArea ) -> nCosine | Hyperbolic cosine.
+Cot( nRadians ) -> nCotangent | Cotangent.
+CToBit( cString, cPattern ) -> nInteger | Bits of the characters of the pattern in the string.
+CToF( cNumber ) -> nNumber | Number from the eight bytes of FToC().
+Exponent( nNumber ) -> nExponent | Power of two of a number.
+Fahrenheit( nCelsius ) -> nFahrenheit | Converts a temperature.
+FToC( nNumber ) -> cNumber | The eight bytes of a number.
+FV( nDeposit, nInterest, nPeriods ) -> nCapital | Capital saved by regular deposits.
+GetPrec() -> nDigits | Precision of SetPrec().
+Infinity( [lLargest] ) -> nNumber | The largest number.
+IntNeg( xNumber, [l32bit] ) -> nNumber | Integer read with a sign.
+IntPos( xNumber, [l32bit] ) -> nNumber | Integer read without a sign.
+InvertAttr( cnColor ) -> nAttribute | Exchanges the foreground and the background of a color.
+LToC( lValue ) -> cValue | "T" or "F".
+LToN( lValue ) -> nValue | 1 or 0.
+Mantissa( nNumber ) -> nMantissa | Mantissa of a number, 1 to 2.
+Nul( [xAnything] ) -> cNull | An empty string.
+NumAndX( [nBits], xNumber1, xNumber2, ... ) -> nResult | AND of numbers of 1 to 32 bits.
+NumCount( [nNumber], [lSet] ) -> nCounter | Adds to a counter, or sets it.
+NumHigh( xNumber ) -> nByte | The higher byte of 16 bits.
+NumLow( xNumber ) -> nByte | The lower byte.
+NumMirr( xNumber, [l8bit] ) -> nResult | 16 or 8 bits in the opposite order.
+NumMirrX( [nBits], xNumber ) -> nResult | Bits in the opposite order.
+NumNotX( [nBits], xNumber ) -> nResult | Inverted bits.
+NumOrX( [nBits], xNumber1, xNumber2, ... ) -> nResult | OR of numbers of 1 to 32 bits.
+NumRoL( xNumber, xCount, [l8bit] ) -> nResult | 16 or 8 bits rotated to the left.
+NumRoLX( [nBits], xNumber, xCount ) -> nResult | Bits rotated to the left.
+NumXorX( [nBits], xNumber1, xNumber2 ) -> nResult | XOR of numbers of 1 to 32 bits.
+Payment( nLoan, nInterest, nPeriods ) -> nPayment | Regular payment of a loan.
+Periods( nLoan, nPayment, nInterest ) -> nPeriods | Number of payments of a loan, -1 if they do not cover the interest.
+PV( nPayment, nInterest, nPeriods ) -> nLoan | Loan that the payments repay.
+Rate( nLoan, nPayment, nPeriods ) -> nInterest | Interest of a loan for one period.
+SetPrec( nDigits ) -> cNull | Precision that GetPrec() returns.
+SinH( nArea ) -> nSine | Hyperbolic sine.
+TanH( nArea ) -> nTangent | Hyperbolic tangent.
+XToC( xValue ) -> cResult | Value as a string.
+
+# Clipper Tools: colors and texts on the screen
+CharPix() -> nPoints | Height of the characters (0, no VGA card).
+CharWin( [nTop], [nLeft], [nBottom], [nRight], [cnNew], [cnOld] ) -> cNull | Replaces a character in a block.
+ClearEol( [nRow], [nCol], [cnColor], [cnChar] ) -> cNull | Clears to the end of the row.
+ClearSlow( [nDelay], [nTop], [nLeft], [nBottom], [nRight], [cnChar] ) -> cNull | Clears a block from its edges to the middle.
+ClearWin( [nTop], [nLeft], [nBottom], [nRight], [cnColor], [cnChar] ) -> cNull | Clears a block.
+ClEol( [nRow], [nCol] ) -> cNull | Clears to the end of the row in W/N.
+ClWin( [nRow], [nCol] ) -> cNull | Clears to the end of the screen in W/N.
+ColorRepl( [cnNew], [cnOld] ) -> cNull | Replaces a color on the screen.
+ColorWin( [nTop], [nLeft], [nBottom], [nRight], [cnNew], [cnOld] ) -> cNull | Replaces a color in a block.
+FileScreen( cFile, [nOffset] ) -> nBytes | Shows a screen of ScreenFile().
+InvertWin( [nTop], [nLeft], [nBottom], [nRight] ) -> cNull | Exchanges the foreground and the background in a block.
+RestCursor( nCursor ) -> cNull | Puts back the cursor of SaveCursor().
+SaveCursor() -> nCursor | Position and shape of the cursor.
+SayScreen( cText, [nRow], [nCol] ) -> cNull | Writes a text in the colors of the screen.
+SaySpread( cText, [nDelay], [nRow], [nCol] ) -> cNull | The text opens from its middle.
+ScreenAttr( [nRow], [nCol] ) -> nAttribute | Color of a character on the screen.
+ScreenFile( cFile, [lOverwrite], [nOffset], [lTruncate] ) -> nBytes | Writes the screen to a file.
+ScreenMix( cText, cAttributes, [nRow], [nCol] ) -> cNull | Writes characters with their colors.
+ScreenStr( [nRow], [nCol], [nCount] ) -> cPairs | Characters and colors from a position.
+ScreenText( [nTop], [nLeft], [nBottom], [nRight] ) -> cText | Characters of a block without colors.
+SetFont( ... ) -> nError | Font of the VGA card (-2, not supported).
+StrScreen( cPairs, [nRow], [nCol] ) -> cNull | Puts back a string of ScreenStr().
+UnTextWin( [nTop], [nLeft], [nBottom], [nRight], [cnReplace], [cnFrom], [cnTo] ) -> cNull | Replaces characters that are not text.
+VGAPalette( cnColor, nRed, nGreen, nBlue ) -> lSet | Color of the VGA card (.F., not supported).
+VideoType() -> nType | Type of the video card (0, unknown).
+WHide( [nWindow] ) -> nWindow | Takes a window from the screen.
+WLevel( [nLevel] ) -> nLevel | Level of the window: 0 below, 1 normal, 2 above.
+WShadow( [nColor] ) -> nOldColor | Shadow of the current window.
+WShow( [nWindow] ) -> nWindow | Shows a hidden window again.
+_HB_CtDspTime( nRow, nCol, [lNoSeconds], [cnColor], [l12], [lAmPm] ) -> NIL | Writes the time of ShowTime().
+__hbct_DspTime( nRow, nCol, [lNoSeconds], [cnColor], [l12], [lAmPm] ) -> NIL | Writes the time of ShowTime().
+hbct_MaxCol( [lScreen] ) -> nCol | Last column of the screen or of the window.
+hbct_MaxRow( [lScreen] ) -> nRow | Last row of the screen or of the window.
+
+# Clipper Tools: keyboard
+DSetKBIOS( [lOn] ) -> lOn | Keyboard mode of DOS (always .T.).
+GetKXLat( cKey ) -> nNewKey | Translation of a key.
+GetKXTab() -> cTable | Table of the key translations.
+hb_SetKeySave( [aKeys] ) -> aOldKeys | The SET KEY blocks, replaced when given.
+KbdStat() -> nState | State of Shift, Ctrl, Alt and the lock keys.
+KSetCaps( [lOn] ) -> lOld | State of Caps Lock, changed when given.
+KSetIns( [lOn] ) -> lOld | State of Insert, changed when given.
+KSetNum( [lOn] ) -> lOld | State of Num Lock, changed when given.
+KSetScroll( [lOn] ) -> lOld | State of Scroll Lock, changed when given.
+SetKXLat( [cKey], [cNewKey] ) -> lSet | Translates a key to another one.
+SetKXTab( [cTable] ) -> lSet | Sets the table of the key translations.
+SetLastKey( nKey ) -> cNull | Key that LastKey() returns.
+hbct_GetKXLat( nKey ) -> nNewKey | Translation of an Inkey() code.
+hbct_GetKXTab() -> hTable | Translations of the Inkey() codes.
+hbct_SetKXLat( [nKey], [nNewKey] ) -> lSet | Translates an Inkey() code to another one.
+hbct_SetKXTab( hTable ) -> lSet | Sets the translations of the Inkey() codes.
+__hbct_key_c_to_n( cKey ) -> nKey | Inkey() code of a key of ctscan.ch.
+__hbct_key_n_to_c( nKey ) -> cKey | Key of ctscan.ch of an Inkey() code.
+
+# Clipper Tools: files, network and system
+CSetArgErr( [nMode] ) -> nOldMode | Severity of errors for bad arguments (CT_ARGERR_*).
+CSetSafety( [lOn] ) -> lOld | Whether StrFile() and ScreenFile() keep existing files.
+CtCExit() -> NIL | Ends the C part of Clipper Tools (does nothing).
+CtCInit() -> lDone | Starts the C part of Clipper Tools (does nothing).
+CtExit() -> NIL | Ends Clipper Tools (does nothing).
+CtInit() -> lDone | Starts Clipper Tools (does nothing).
+EnvParam() -> cEnvironment | The environment as lines NAME=value.
+FilesMax() -> nFiles | How many files the program may open.
+FileStr( cFile, [nLength], [nOffset], [lCtrlZ] ) -> cText | Part of a file as a string.
+GetVolInfo( [cDrive] ) -> cLabel | Label of a drive.
+IsAT() -> lAT | Whether the computer is an AT (always .T.).
+NetCancel( cDevice ) -> lDone | Ends the redirection of a drive or a printer.
+NetPrinter() -> lNetwork | Whether SET PRINTER TO goes to the network.
+NetRedir( cDevice, cResource, [cPassword], [lError] ) -> lDone | Connects a drive or a printer to the network.
+NetRmtName( cDevice ) -> cResource | Network resource of a device.
+NNetwork() -> lNetWare | Whether a NetWare network is there.
+PrintSend( cnText, [nPort] ) -> nBytes | Sends a text directly to the printer port.
+PrintStat( [nPort] ) -> nState | State of the printer of DOS (0).
+SetDate( dDate ) -> lSet | Sets the date of the system clock (Windows).
+SetFCreate( [nAttribute] ) -> nOldAttribute | Attributes of the files StrFile() makes.
+SetNewDate( nYear, nMonth, nDay ) -> lSet | Sets the date of the system clock (Windows).
+SetNewTime( nHour, nMinute, nSecond ) -> lSet | Sets the time of the system clock (Windows).
+StrFile( cString, cFile, [lOverwrite], [nOffset], [lTruncate] ) -> nBytes | Writes a string to a file.
+ToolVer( [xMode] ) -> cVersion | Version of Clipper Tools.
+TrueName( cFile ) -> cPath | Full path of a file (Windows).
+VolSerial( [cDrive] ) -> nSerial | Serial number of a drive.
+Volume( [cDriveAndLabel] ) -> lDone | Sets the label of a drive (Windows).
+
+# Clipper Tools: serial ports
+COM_Break( nPort, [nMillis] ) -> lOk | Sends a break signal (100 ms by default).
+COM_Close( nPort ) -> lClosed | Drops the buffers and closes the port.
+COM_Count( nPort ) -> nBytes | Bytes waiting in the input buffer, -1 if the port is not open.
+COM_CRC( cText, [nStart], [nPolynomial] ) -> nCRC | CRC of a text (CRC-16 CCITT by default).
+COM_CTS( nPort ) -> lActive | Whether CTS is active.
+COM_DCD( nPort ) -> lActive | Whether DCD (carrier) is active.
+COM_DevName( nPort, [cDevice] ) -> cOldDevice | Device of the port, changed when given.
+COM_DosCon( cText, [nRow], [nCol] ) -> cNull | Writes a text on the console.
+COM_DSR( nPort ) -> lActive | Whether DSR is active.
+COM_DTR( nPort, [lNew] ) -> lOld | State of DTR, changed when given.
+COM_ErrChr( nPort, [xChar] ) -> lChanged | Character for errors (not supported).
+COM_Event( nPort, nMode ) -> nCode | Background events (not supported).
+COM_Flush( nPort ) -> lOk | Drops the input buffer.
+COM_GetIO( nPort ) -> NIL | Hardware address of DOS (not supported).
+COM_GetIRQ( nPort ) -> NIL | Interrupt of DOS (not supported).
+COM_Hard( nPort, [lNew], [lDtrDsr] ) -> lOld | Hardware handshake RTS/CTS or DTR/DSR.
+COM_Init( nPort, [nBaud], [cParity], [nData], [nStop] ) -> lOk | Speed, parity, data and stop bits.
+COM_Key( nPort, [nKey1], [nKey2] ) -> lActive | Keys from the port (not supported).
+COM_LSR( nPort ) -> nLSR | Line status register (LSR_*).
+COM_MCR( nPort, [nMCR] ) -> nOldMCR | Modem control register (MCR_*).
+COM_MSR( nPort ) -> nMSR | Modem status register (MSR_*).
+COM_Num() -> nMax | Highest serial port of the system.
+COM_Open( nPort, [nBufferIn], [nBufferOut], [lTrapMode] ) -> lOk | Opens a serial port.
+COM_Read( nPort, [nLength], [lNoDelete] ) -> cData | What has arrived, without waiting.
+COM_Remote( nPort, [xChar] ) -> lActive | Character that drops the buffer (not supported).
+COM_RTS( nPort, [lNew] ) -> lOld | State of RTS, changed when given.
+COM_Ring( nPort ) -> lActive | Whether the ring indicator is active.
+COM_SCount( nPort ) -> nBytes | Bytes waiting in the output buffer.
+COM_Send( nPort, cText|nChar ) -> nNotSent | Sends data; the number of bytes not sent.
+COM_SetIO( nPort, nAddress ) -> NIL | Hardware address of DOS (not supported).
+COM_SetIRQ( nPort, nIRQ ) -> NIL | Interrupt of DOS (not supported).
+COM_SFlush( nPort ) -> lOk | Drops the output buffer.
+COM_SKey( [nPort], [xKey1], [xKey2] ) -> lActive | Keys from the port (not supported).
+COM_SMode( nPort ) -> nMode | What holds the sending (SMODE_*).
+COM_Soft( nPort, [lNew], [cXON], [cXOFF] ) -> lOld | XON/XOFF handshake.
+COM_Soft_R( nPort, [lXOFF] ) -> lXOFF | Whether the sending waits for XON.
+COM_Soft_S( nPort ) -> lXOFF | Whether XOFF was sent.
+XMoBlock( cText, nBlock, [lCRC], [nMode] ) -> cBlock | XModem block of 128 or 1024 bytes.
+XMoCheck( cBlock, [lCRC] ) -> nBlock | Number of a correct XModem block, -1 otherwise.
+ZeroInsert( cText ) -> cBlock | Inserts a 0 bit after five 1 bits (HDLC).
+ZeroRemove( cBlock ) -> cText | Removes the bits ZeroInsert() inserted.
+
+# SIx Driver
+_sx_StrCompress( cText ) -> cData | Compresses a string the way of SIx (Sx_Compress()).
+_sx_StrDecompress( cData ) -> cText | Decompresses a string of Sx_Compress().
+Sx_FCompress( cSource, cTarget ) -> lDone | Compresses a file the way of SIx.
+Sx_FDecompress( cSource, cTarget ) -> lDone | Decompresses a file of Sx_FCompress().
+Sx_Version( [nInfo] ) -> cVersion | Version of the SIx functions; 1 date, 2 time, 3 full name.
+__SxEnCrypt( cData, cKey ) -> cData | Encrypts a string the way of SIx (Sx_Encrypt()).
+__SxDeCrypt( cData, cKey ) -> cData | Decrypts a string of Sx_Encrypt().
+
+# Harbour functions
+hb_ATokens( cLine, [cDelim], [lSkipQuotes], [lDoubleQuoteOnly] ) -> aTokens | Splits a line into tokens.
+hb_TokenCount( cLine, [cDelim], [lSkipQuotes], [lDoubleQuoteOnly] ) -> nCount | Number of tokens.
+hb_TokenGet( cLine, nToken, [cDelim], [lSkipQuotes], [lDoubleQuoteOnly] ) -> cToken | One token.
+hb_BitAnd( nValue1, nValue2 ) -> nResult | Bitwise AND.
+hb_BitOr( nValue1, nValue2 ) -> nResult | Bitwise OR.
+hb_BitXor( nValue1, nValue2 ) -> nResult | Bitwise exclusive OR.
+hb_BitNot( nValue ) -> nResult | Bitwise NOT.
+hb_BitTest( nValue, nBit ) -> lSet | Whether a bit (from 0) is set.
+hb_BitIsSet( nValue, nBit ) -> lSet | Whether a bit (from 0) is set.
+hb_BitSet( nValue, nBit ) -> nResult | Sets a bit.
+hb_BitReset( nValue, nBit ) -> nResult | Clears a bit.
+hb_BitShift( nValue, nShift ) -> nResult | Shifts left (positive) or right (negative).
+NumToHex( nNumber, [nLength] ) -> cHex | Hexadecimal digits of a number.
+hb_NumToHex( nNumber, [nLength] ) -> cHex | Hexadecimal digits of a number.
+HexToNum( cHex ) -> nNumber | Value of hexadecimal digits.
+hb_HexToNum( cHex ) -> nNumber | Value of hexadecimal digits.
+Bin2W( cBuffer ) -> nNumber | Unsigned 16-bit number from two bytes.
+Bin2I( cBuffer ) -> nNumber | Signed 16-bit number from two bytes.
+Bin2L( cBuffer ) -> nNumber | Signed 32-bit number from four bytes.
+Bin2U( cBuffer ) -> nNumber | Unsigned 32-bit number from four bytes.
+I2Bin( nNumber ) -> cBuffer | Two bytes of a 16-bit number.
+W2Bin( nNumber ) -> cBuffer | Two bytes of a 16-bit number.
+L2Bin( nNumber ) -> cBuffer | Four bytes of a 32-bit number.
+U2Bin( nNumber ) -> cBuffer | Four bytes of a 32-bit number.
+Descend( xValue ) -> xDescending | A value that sorts the other way (index keys).
+hb_ntos( nNumber ) -> cNumber | The number as text without spaces.
+hb_LeftEq( cString, cStart ) -> lStarts | Whether the string begins with cStart.
+hb_LeftEqI( cString, cStart ) -> lStarts | The same without regard to case.
+hb_IsEvalItem( xValue ) -> lEval | Whether Eval() can run the value.
+hb_FNameDir( cFile ) -> cDir | Directory of a file name.
+hb_FNameName( cFile ) -> cName | Name without directory and extension.
+hb_FNameExt( cFile ) -> cExt | Extension with its dot.
+hb_FNameNameExt( cFile ) -> cNameExt | Name with its extension.
+hb_FNameExtSet( cFile, [cExt] ) -> cFile | File name with another extension.
+hb_cdpExists( cId ) -> lExists | Whether a code page is known.
+hb_cdpUniID( cId ) -> cCharset | Character set of a code page.
+hb_processRun( cCommand, [cStdIn], [@cStdOut], [@cStdErr], [lDetach] ) -> nExitCode | Runs a program and waits for it.
+hb_Run( cCommand ) -> nExitCode | Runs a command through the system shell.
+__Run( cCommand ) -> nExitCode | RUN: a command through the system shell.
+wapi_ShellExecute( [hWnd], [cOperation], cFile, [cParameters], [cDirectory], [nShow] ) -> nResult | Opens a document or starts a program.
+win_PrintFileRaw( cPrinter, cFile, [cDocName] ) -> nResult | Sends a file to a printer as a raw job.
+win_PrinterPortToName( cPort, [lSubStr] ) -> cPrinter | Printer on a port.
+win_PrinterExists( cPrinter ) -> lExists | Whether a printer exists.
+win_PrinterGetDefault() -> cPrinter | The default printer.
+hb_Hash( [xKey1, xValue1, ...] ) -> hHash | A new hash (Harbour name of Hash()).
+hb_HPos( hHash, xKey ) -> nPos | Position of a key.
+hb_HHasKey( hHash, xKey ) -> lFound | Whether the key is in the hash.
+hb_HGet( hHash, xKey ) -> xValue | Value of a key.
+hb_HSet( hHash, xKey, xValue ) -> hHash | Sets the value of a key.
+hb_HDel( hHash, xKey ) -> hHash | Removes a key.
+hb_HKeyAt( hHash, nPos ) -> xKey | Key at a position.
+hb_HValueAt( hHash, nPos, [xNewValue] ) -> xValue | Value at a position; sets it with xNewValue.
+hb_HPairAt( hHash, nPos ) -> aPair | Key and value at a position.
+hb_HDelAt( hHash, nPos ) -> hHash | Removes the pair at a position.
+hb_HKeys( hHash ) -> aKeys | All keys.
+hb_HValues( hHash ) -> aValues | All values.
+hb_HFill( hHash, xValue ) -> hHash | Sets every value.
+hb_HClone( hHash ) -> hCopy | A copy of the hash.
+hb_HGetDef( hHash, xKey, [xDefault] ) -> xValue | Value of a key, or the default for a missing key.
+hb_HSetDef( hHash, xKey, [xDefault] ) -> xValue | Adds the default for a missing key; the value of the key.
+hb_HCaseMatch( hHash, [lFlag] ) -> lOld | Gets or sets whether keys match with regard to case.
+hb_HAutoAdd( hHash, [lFlag] ) -> lOld | Gets or sets whether assigning a missing key adds it.
+hb_HKeepOrder( hHash, [lFlag] ) -> lOld | Keys stay sorted in rHarbour; always .F.
+hb_HBinary( hHash, [lFlag] ) -> lOld | Keys compare as bytes in rHarbour; always .T.
+hb_HScan( hHash, xValue|bBlock, [nStart], [nCount], [lExact] ) -> nPos | Harbour name of HScan().
+hb_HEval( hHash, bBlock, [nStart], [nCount] ) -> hHash | Harbour name of HEval().
+hb_HMerge( hDest, hSource, [bBlock|nMode] ) -> hDest | Harbour name of HMerge().
+hb_AScan( aArray, xValue|bBlock, [nStart], [nCount], [lExact] ) -> nPos | Harbour name of AScan().
+hb_ASort( aArray, [nStart], [nCount], [bOrder] ) -> aArray | Harbour name of ASort().
+hb_At( cSearch, cString, [nStart], [nEnd] ) -> nPos | Position of a substring between nStart and nEnd.
+hb_SToD( cDate ) -> dDate | Date of a YYYYMMDD text.
+hb_CStr( xValue ) -> cText | A value as text.
+hb_DirSepAdd( cDir ) -> cDir | The directory with a path separator at the end.
+hb_FSize( cFile, [lUseDirEntry] ) -> nBytes | Size of a file, 0 when it cannot be read.
+hb_ADel( aArray, nPos, [lShrink] ) -> aArray | Deletes an element; with lShrink the array gets shorter.
+hb_MemoRead( cFile ) -> cText | The whole file as it is.
+hb_FileExists( cFile ) -> lExists | Whether the file exists (no masks).
+hb_vfExists( cFile ) -> lExists | Whether the file exists (no masks).
+hb_FGetAttr( cFile, @nAttr ) -> lFound | Attributes of a file.
+hb_vfAttrGet( cFile, @nAttr ) -> lFound | Attributes of a file.
+
+# Objects
+__ClassH( oObject ) -> hClass | Handle of the class of an object.
+__ClassName( xClass ) -> cName | Name of a class.
+__ClassSel( hClass ) -> aMessages | Messages of a class.
+__ClsAddMsg( hClass, cMessage, xValue, nType, [xInit], [nScope], ... ) -> NIL | Adds a message to a class.
+__ClsConstruct( oInstance ) -> oObject | Calls the constructor, used by `Class()` with parameters.
+__ClsDelMsg( hClass, cMessage ) -> NIL | Deletes a message of a class.
+__ClsGetHandleFromName( cName ) -> hClass | Handle of a class by its name.
+__ClsHasMsg( hClass, cMessage ) -> lHas | Whether a class has a message.
+__ClsInst( hClass ) -> oObject | New object of a class.
+__ClsInstSuper( cName ) -> hClass | Handle of a superclass.
+__ClsModMsg( hClass, cMessage, xFunc, [nScope] ) -> NIL | Changes a message of a class.
+__ClsNew( cName, nDatas, [nMethods], [ahSuper], [nBaseLevel] ) -> hClass | New class.
+__ClsParent( hClass, cParent ) -> lParent | Whether a class inherits from another one.
+__Cls_CntClsData( hClass ) -> nCount | Number of class variables.
+__Cls_CntData( hClass ) -> nCount | Number of instance variables.
+__Cls_DecData( hClass ) -> nCount | Removes an instance variable.
+__Cls_IncData( hClass ) -> nCount | Adds an instance variable.
+__ErrRT_Base( ... ) -> xValue | Raises an error of the BASE subsystem.
+__GetMessage() -> cMessage | Message that called the method.
+__ObjClone( oObject ) -> oCopy | Copy of an object.
+__ObjCopy( oObject ) -> oCopy | Copy of an object with its nested values.
+__ObjGetClsName( oObject ) -> cName | Name of the class of an object.
+__ObjHasMsg( oObject, cMessage ) -> lHas | Whether an object has a message.
+__ObjSendMsg( oObject, cMessage, [xArgs...] ) -> xValue | Sends a message given by its name.
+__SetClassScope( [lCheck] ) -> lOld | Whether PROTECTED and HIDDEN are checked.
+QSelf() -> oSelf | The object of the method.
+ErrorNew( [cSubSystem], [nGenCode], [nSubCode], [cOperation], [cDescription], [aArgs] ) -> oError | New error object.
+
+# Printing compatible with PageScript 32 (natives of lib/pscript.prg)
+__PSSet( cName, [xValue] ) -> xOldValue | A setting of the PageScript engine, changed when a value is given.
+__PSBeginDoc() -> nError | Starts a PageScript document on the selected device.
+__PSNewPage() -> NIL | Ends the page of the PageScript document and starts the next one.
+__PSEndDoc() -> lOk | Ends the PageScript document: prints it or writes the PDF file.
+__PSAbort() -> NIL | Drops the PageScript document.
+__PSIsDoc() -> lOpen | Whether a PageScript document is open.
+__PSTextOut( nTop, nLeft, cText, [nJustify], [cFont], [nSize], [nStyle], [nFColor], [nBColor], [nAngle] ) -> NIL | Text at a place of the page.
+__PSTextBox( nTop, nLeft, nBottom, nRight, cText, [nJustify], [cFont], [nSize], [nStyle], [nFColor], [nBColor], [nThick] ) -> NIL | Text wrapped in a box.
+__PSFrame( nTop, nLeft, nBottom, nRight, [nThick], [nBorder], [nFill], [nPattern], [nRadius] ) -> NIL | A frame.
+__PSEllipse( nTop, nLeft, nBottom, nRight, [nThick], [nBorder], [nFill], [nPattern] ) -> NIL | An ellipse.
+__PSLine( nTop, nLeft, nBottom, nRight, [nThick], [nColor] ) -> NIL | A line.
+__PSTextWidth( cText, [cFont], [nSize], [nStyle] ) -> nWidth | Width of a text in the current unit.
+__PSTextHeight( [cText], [cFont], [nSize], [nStyle] ) -> nHeight | Height of a text line in the current unit.
+__PSPrinters() -> aNames | Names of the printers.
+__PSDefPrinter() -> nIndex | Number of the default printer, from 0.
+__PSCaps() -> aCaps | Paper, printable area, margins and resolution of the page in pixels.
+__PSPage() -> aSize | Width and height of the printable area in the current unit.
+__PSFonts() -> aNames | Names of the fonts.
+__PSPapers() -> aPapers | Paper sizes of the selected printer as {nNumber, cName}.
+__PSBins() -> aBins | Paper bins of the selected printer as {nNumber, cName}.
+__PSBitmap( nTop, nLeft, nBottom, nRight, cFile, [nTransColor], [lKeepRatio] ) -> NIL | A BMP, GIF, PNG or JPEG picture on the page.
+__PSBarCode( nTop, nLeft, cCode, nHeight, nThick, lPrintText, nType, lVertical ) -> NIL | A Code 39 or Code 128 barcode.
+__PSQRCode( nTop, nLeft, cCode, nVersion, nSize ) -> NIL | A QR code.
+__PSPrintDialog() -> lPrint | The print dialog of Windows; chooses the printer and its settings.
+
+# Sockets (hb_inet*)
+hb_inetInit() -> lOk | Prepares the socket subsystem (nothing to do in rHarbour).
+hb_inetCleanup() -> NIL | Releases the socket subsystem.
+hb_inetCreate( [nTimeout] ) -> nSocket | A socket without a connection, for hb_inetConnect() or hb_inetServer().
+hb_inetClose( nSocket ) -> nResult | Closes the socket; -1 when it was closed already.
+hb_inetFD( nSocket ) -> nHandle | The system handle of the socket.
+hb_inetStatus( nSocket ) -> nStatus | 1 when the socket is open, -1 otherwise.
+hb_inetErrorCode( nSocket ) -> nError | Error of the last operation (0 OK, -1 timeout, -2 closed connection, -3 buffer overrun, -4 closed socket, -5 wrong address).
+hb_inetErrorDesc( nSocket ) -> cText | Description of the last error.
+hb_inetClearError( nSocket ) -> NIL | Clears the error code.
+hb_inetCount( nSocket ) -> nBytes | Bytes moved by the last send or receive.
+hb_inetAddress( nSocket ) -> cAddress | IP address of the remote side.
+hb_inetPort( nSocket ) -> nPort | Port of the remote side.
+hb_inetTimeout( nSocket, [nMillis] ) -> nOld | Gets or sets the timeout in milliseconds (-1 waits forever).
+hb_inetClearTimeout( nSocket ) -> NIL | Waits forever.
+hb_inetTimeLimit( nSocket, [nMillis] ) -> nOld | Gets or sets the total time limit of one operation.
+hb_inetClearTimeLimit( nSocket ) -> NIL | Removes the time limit.
+hb_inetPeriodCallback( nSocket, [xCallback] ) -> NIL | Not supported in rHarbour.
+hb_inetClearPeriodCallback( nSocket ) -> NIL | Not supported in rHarbour.
+hb_inetGetSndBufSize( nSocket ) -> nSize | Size of the system send buffer.
+hb_inetGetRcvBufSize( nSocket ) -> nSize | Size of the system receive buffer.
+hb_inetSetSndBufSize( nSocket, nSize ) -> nSize | Sets the system send buffer.
+hb_inetSetRcvBufSize( nSocket, nSize ) -> nSize | Sets the system receive buffer.
+hb_inetRecv( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives what is available into the buffer.
+hb_inetRecvAll( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives until the buffer is full.
+hb_inetRecvLine( nSocket, [@nResult], [nMax], [nBufSize] ) -> cLine | Receives one line ended by CR LF (without it).
+hb_inetRecvEndBlock( nSocket, [cEnd|aEnds], [@nResult], [nMax], [nBufSize] ) -> cBlock | Receives up to one of the endings.
+hb_inetDataReady( nSocket, [nMillis] ) -> nReady | 1 data ready, 0 none, -1 error.
+hb_inetSend( nSocket, cData, [nLen] ) -> nBytes | Sends what one write accepts.
+hb_inetSendAll( nSocket, cData, [nLen] ) -> nBytes | Sends all the data.
+hb_inetGetHosts( cName ) -> aAddresses | IP addresses of a host name.
+hb_inetGetAlias( cName ) -> aAliases | Aliases of a host name (empty in rHarbour).
+hb_inetIfInfo( [lNoAliases], [nFamily] ) -> aInterfaces | Network interfaces (empty in rHarbour).
+hb_inetServer( nPort, [nSocket], [cAddress], [nListen] ) -> nSocket | Listens on a port.
+hb_inetAccept( nSocket ) -> nSocket | Waits for a new connection; NIL after the timeout.
+hb_inetConnect( cHost, nPort, [nSocket] ) -> nSocket | Connects to a host name or address.
+hb_inetConnectIP( cAddress, nPort, [nSocket] ) -> nSocket | Connects to an IP address.
+hb_inetDGramBind( nPort, [cAddress], [lBroadcast], [cMulticast] ) -> nSocket | UDP socket bound to a port.
+hb_inetDGram( [lBroadcast] ) -> nSocket | UDP socket for sending.
+hb_inetDGramSend( nSocket, cAddress, nPort, cData, [nLen] ) -> nBytes | Sends a datagram.
+hb_inetDGramRecv( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives a datagram.
+hb_inetCRLF() -> cCrLf | Chr(13) + Chr(10).
+hb_inetIsSocket( xValue ) -> lSocket | Whether the value is an open socket.
+hb_inetTLSConnect( nSocket, [cHost] ) -> lOk | rHarbour: starts TLS as a client on a connected socket (SSL or STARTTLS); cHost is the certificate name.
+hb_inetIsTLS( nSocket ) -> lTLS | rHarbour: whether the connection is encrypted.
+hb_inetTLSVerify( [lOn] ) -> lOld | rHarbour: whether TLS checks the server certificate (default .T.).
+
+# Digests and encodings
+hb_MD5( cData, [lRaw] ) -> cDigest | MD5 in lower case hex (bytes with lRaw).
+hb_MD5File( cFile, [lRaw] ) -> cDigest | MD5 of a file; "" when it cannot be read.
+hb_SHA1( cData, [lRaw] ) -> cDigest | SHA-1 in hex.
+hb_SHA256( cData, [lRaw] ) -> cDigest | SHA-256 in hex.
+hb_SHA384( cData, [lRaw] ) -> cDigest | SHA-384 in hex.
+hb_SHA512( cData, [lRaw] ) -> cDigest | SHA-512 in hex.
+hb_HMAC_MD5( cData, cKey, [lRaw] ) -> cDigest | HMAC with MD5.
+hb_HMAC_SHA1( cData, cKey, [lRaw] ) -> cDigest | HMAC with SHA-1.
+hb_HMAC_SHA256( cData, cKey, [lRaw] ) -> cDigest | HMAC with SHA-256.
+hb_HMAC_SHA384( cData, cKey, [lRaw] ) -> cDigest | HMAC with SHA-384.
+hb_HMAC_SHA512( cData, cKey, [lRaw] ) -> cDigest | HMAC with SHA-512.
+hb_CRC32( cData, [nStart] ) -> nCrc | CRC-32 (zlib), continuing from nStart.
+hb_Base64Encode( cData, [nLineLength] ) -> cBase64 | Base64, with CR LF after nLineLength characters.
+hb_Base64Decode( cBase64 ) -> cData | Decodes Base64.
+hb_StrToHex( cData, [cSeparator] ) -> cHex | Bytes as upper case hex digits.
+hb_HexToStr( cHex ) -> cData | Bytes of hex digit pairs.
+hb_UTCOffset() -> nSeconds | Seconds the local time is ahead of UTC.
+hb_MilliSeconds() -> nMillis | Milliseconds since 1970-01-01 UTC.
+
+# Clipper commands and small functions (RELEASE, SAVE/RESTORE, COPY FILE…)
+DosError( [nNew] ) -> nOld | OS code of the last error launched; sets a new one.
+FKLabel( nKey ) -> cLabel | Name of a function key, "F1" to "F40".
+FKMax() -> nKeys | Number of function keys (40).
+hb_eol() -> cEol | Line end of Set( _SET_EOL ).
+hb_FNameMerge( [cPath], [cName], [cExt] ) -> cFile | File name of its parts.
+hb_FNameSplit( cFile, [@cPath], [@cName], [@cExt], [@cDrive] ) -> NIL | Parts of a file name.
+IsAffirm( cAnswer ) -> lYes | The answer starts with "Y".
+IsNegative( cAnswer ) -> lNo | The answer starts with "N".
+Memory( nType ) -> nKB | Free memory of a Clipper memory area (9999).
+NationMsg( nMessage ) -> cText | National message of Clipper (1 to 13).
+NetName( [nType] ) -> cName | Name of the computer; 1 the name of the user (Windows).
+SoundEx( cString ) -> cCode | Letter and three digits of how a word sounds.
+Word( nNumber ) -> nInteger | Number as an integer, for CALL.
+_NatMsgVer() -> cVersion | Version of the national messages.
+_NatSortVer() -> cVersion | Version of the national sorting.
+__CopyFile( cSource, cTarget, [bBlock] ) -> NIL | COPY FILE; .F. when it fails.
+__MClear() -> NIL | CLEAR MEMORY (the name of Clipper).
+__MRelease( cMask, [lInclude] ) -> NIL | RELEASE ALL [LIKE|EXCEPT] (the name of Clipper).
+__MRestore( cFile, lAdditive ) -> xLast | RESTORE FROM (the name of Clipper).
+__MSave( cFile, cMask, lInclude ) -> NIL | SAVE TO (the name of Clipper).
+__MVClear() -> NIL | CLEAR MEMORY: releases all variables but GETLIST.
+__MVPrivate( cName | aNames, ... ) -> NIL | PRIVATE variables by name.
+__MVPublic( cName | aNames, ... ) -> NIL | PUBLIC variables by name.
+__MVRelease( cMask, [lInclude] ) -> NIL | RELEASE ALL [LIKE|EXCEPT]: PRIVATE variables of the function become NIL.
+__MVRestore( cFile, lAdditive, [lExtended], [cMask], [lInclude] ) -> xLast | RESTORE FROM a .mem file.
+__MVSave( cFile, cMask, lInclude, [lExtended] ) -> NIL | SAVE TO a .mem file.
+__MVXRelease( cName | aNames, ... ) -> NIL | RELEASE of variables by name.
+__MXRelease( cName | aNames, ... ) -> NIL | RELEASE of variables (the name of Clipper).
+__NoNoAlert() -> NIL | Turns off the //NOALERT switch (none in rHarbour).
+
+# Regular expressions and wildcards
+hb_regexComp( cRegex, [lCaseSensitive], [lNewLine] ) -> pRegex | Prepares a regular expression for repeated use.
+hb_IsRegex( xValue ) -> lYes | Whether the value is a prepared regular expression.
+hb_IsRegexString( xValue ) -> lYes | Whether the value is a prepared regular expression.
+hb_regex( cRegex, cText, [lCaseSensitive], [lNewLine] ) -> aMatches | First match and its groups, NIL without one.
+hb_regexHas( cRegex, cText, [lCaseSensitive], [lNewLine] ) -> lFound | Whether the text contains a match.
+hb_regexLike( cRegex, cText, [lCaseSensitive], [lNewLine] ) -> lMatches | Whether the whole text matches.
+hb_regexMatch( cRegex, cText, [lWhole] ) -> lFound | Whether the text contains a match (lWhole: is one).
+hb_regexSplit( cRegex, cText, [lCaseSensitive], [lNewLine], [nMax] ) -> aParts | Text between the matches.
+hb_regexAtX( cRegex, cText, [lCaseSensitive], [lNewLine] ) -> aMatches | First match and its groups, each with its start and end.
+hb_regexAll( cRegex, cText, [lCaseSensitive], [lNewLine], [nMax], [nGroup], [lOnlyMatch] ) -> aMatches | All matches.
+hb_regexReplace( cRegex, cText, cNew, [lCaseSensitive], [lNewLine], [nMax] ) -> cText | Replaces the matches.
+hb_regexStrTran( cText, cRegex, [cNew], [nStart], [nCount], [lCaseSensitive] ) -> cText | Replaces the matches; `$1` stands for a group.
+hb_AtX( cRegex, cText, [lCaseSensitive], [@nStart], [@nEnd] ) -> cMatch | First match and its place.
+__Match( cText, cRegex ) -> lFound | Operator HAS.
+__Like( cText, cRegex ) -> lMatches | Operator LIKE.
+Wild2RegEx( cMask, [lCaseSensitive] ) -> cRegex | Regular expression of a mask with `*` and `?`.
+WildMatch( cPattern, cText, [lExact] ) -> lMatches | Whether a text begins with (lExact: is) what a mask describes.
+hb_WildMatch( cPattern, cText, [lExact] ) -> lMatches | Whether a text begins with (lExact: is) what a mask describes.
+hb_WildMatchI( cPattern, cText ) -> lMatches | Whether the whole text fits a mask, without regard to case.
+hb_FileMatch( cFile, cMask ) -> lMatches | Whether a file name fits a mask by the rules of the system.
+
+# JSON and values as text
+hb_jsonEncode( xValue, [lHuman] ) -> cJson | Value as JSON; lHuman puts it on more lines.
+hb_jsonDecode( cJson, [@xValue] ) -> nLength | Reads JSON; the length that was read, 0 for an error.
+hb_ValToExp( xValue, [lRaw] ) -> cExpression | Value as an expression that a macro can evaluate.
+hb_StrToExp( cText, [lEscape] ) -> cExpression | String as a literal.
+hb_ValToStr( xValue ) -> cText | Value as ? writes it.
+hb_Serialize( xValue ) -> cData | Any value as a binary string.
+hb_Deserialize( cData, [nMaxLen] ) -> xValue | Value of hb_Serialize(), NIL for damaged data.
+hb_SerializeSimple( xValue ) -> cData | Simple value as a binary string.
+hb_DeserializeSimple( cData, [nMaxLen] ) -> xValue | Value of hb_SerializeSimple().
+hb_DeserialBegin( cData ) -> cData | Starts the reading of more values with hb_DeserialNext().
+hb_SerialNext( cData ) -> nLength | Length of the first serialized value.
+hb_CreateLen8( [@cBuffer], nLength ) -> cLength | Number as 8 bytes, the most significant first.
+hb_GetLen8( cData ) -> nLength | Number of hb_CreateLen8().
+__ClsGetPropertiesAndValues( oObject ) -> aPairs | Persistent variables of an object with their values.
+__objGetIVars( oObject ) -> aPairs | All variables of an object with their values.
+__vmItemID( xValue ) -> nId | Number that tells arrays, hashes and objects apart.
+
+# Harbour: dates and times
+hb_Date( [nYear], [nMonth], [nDay] ) -> dDate | Today, or the date of its parts.
+hb_DateTime( [nYear], [nMonth], [nDay], [nHour], [nMinute], [nSecond], [nMSec] ) -> tTime | Now, or the timestamp of its parts.
+hb_Hour( tValue ) -> nHour | Hour of a timestamp.
+hb_Minute( tValue ) -> nMinute | Minute of a timestamp.
+hb_Sec( tValue ) -> nSeconds | Seconds of a timestamp with thousandths.
+hb_CDay( nDay ) -> cName | Name of a day of the week, 1 is Sunday.
+hb_Week( dDate, [@nYear], [@nDayOfWeek] ) -> nWeek | Week of the year by ISO 8601.
+hb_DToC( dDate, [cDateFormat] ) -> cDate | Date in a format.
+hb_CToD( cDate, [cDateFormat] ) -> dDate | Date read in a format.
+hb_TToC( tValue, [cDateFormat], [cTimeFormat] ) -> cTime | Timestamp in a format.
+hb_CToT( cText, [cDateFormat], [cTimeFormat] ) -> tValue | Timestamp read in a format.
+hb_TToS( tValue ) -> cText | YYYYMMDDhhmmssccc of a timestamp.
+hb_SToT( [cText] ) -> tValue | Timestamp of YYYYMMDDhhmmssccc; the end may be left out.
+hb_TSToStr( tValue, [lShort] ) -> cText | YYYY-MM-DD hh:mm:ss.ccc of a timestamp.
+hb_StrToTS( cText, [@lUTC] ) -> tValue | Timestamp of its usual written forms, ISO 8601 among them.
+hb_DToT( dDate, [cTime | nSeconds] ) -> tValue | Date with a time.
+hb_TToD( tValue, [@nSeconds | @cTime], [cTimeFormat] ) -> dDate | Date of a timestamp, and its time.
+hb_TToN( tValue ) -> nDays | Timestamp as days with a fraction.
+hb_TToHour( tValue ) -> nHours | Timestamp as hours.
+hb_TToMin( tValue ) -> nMinutes | Timestamp as minutes.
+hb_TToSec( tValue ) -> nSeconds | Timestamp as seconds.
+hb_TToMSec( tValue ) -> nMSec | Timestamp as milliseconds.
+hb_NToT( nDays ) -> tValue | Timestamp of days with a fraction.
+hb_SecToT( nSeconds ) -> tValue | Timestamp of seconds.
+hb_MSecToT( nMSec ) -> tValue | Timestamp of milliseconds.
+hb_NToHour( nDays ) -> nHours | Days as hours.
+hb_NToMin( nDays ) -> nMinutes | Days as minutes.
+hb_NToSec( nDays ) -> nSeconds | Days as seconds.
+hb_NToMSec( nDays ) -> nMSec | Days as milliseconds.
+hb_TSToUTC( tLocal ) -> tUTC | Local time as UTC.
+hb_UTCToTS( tUTC, [@nOffset] ) -> tLocal | UTC as local time.
+SecondsCPU( [nMode] ) -> nSeconds | Processor time of the program.
+hb_SecondsCPU( [nMode] ) -> nSeconds | Processor time of the program.
+hb_Clocks2Secs( nClocks ) -> nSeconds | Ticks of the C clock as seconds.
+AmPm( cTime ) -> cTime | Time on the 12-hour clock.
+Days( nSeconds ) -> nDays | Whole days in seconds.
+ElapTime( cStart, cEnd ) -> cTime | Time between two times.
+TString( nSeconds ) -> cTime | Seconds as hh:mm:ss.
+TSSecs( cTime ) -> nSeconds | hh:mm:ss as seconds.
+
+# Harbour: UTF-8, bytes and characters
+hb_StrIsUTF8( cText ) -> lYes | Whether a text is UTF-8 with characters outside ASCII.
+hb_UTF8Asc( cUtf8 ) -> nCode | Unicode code of the first character.
+hb_UTF8Chr( nCode ) -> cUtf8 | Character of a Unicode code.
+hb_UTF8Len( cUtf8 ) -> nCount | Number of characters.
+hb_UTF8Left( cUtf8, nCount ) -> cUtf8 | First characters.
+hb_UTF8Right( cUtf8, nCount ) -> cUtf8 | Last characters.
+hb_UTF8SubStr( cUtf8, [nStart], [nCount] ) -> cUtf8 | Part of a text.
+hb_UTF8Stuff( cUtf8, nPos, nDelete, cInsert ) -> cUtf8 | Deletes and inserts characters.
+hb_UTF8StrTran( cUtf8, cSearch, [cReplace], [nStart], [nCount] ) -> cUtf8 | Replaces a text.
+hb_UTF8At( cSearch, cUtf8, [nFrom], [nTo] ) -> nPos | First occurrence, in characters.
+hb_UTF8RAt( cSearch, cUtf8, [nFrom], [nTo] ) -> nPos | Last occurrence, in characters.
+hb_UTF8Peek( cUtf8, nPos ) -> nCode | Unicode code of a character.
+hb_UTF8Poke( [@]cUtf8, nPos, nCode ) -> cUtf8 | Replaces a character.
+hb_ULen( cText ) -> nCount | Number of characters.
+hb_ULeft( cText, nCount ) -> cText | First characters.
+hb_URight( cText, nCount ) -> cText | Last characters.
+hb_USubStr( cText, nStart, [nCount] ) -> cText | Part of a text in characters.
+hb_UStuff( cText, nPos, nDelete, cInsert ) -> cText | Deletes and inserts characters.
+hb_UAt( cSearch, cText, [nFrom], [nTo] ) -> nPos | First occurrence in characters.
+hb_UChar( nCode ) -> cChar | Character of a Unicode code in the current code page.
+hb_UCode( cText ) -> nCode | Unicode code of the first character.
+hb_UPeek( cText, nPos ) -> nCode | Unicode code of a character.
+hb_UPoke( [@]cText, nPos, nCode ) -> cText | Replaces a character.
+hb_UPadL( xValue, nLength, [cFill] ) -> cText | PadL() in characters.
+hb_UPadR( xValue, nLength, [cFill] ) -> cText | PadR() in characters.
+hb_UPadC( xValue, nLength, [cFill] ) -> cText | PadC() in characters.
+hb_BLen( cText ) -> nCount | Number of bytes.
+hb_BLeft( cText, nCount ) -> cText | First bytes.
+hb_BRight( cText, nCount ) -> cText | Last bytes.
+hb_BSubStr( cText, nStart, [nCount] ) -> cText | Part of a text in bytes.
+hb_BStuff( cText, nPos, nDelete, cInsert ) -> cText | Deletes and inserts bytes.
+hb_BAt( cSearch, cText, [nFrom], [nTo] ) -> nPos | First occurrence in bytes.
+hb_BRAt( cSearch, cText, [nFrom], [nTo] ) -> nPos | Last occurrence in bytes.
+hb_BChar( nCode ) -> cByte | One byte.
+hb_BCode( cText ) -> nCode | Value of the first byte.
+hb_BPeek( cText, nPos ) -> nCode | Value of a byte.
+hb_BPoke( [@]cText, nPos, nCode ) -> cText | Replaces a byte.
+hb_BPadL( xValue, nLength, [cFill] ) -> cText | PadL() in bytes.
+hb_BPadR( xValue, nLength, [cFill] ) -> cText | PadR() in bytes.
+hb_BPadC( xValue, nLength, [cFill] ) -> cText | PadC() in bytes.
+hb_cdpInfo( [cId] ) -> cCharset | Character set of a code page.
+hb_cdpCharMax( [cId] ) -> nCode | Greatest code of a character.
+hb_cdpIsUTF8( [cId] ) -> lYes | Whether a code page is UTF-8.
+hb_cdpIsCharIdx( [cId], [lNew] ) -> lYes | Whether string functions count characters.
+AnsiToWide( cText ) -> cWide | Text of the current code page as UTF-16.
+WideToAnsi( cWide ) -> cText | UTF-16 as text of the current code page.
+hb_ANSIToOEM( cText ) -> cText | From the ANSI to the OEM code page of Windows.
+hb_OEMToANSI( cText ) -> cText | From the OEM to the ANSI code page of Windows.
+
+# Harbour: strings and numbers
+hb_StrFormat( cFormat, [xValue], ... ) -> cText | Text with values in place of `%s`, `%d`, `%5.2f`, `%2$s`…
+hb_StrReplace( cText, cFrom | aFrom | hPairs, [cTo | aTo] ) -> cText | Replaces more characters or texts in one pass.
+hb_StrShrink( cText, [nCount] ) -> cText | Text without its last characters.
+hb_StrXor( cText, cKey | nByte ) -> cText | Exclusive OR with a repeated key.
+hb_StrClear( @cText ) -> lDone | Overwrites a string with zero bytes.
+hb_StrDecodEscape( cText ) -> cText | Replaces the escape sequences of C (`\n`, `\t`, `\x41`).
+hb_StrCDecode( cSource, [@lContinue] ) -> cText | Text of string literals of C, NIL for other text.
+hb_AtI( cSearch, cText, [nFrom], [nTo] ) -> nPos | First occurrence without regard to case.
+AtI( cSearch, cText, [nFrom], [nTo] ) -> nPos | First occurrence without regard to case.
+hb_RAt( cSearch, cText, [nFrom], [nTo] ) -> nPos | Last occurrence inside of a range.
+hb_TokenPtr( cLine, @nSkip, [cDelim], [lSkipQuotes], [lDoubleQuoteOnly] ) -> cToken | Next token of a line.
+__StrToken( cLine, nToken, [cDelim], [@nSkip] ) -> cToken | One token of a line.
+__StrTkPtr( cLine, @nSkip, [cDelim] ) -> cToken | Next token of a line.
+__StrTokenCount( cLine, [cDelim] ) -> nCount | Number of tokens.
+StrToHex( cData, [cSeparator] ) -> cHex | Bytes as hexadecimal digits.
+HexToStr( cHex ) -> cData | Bytes of hexadecimal digits.
+hb_Val( cText, [nLength] ) -> nNumber | Number of a text; the length sets the width of the number.
+hb_ntoc( nNumber, [nDecimals] ) -> cText | Number without spaces and zeros at the end.
+hb_asciiUpper( cText ) -> cText | Upper-case ASCII letters only.
+hb_asciiLower( cText ) -> cText | Lower-case ASCII letters only.
+hb_asciiIsAlpha( cText ) -> lYes | Whether the first character is an ASCII letter.
+hb_asciiIsDigit( cText ) -> lYes | Whether the first character is a digit.
+hb_asciiIsUpper( cText ) -> lYes | Whether the first character is an upper-case ASCII letter.
+hb_asciiIsLower( cText ) -> lYes | Whether the first character is a lower-case ASCII letter.
+IsAscii( cText ) -> lYes | Whether the first character is ASCII.
+IsCntrl( cText ) -> lYes | Whether the first character is a control character.
+IsGraph( cText ) -> lYes | Whether the first character is visible.
+IsPrint( cText ) -> lYes | Whether the first character is visible or a space.
+IsPunct( cText ) -> lYes | Whether the first character is a punctuation mark.
+IsXDigit( cText ) -> lYes | Whether the first character is a hexadecimal digit.
+IsNull( [xValue] ) -> lYes | Whether the argument is missing.
+hb_ByteSwapI( nNumber ) -> nNumber | Signed 16-bit number with its bytes reversed.
+hb_ByteSwapW( nNumber ) -> nNumber | Unsigned 16-bit number with its bytes reversed.
+hb_ByteSwapL( nNumber ) -> nNumber | Signed 32-bit number with its bytes reversed.
+hb_ByteSwapU( nNumber ) -> nNumber | Unsigned 32-bit number with its bytes reversed.
+hb_ByteSwapLL( nNumber ) -> nNumber | 64-bit number with its bytes reversed.
+
+# Harbour: arrays, hashes and calls
+ASplice( aArray, [nPos], [nCount], [xValue], ... ) -> aRemoved | Takes elements out and puts others in their place.
+ARemove( aArray, [nPos], [nCount], [xValue], ... ) -> aRemoved | Takes elements out and puts others in their place.
+AMerge( aTarget, aSource, [nPos] ) -> aTarget | Inserts the elements of another array.
+RAScan( aArray, xValue, [nStart], [nCount], [lExact] ) -> nPos | AScan() from the end.
+hb_RAScan( aArray, xValue, [nStart], [nCount], [lExact] ) -> nPos | AScan() from the end.
+hb_AIns( aArray, nPos, [xValue], [lAutoSize] ) -> aArray | Inserts an element.
+hb_HAllocate( hHash, nItems ) -> NIL | Reserves memory for pairs.
+hb_HClear( hHash ) -> hHash | Deletes all pairs.
+hb_HCopy( hSource, hDest, [nStart], [nCount] ) -> hDest | Copies pairs to another hash.
+hb_HDefault( hHash, [xDefault] ) -> xDefault | Value for a missing key.
+hb_HGetRef( hHash, xKey, [@xValue] ) -> lFound | Whether a key exists, and its value.
+hb_HSort( hHash ) -> hHash | Sorts the pairs by their keys.
+hb_HSetAutoAdd( hHash, lFlag ) -> hHash | Whether an assignment adds keys.
+hb_HSetBinary( hHash, lFlag ) -> hHash | Accepted for compatibility.
+hb_HSetCaseMatch( hHash, lFlag ) -> hHash | Whether keys are case sensitive.
+hb_HSetOrder( hHash, lFlag ) -> hHash | Whether the pairs keep the order of insertion.
+hb_IsHashKey( xValue ) -> lYes | Whether a value can be a key of a hash.
+hb_ExecFromArray( xFunction | oObject | aCall, [cMessage], [aParams] ) -> xResult | Calls a function, a codeblock or a method with parameters from an array.
+hb_IsFunction( cName ) -> lYes | Whether a function exists.
+__dynsIsFun( cName ) -> lYes | Whether a function exists.
+hb_IsSymbol( xValue ) -> lYes | Whether the value is a function reference.
+hb_ForNext( nStart, nEnd | bEnd, bCode, [nStep] ) -> NIL | Evaluates a codeblock with numbers of a range.
+hb_WAEval( bBlock ) -> NIL | Evaluates a codeblock in every used work area.
+hb_FieldGet( nField | cField ) -> xValue | Value of a field by its number or name.
+hb_FieldPut( nField | cField, xValue ) -> xValue | Sets a field by its number or name.
+
+# Harbour: paths, directories and files
+hb_ps() -> cSeparator | Separator of directories in a path.
+hb_osPathDelimiters() -> cChars | Characters that can end a directory in a path.
+hb_PathNormalize( cPath ) -> cPath | Path without needless `.` and `..`.
+hb_PathJoin( cBase, cPath ) -> cPath | Relative path placed in a directory.
+hb_PathRelativize( cBase, cTarget, [lForce] ) -> cPath | Path as seen from a directory.
+hb_DirSepDel( cDir ) -> cDir | Directory without the separator at its end.
+hb_DirSepToOS( cPath ) -> cPath | Path with the separators of this system.
+hb_FNameExtSetDef( cFile, cExt ) -> cFile | File name with an extension when it has none.
+hb_FNameExists( cName ) -> lYes | Whether a file or a directory exists.
+hb_cwd( [cNewDir] ) -> cOldDir | Whole path of the current directory; sets another one.
+hb_CurDrive( [cNewDrive] ) -> cOldDrive | Current drive; sets another one.
+CurDirX( [cDrive] ) -> cDir | Whole path of the current directory.
+DefPath() -> cDir | Directory of SET DEFAULT with a separator.
+__DefPath() -> cDir | Directory of SET DEFAULT with a separator.
+hb_DirExists( cDir ) -> lYes | Whether a directory exists.
+hb_vfDirExists( cDir ) -> lYes | Whether a directory exists.
+hb_DirCreate( cDir ) -> nError | Creates a directory; 0 when it was done.
+hb_DirDelete( cDir ) -> nError | Deletes an empty directory; 0 when it was done.
+hb_DirBuild( cDir ) -> lDone | Creates a directory with the ones above it.
+hb_DirUnbuild( cDir ) -> lDone | Deletes empty directories of a path from its end.
+hb_DirRemoveAll( cDir ) -> lDone | Deletes a directory with everything in it.
+hb_DirTemp() -> cDir | Directory for temporary files.
+hb_Directory( [cMask], [cAttr] ) -> aFiles | Files of a directory.
+hb_vfDirectory( [cMask], [cAttr] ) -> aFiles | Files of a directory.
+hb_DirScan( [cDir], [cMask], [cAttr] ) -> aFiles | Files of a directory tree with relative names.
+DirectoryRecurse( cMask, [cAttr], [lMatchCase] ) -> aFiles | Files of a directory tree with whole names.
+hb_FileDelete( cMask, [cAttr] ) -> lDone | Deletes the files that fit a mask.
+hb_FCopy( cSource, cTarget ) -> nResult | Copies a file; 0 when it was done.
+hb_FGetDateTime( cFile, @tTime ) -> lDone | Time of the last change of a file.
+hb_FSetDateTime( cFile, [tTime] ) -> lDone | Sets the time of the last change of a file.
+hb_FSetAttr( cFile, nAttr ) -> lDone | Sets the attributes of a file.
+hb_FTempCreate( [cDir], [cPrefix], [nAttr], [@cName] ) -> nHandle | Creates a temporary file.
+hb_FTempCreateEx( [@cName], [cDir], [cPrefix], [cExt], [nAttr] ) -> nHandle | Creates a temporary file with an extension.
+hb_FReadLen( nHandle, nBytes ) -> cData | Reads bytes, zero bytes among them.
+hb_FReadLine( nHandle, @cLine, [cEnd | aEnds], [nBlock] ) -> nResult | Reads a line; -1 at the end of the file.
+hb_FEof( nHandle ) -> lEnd | Whether a handle is at the end of its file.
+hb_FLock( nHandle, nStart, nLength, [nMode] ) -> lDone | Locks bytes of a file.
+hb_FUnlock( nHandle, nStart, nLength ) -> lDone | Unlocks bytes of a file.
+hb_osError() -> nError | Error code of the last file operation.
+FParse( cFile, [cDelimiter] ) -> aLines | Fields of all lines of a text file.
+FParseEx( cFile, [cDelimiter] ) -> aLines | Fields of a CSV file, also quoted ones.
+FParseLine( cLine, [cDelimiter], [@nFields] ) -> aFields | Fields of one line, also quoted ones.
+FWordCount( cFile ) -> nCount | Number of words in a file.
+FLineCount( cFile ) -> nCount | Number of lines in a file.
+FCharCount( cFile ) -> nCount | Number of visible characters in a file.
+
+# Harbour: check sums and compression
+hb_Adler32( cData, [nStart] ) -> nSum | Adler-32.
+hb_CRC16( cData, [nStart] ) -> nCrc | CRC-16.
+hb_CRC( cData, [nStart], [nPolynomial] ) -> nCrc | Reflected CRC of any polynomial.
+hb_CRCCT( cData, [nStart], [nPolynomial] ) -> nCrc | CRC of any polynomial (CRC-CCITT).
+hb_ZCompress( cData, [nLength | @cBuffer], [@nResult], [nLevel] ) -> cPacked | Data as a zlib stream.
+hb_ZUncompress( cPacked, [nLength | @cBuffer], [@nResult] ) -> cData | Data of a zlib or gzip stream, NIL for a damaged one.
+hb_ZUncompressLen( cPacked, [@nResult] ) -> nLength | Length of the data in a stream, -1 for a damaged one.
+hb_ZCompressBound( cData | nLength ) -> nLength | Greatest length of a zlib stream.
+hb_ZError( nResult ) -> cText | Text of a result code.
+hb_gzCompress( cData, [nLength | @cBuffer], [@nResult], [nLevel] ) -> cPacked | Data as a gzip stream.
+hb_gzCompressBound( cData | nLength ) -> nLength | Greatest length of a gzip stream.
+hb_Compress( [nLevel], cData, [nLength], [@cBuffer], [@nBufferLength] ) -> cPacked | Data as a zlib stream (xHarbour).
+hb_Uncompress( nDataLength, cPacked, [nLength], [@cBuffer] ) -> cData | Data of a zlib stream (xHarbour).
+hb_CompressBufLen( nLength ) -> nLength | Length of a buffer for hb_Compress().
+hb_CompressError() -> nResult | Result code of the last hb_Compress() or hb_Uncompress().
+hb_CompressErrorDesc( nResult ) -> cText | Text of a result code.
+
+# Harbour: program and system
+hb_ACmdLine() -> aArgs | Arguments of the program.
+hb_CmdLine() -> cArgs | Arguments of the program in one string.
+hb_GetEnv( cName, [cDefault] ) -> cValue | Variable of the environment.
+hb_SetEnv( cName, [cValue] ) -> lDone | Sets a variable of the environment, or deletes it.
+SetEnv( cName, [cValue] ) -> lDone | Sets a variable of the environment, or deletes it.
+SetE( cName, [cValue] ) -> lDone | Sets a variable of the environment, or deletes it.
+hb_UserName() -> cName | Name of the user.
+hb_UserLang() -> cLang | Language of the user, such as cs-CZ.
+hb_osCPU() -> cCpu | Processor of the computer.
+hb_osIs64bit() -> lYes | Whether the program is 64-bit.
+hb_osIsWinNT() -> lYes | Whether the system is Windows NT or later.
+hb_osIsWin2K() -> lYes | Whether the system is Windows 2000 or later.
+hb_osIsWinVista() -> lYes | Whether the system is Windows Vista or later.
+hb_osIsWin7() -> lYes | Whether the system is Windows 7 or later.
+hb_osIsWin8() -> lYes | Whether the system is Windows 8 or later.
+hb_osIsWin81() -> lYes | Whether the system is Windows 8.1 or later.
+hb_osIsWin10() -> lYes | Whether the system is Windows 10 or later.
+hb_osIsWin11() -> lYes | Whether the system is Windows 11 or later.
+hb_osIsWin9x() -> lYes | Whether the system is Windows 95 to ME; always .F.
+hb_osIsWinCE() -> lYes | Whether the system is Windows CE; always .F.
+hb_osIsWine() -> lYes | Whether the program runs in Wine.
+hb_Version( [nWhat] ) -> xInfo | Version and properties of rHarbour (HB_VERSION_*).
+hb_Compiler() -> cName | Compiler that built rHarbour.
+hb_RandStr( nLength ) -> cData | Random bytes fit for passwords and keys.
+hb_RandInt( [nFrom], [nTo] ) -> nNumber | Random integer fit for passwords and keys.
+hb_RandNum( [nFrom], [nTo] ) -> nNumber | Random number fit for passwords and keys.
+hb_Rand32() -> nNumber | Random 32-bit number.
+hb_RandomIntMax() -> nNumber | Greatest number of hb_Random*().
+hb_ReleaseCPU() -> NIL | Lets other programs run for a moment.
+hb_GetStdIn() -> nHandle | Handle of the standard input.
+hb_GetStdOut() -> nHandle | Handle of the standard output.
+hb_GetStdErr() -> nHandle | Handle of the standard error output.
+CurDrive( [cNewDrive] ) -> cOldDrive | Letter of the current drive, "" on systems without drives.
+Do( xFunction, [xArg, ...] ) -> xResult | Calls a function by its name, @Name() or a block.
+dbFieldInfo( nInfo, nField, [xNew] ) -> xInfo | Information about a field (dbstruct.ch, dbinfo.ch).
+dbRecordInfo( nInfo, [nRecord], [xNew] ) -> xInfo | Information about a record (dbinfo.ch).
+dbFileGet( nField|cField, cFile, nMode ) -> lDone | Writes a field into a file.
+dbFilePut( nField|cField, cFile ) -> lDone | Reads a field from a file.
+rddRegister( cDriver, [nType] ) -> NIL | Registers a driver; an unknown one is an error.
+hb_dbExists( cTable, [cIndex], [cDriver] ) -> lExists | Whether the file of a table or an index exists.
+dbExists( cTable, [cIndex], [cDriver] ) -> lExists | Whether the file of a table or an index exists.
+hb_dbDrop( cTable, [cIndex], [cDriver] ) -> lDone | Deletes the files of a table or an index.
+dbDrop( cTable, [cIndex], [cDriver] ) -> lDone | Deletes the files of a table or an index.
+hb_dbRename( cTable, [cIndex], cNewName, [cDriver] ) -> lDone | Renames the files of a table or an index.
+dbRename( cTable, [cIndex], cNewName, [cDriver] ) -> lDone | Renames the files of a table or an index.
+hb_dbCreateTemp( cAlias, aStruct, [cDriver], [cCodePage] ) -> lDone | Creates and opens a table that disappears when it is closed.
+hb_dbGetFilter() -> bFilter | Block of the filter of the work area.
+hb_rddGetTempAlias() -> cAlias | Alias that no table uses.
+sx_SetTrigger( nAction, [cFunction], [cDriver] ) -> cOldFunction | Trigger of a table (hbsxdef.ch).
+sx_MemoPack( [nBlockSize], [bBlock], [nStep] ) -> lDone | Packs the memo file.
+FSetDevMod( nHandle, nMode ) -> NIL | Changes nothing, files are always binary.
+hb_FSetDevMode( nHandle, nMode ) -> nOldMode | Changes nothing, files are always binary.
+hb_FIsDevice( nHandle ) -> lDevice | Whether the handle is a terminal or another device of characters.
+hb_FLink( cExisting, cNew ) -> nError | Creates a hard link, 0 or -1.
+hb_FLinkSym( cTarget, cNew ) -> nError | Creates a symbolic link, 0 or -1.
+hb_FLinkRead( cFile ) -> cTarget | Target of a symbolic link.
+hb_argShift( [lProgram] ) -> NIL | Takes away the first argument of the command line.
+hb_blowfishKey( cPassword ) -> cKey | Key for the Blowfish functions.
+hb_blowfishEncrypt( cKey, cText, [lRaw] ) -> cCipher | Encrypts by Blowfish in blocks of 8 bytes (ECB).
+hb_blowfishDecrypt( cKey, cCipher, [lRaw] ) -> cText | Decrypts by Blowfish, NIL for a wrong text.
+hb_blowfishEncrypt_CFB( cKey, cText, [cSeed] ) -> cCipher | Encrypts by Blowfish, keeps the length (CFB).
+hb_blowfishDecrypt_CFB( cKey, cCipher, [cSeed] ) -> cText | Decrypts by Blowfish (CFB).
+hb_MD5Encrypt( cText, cPassword ) -> cCipher | Encrypts a text by a stream of MD5 digests.
+hb_MD5Decrypt( cCipher, cPassword ) -> cText | Decrypts hb_MD5Encrypt().
+HB_Crypt( cText, cKey ) -> cCipher | Encrypts a text (NXS of xHarbour).
+HB_Decrypt( cCipher, cKey ) -> cText | Decrypts HB_Crypt().
+hb_SHA224( cData, [lRaw] ) -> cDigest | SHA-224 digest.
+hb_HMAC_SHA224( cData, cKey, [lRaw] ) -> cDigest | HMAC with SHA-224.
+hb_BuildDate() -> cDate | When the program file was made.
+hb_processOpen( cCommand, [@nStdIn], [@nStdOut], [@nStdErr], [lDetach], [@nPID] ) -> nProcess | Starts a program with pipes to its streams, -1 after an error.
+hb_processValue( nProcess, [lWait] ) -> nExitCode | Exit code of a program, -1 while it runs.
+hb_processClose( nProcess, [lGentle] ) -> lDone | Ends a program.
+HB_OpenProcess( cCommand, [@nStdIn], [@nStdOut], [@nStdErr], [lDetach], [@nPID] ) -> nProcess | hb_processOpen() of xHarbour.
+HB_CloseProcess( nProcess, [lGentle] ) -> lDone | hb_processClose() of xHarbour.
+hb_PRead( nPipe, @cBuffer, [nBytes], [nTimeout] ) -> nRead | Reads what waits in a pipe, -1 at its end.
+hb_PWrite( nPipe, cData, [nBytes], [nTimeout] ) -> nWritten | Writes into a pipe, -1 after an error.
+hb_comOpen( nPort ) -> lDone | Opens a serial port.
+hb_comClose( nPort ) -> lDone | Closes a serial port.
+hb_comInit( nPort, [nBaud], [cParity], [nSize], [nStop] ) -> lDone | Settings of the serial line.
+hb_comSend( nPort, cData, [nBytes], [nTimeout] ) -> nSent | Sends data, -1 after an error.
+hb_comRecv( nPort, @cBuffer, [nBytes], [nTimeout] ) -> nReceived | Reads data into the buffer, -1 after an error.
+hb_comFlush( nPort, [nType] ) -> lDone | Drops waiting data (hbcom.ch).
+hb_comInputCount( nPort ) -> nBytes | Bytes that wait to be read.
+hb_comOutputCount( nPort ) -> nBytes | Bytes that wait to be sent.
+hb_comInputState( nPort ) -> nState | State of the input, -1 when not supported.
+hb_comOutputState( nPort ) -> nState | What holds the output (hbcom.ch).
+hb_comMCR( nPort, [@nValue], [nClear], [nSet] ) -> lDone | Modem control register.
+hb_comMSR( nPort, @nValue ) -> lDone | Modem status register.
+hb_comLSR( nPort, @nValue ) -> lDone | Line status register.
+hb_comSendBreak( nPort, [nMilliseconds] ) -> lDone | Sends a break.
+hb_comFlowControl( nPort, @nOldFlow, [nNewFlow] ) -> lDone | Kind of flow control (hbcom.ch).
+hb_comFlowSet( nPort, nFlow ) -> lDone | Stops the line or lets it go (hbcom.ch).
+hb_comFlowChars( nPort, nXON|cXON, nXOFF|cXOFF ) -> lDone | Characters of the flow control.
+hb_comDiscardChar( nPort, nChar|cChar ) -> lDone | Not supported, .F.
+hb_comErrorChar( nPort, nChar|cChar ) -> lDone | Character instead of bytes with a parity error, only on Windows.
+hb_comGetError( nPort ) -> nError | Error of the last operation (hbcom.ch).
+hb_comGetOSError( nPort ) -> nError | Error code of the system.
+hb_comSetError( nPort, nError ) -> NIL | Sets the error of a port.
+hb_comGetDevice( nPort ) -> cDevice | Name of the device of a port.
+hb_comSetDevice( nPort, [cDevice] ) -> lDone | Another device for a port.
+hb_comGetDeviceHandle( nPort ) -> nHandle | Handle of the system, -1 for a closed port.
+hb_comFindPort( cDevice, [lCreate] ) -> nPort | Port with a device, 0 when there is none.
+hb_comLastNum() -> nPort | Highest port of the system.
+hb_SetKey( nKey, [bAction], [bIsActive] ) -> bOldAction | SetKey() with a condition.
+hb_SetKeyArray( aKeys, bAction, [bIsActive] ) -> NIL | One block for more keys.
+hb_SetKeyCheck( nKey, [xArg, ...] ) -> lDone | Runs the block of a key.
+hb_SetKeyGet( nKey, [@bIsActive] ) -> bAction | Block of a key and its condition.
+hb_keyCode( cChar ) -> nKey | Key of a character.
+hb_keyChar( nKey ) -> cChar | Character that a key types.
+hb_keyStd( nKey ) -> nKey | Extended key code as a code of inkey.ch.
+hb_keyMod( nKey ) -> nModifiers | Modifiers of an extended key code (HB_KF_* of inkey.ch).
+hb_keyVal( nKey ) -> nValue | Key or character of an extended key code.
+hb_keyExt( nKey ) -> nKey | Function key of an extended key code (HB_KX_* of inkey.ch).
+hb_keyClear() -> NIL | Empties the keyboard buffer.
+hb_keyIns( nKey|cText|aKeys ) -> NIL | Puts keys before those that wait.
+hb_keyLast( [nEventMask] ) -> nKey | Last key taken from the buffer.
+hb_keyNext( [nEventMask] ) -> nKey | Next key without taking it from the buffer.
+hb_keySetLast( nKey ) -> nOldKey | Sets LastKey().
+hb_langName( [cLangID] ) -> cName | Name of the language of messages.
+hb_langErrMsg( nGenCode ) -> cText | Text of an error code of error.ch.
+hb_langMessage( nMessage ) -> cText | Text of the language by its number (hblang.ch).
+__hb_langSelect( [cLangID] ) -> cOldLangID | hb_LangSelect().
+hb_MLEval( cText, bBlock, [nWidth], [nTab], [lWrap], [nPos], [@nRow], [@nCol] ) -> nLines | Calls the block with each line of a text.
+hb_idleReset() -> NIL | Does nothing, background tasks have no order to restart.
+hb_IsPrinter( [cPort] ) -> lReady | Whether a printer is ready.
+hb_MGetBounds( @nTop, @nLeft, @nBottom, @nRight ) -> NIL | Where the mouse may move.
+hb_MMiddleDown() -> lDown | Whether the middle mouse button is down.
+MMiddleDown() -> lDown | Whether the middle mouse button is down.
+hb_ScrMaxRow() -> nRow | Last row of the screen.
+hb_ScrMaxCol() -> nCol | Last column of the screen.
+hb_DispOutAtBox( nRow, nCol, cText, [cColor|nColor] ) -> NIL | Writes a text with box characters.
+hb_UTF8ToStrBox( cUTF8 ) -> cText | Converts box characters from UTF-8.
+hb_PIsByRef( nParam ) -> lByRef | Whether an argument was passed by reference.
+hb_PValue( nParam, [xNew] ) -> xValue | Argument of the function by its number.
+SecondsSleep( nSeconds ) -> NIL | Stops the program for some seconds.
+ThreadSleep( nMilliseconds ) -> NIL | Stops the program for some milliseconds.
+StrPeek( cText, nPos ) -> nByte | Code of a byte of a text.
+StrPoke( cText, nPos, nByte ) -> cText | Text with another byte.
+__mvDbgInfo( nScope, [nPos], [@cName] ) -> nCount|xValue | Count of variables, or one of them (hbmemvar.ch).
+__mvGetDef( cName, [xDefault] ) -> xValue | Value of a variable, or a default one.
+__mvSetBase() -> NIL | Leaves new PRIVATE variables to the caller.
+__DbAppend( [lReleaseLocks] ) -> NIL | Another name of DbAppend().
+__dbArrang( nArea, aStruct, [bFor], [bWhile], [nNext], [nRecord], [lRest], [aFields] ) -> lDone | Another name of __dbArrange().
+__DbClearIndex() -> NIL | Another name of DbClearIndex().
+__dbClose() -> NIL | Another name of DbCloseArea().
+__dbCloseArea() -> NIL | Another name of DbCloseAll().
+__dbCommit() -> NIL | Another name of DbCommitAll().
+__dbCommitAll() -> NIL | Another name of DbCommitAll().
+__dbCreatIndex( cBag, cKeyExpr, bKey, [lUnique], [cOrder] ) -> NIL | Another name of DbCreateIndex().
+__DbDelete() -> NIL | Another name of DbDelete().
+__DbGoBottom() -> NIL | Another name of DbGoBottom().
+__DbGoto( xRecord ) -> NIL | Another name of DbGoto().
+__DbGoTop() -> NIL | Another name of DbGoTop().
+__dbOpenSD( ... ) -> lDone | Another name of __dbOpenSDF().
+__DbRecall() -> NIL | Another name of DbRecall().
+__DbReindex() -> NIL | Another name of DbReindex().
+__DbSeek( xKey, [lSoftSeek], [lLast] ) -> lFound | Another name of DbSeek().
+__dbSelect( xArea ) -> NIL | Another name of DbSelectArea().
+__DbSetFilter( bFilter, [cFilter] ) -> NIL | Another name of DbSetFilter().
+__DbSetIndex( cIndex ) -> NIL | Another name of DbSetIndex().
+__DbSetOrder( nOrder ) -> NIL | Another name of DbSetOrder().
+__DbSkip( [nRecords] ) -> NIL | Another name of DbSkip().
+__dbUnlAll() -> NIL | Another name of DbUnlockAll().
+__DbUnlock() -> NIL | Another name of DbUnlock().
+__dbUse( [lNew], [cDriver], cFile, [cAlias], [lShared], [lReadOnly], [cCodePage] ) -> NIL | Another name of DbUseArea().
+DbClearInd() -> NIL | Another name of DbClearIndex().
+DbClearRel() -> NIL | Another name of DbClearRelation().
+DbCloseAre() -> NIL | Another name of DbCloseArea().
+DbCommitAl() -> NIL | Another name of DbCommitAll().
+DbOrderInf( nInfo, [xBag], [xOrder], [xNewValue] ) -> xValue | Another name of DbOrderInfo().
+DbRLockLis() -> aRecords | Another name of DbRLockList().
+DbSetDrive( [cDriver] ) -> cOldDriver | Another name of DbSetDriver().
+DbSetFilte( bFilter, [cFilter] ) -> NIL | Another name of DbSetFilter().
+DbSetRelat( xArea, bRelation, [cRelation], [lScoped] ) -> NIL | Another name of DbSetRelation().
+DbUnlockAl() -> NIL | Another name of DbUnlockAll().
+OrdBagClea( cBag ) -> lDone | Another name of OrdBagClear().
+OrdIsUniqu( [xOrder], [cBag] ) -> lUnique | Another name of OrdIsUnique().
+OrdKeyCoun( [xOrder], [cBag] ) -> nKeys | Another name of OrdKeyCount().
+OrdKeyRelP( [nNewPos] ) -> nPos | Another name of OrdKeyRelPos().
+OrdListCle() -> NIL | Another name of OrdListClear().
+OrdListReb() -> NIL | Another name of OrdListRebuild().
+OrdSetFocu( [xOrder], [cBag] ) -> cOldOrder | Another name of OrdSetFocus().
+OrdSkipUni( [nDirection] ) -> lDone | Another name of OrdSkipUnique().
+RddSetDefa( [cDriver] ) -> cOldDriver | Another name of RddSetDefault().
+hb_dbPack( [bBlock], [nEvery] ) -> NIL | Another name of __dbPack().
+hb_dbZap() -> NIL | Another name of __dbZap().
+dbFieldInf( nInfo, nField, [xNew] ) -> xInfo | Another name of dbFieldInfo().
+dbRecordIn( nInfo, [nRecord], [xNew] ) -> xInfo | Another name of dbRecordInfo().
+rddRegiste( cDriver, [nType] ) -> NIL | Another name of rddRegister().
+sx_SetTrig( nAction, [cFunction], [cDriver] ) -> cOldFunction | Another name of sx_SetTrigger().
+
+# Functions of dynamic libraries
+hb_libLoad( cLibrary ) -> pLibrary | Loads a dynamic library; a null pointer or NIL when it cannot.
+hb_libFree( pLibrary ) -> lFreed | Frees a library loaded by hb_libLoad().
+hb_libError() -> cText | Text of the last error of a library operation.
+hb_libGetFunSym( pLibrary, cFunction ) -> NIL | PRG functions of a library; rHarbour has none.
+hb_libDo( cFunction, ... ) -> xResult | Calls a function by its name.
+hb_DynCall( aFunction, ... ) -> xResult | Calls a library function: { cName, cLibrary | pLibrary, nFlags, nTypes... } (hbdyn.ch).
+LibLoad( cLibrary ) -> pLibrary | Loads a dynamic library.
+LibFree( pLibrary ) -> lFreed | Frees a library.
+LibError() -> cText | Text of the last error of a library operation.
+DllLoad( cLibrary ) -> pLibrary | Loads a dynamic library.
+DllUnload( pLibrary ) -> lFreed | Frees a library.
+LoadLibrary( cLibrary ) -> pLibrary | Loads a dynamic library.
+FreeLibrary( pLibrary ) -> lFreed | Frees a library.
+GetProcAddress( pLibrary, cFunction | nOrdinal ) -> pFunction | Address of a function of a library.
+GetLastError() -> nCode | Error code left by the last library call.
+SetLastError( nCode ) -> nOld | Sets the error code of the system.
+wapi_GetLastError() -> nCode | Error code left by the last library call.
+wapi_SetLastError( nCode ) -> nOld | Sets the error code of the system.
+DllCall( cLibrary | pLibrary, [nFlags], cFunction | pFunction | nOrdinal, ... ) -> xResult | Calls a library function (hbdll.ch: DC_*).
+CallDll( pFunction, ... ) -> nResult | Calls a library function by its address.
+DllPrepareCall( cLibrary | pLibrary, [nFlags], cFunction | nOrdinal ) -> pCall | Prepares a library function for DllExecuteCall().
+DllExecuteCall( pCall, ... ) -> xResult | Calls a prepared library function.
+__DllDeclared( @pCall, cLibrary, [nFlags], cFunction ) -> xResult | Body of a function declared by the commands of hbdll.ch.
+__DllName( cName, [cExported] ) -> cName | Name in the library of a function declared by hbdll.ch.
+__DllResult( cType ) -> nFlags | Flags of DllCall() for a C type of a result in hbdll.ch.
+
+# OLE automation (Windows), Harbour
+win_oleClassExists( cClass ) -> lExists | Is the class registered?
+win_oleError() -> nResult | Result code of the last OLE operation, 0 for success.
+win_oleErrorText( [nResult] ) -> cName | Name of a result code of OLE, the last one by default.
+__oleIsDisp( xValue ) -> lObject | Is it a handle of an OLE object?
+__oleCreateObject( cClass, [cInterface] ) -> hObject | Creates an object and returns its handle.
+__oleGetActiveObject( cClass, [cInterface] ) -> hObject | Handle of the running object of a class.
+__oleEnumCreate( hObject, [lDescend] ) -> hEnum | Starts going through a collection.
+__oleEnumNext( hEnum, @lContinue, [nClass] ) -> xValue | Next element of a collection.
+__oleGetNameId( hObject, cName ) -> nId | Number of a method or property.
+__oleInvokeMethod( oObject, cName | nId, ... ) -> xResult | Calls a method.
+__oleInvokeGet( oObject, cName | nId, ... ) -> xValue | Reads a property.
+__oleInvokePut( oObject, cName | nId, ..., xValue ) -> NIL | Sets a property.
+__oleVariantNew( nType, [xInit], [nDim], ... ) -> hVariant | Value of a chosen type or array (hbole.ch: WIN_VT_*).
+__oleVariantGetValue( hVariant ) -> xValue | Value of a variant.
+__oleVariantGetType( hVariant ) -> nType | Type of a variant.
+__oleVariantNullDate( [lNew] ) -> lOld | Is an empty date passed as Null?
+__oleVariantNil2Null( [lNew] ) -> lOld | Is NIL passed as Null?
+__OleMessage() -> xResult | Error handler of the class win_oleAuto.
+__OleIndex() -> xValue | Operator [] of the class win_oleAuto.
+
+# OLE automation (Windows), xHarbour
+CreateOleObject( cClass, [cInterface], [cLicense] ) -> nObject | Creates an object and returns its address.
+GetOleObject( cClass, [cInterface] ) -> nObject | Address of the running object of a class.
+OleAddRef( nObject ) -> 0 | Adds a reference to an object.
+OleReleaseObject( nObject ) -> 0 | Gives up a reference to an object.
+OleError() -> nResult | Result code of the last OLE operation, 0 for success.
+Ole2TxtError() -> cName | Name of the last result code.
+OleExceptionSource() -> cSource | Component that raised the last exception.
+OleExceptionDescription() -> cText | Text of the last exception.
+OleShowException() -> NIL | Shows the last exception in a message box.
+OleMessageBox( [nWindow], cText, [cTitle], [nStyle] ) -> nButton | Shows a message box of Windows.
+OlePtr2Int( pPointer ) -> nAddress | Address in a pointer.
+OleAnsiToWide( cText ) -> cWide | Text as UTF-16.
+OleWideToAnsi( cWide ) -> cText | Text from UTF-16.
+IsOleObjectRegistered( cClass, [@cOther] ) -> lExists | Is the class registered? Returns also its number or name.
+IsOleObjectActive( cClass, [@cOther] ) -> lActive | Is an object of the class running?
+OleEnumerate_Enumerate( pEnum ) -> xValue | Next element of a collection; BREAK after the last one.
+OleEnumerate_End( pEnum ) -> NIL | Ends going through a collection.
+hb_OleInit() -> NIL | Does nothing, OLE starts by itself.
+__TOleCreate( cClass, [cInterface], [cLicense], lActive ) -> hObject | Object of the class TOleAuto.
+__TOleHandle( nObject | pObject ) -> hObject | Handle from an address.
+__TOleAddress( hObject ) -> nObject | Address from a handle.
+__TOleMessage() -> xResult | Error handler of the class TOleAuto.
+__TOleUse( nHow ) -> xResult | Methods Invoke(), Get() and Set() of the class TOleAuto.
+__TOleValue() -> xValue | OleValue of the class TOleAuto.
+__TOleEnumerator() -> pEnum | OleNewEnumerator() of the class TOleAuto.
+
+# Nanforum: text files, environment
+FT_FAlias( [nArea] ) -> cAlias | Alias of an open text file
+FT_FActive() -> lOpen | Whether the current area has a text file
+FT_FAppend( [nLines = 1], [cText] ) -> lDone | Goes to a new line after the last one
+FT_FArray() -> aLines | All lines of the text file
+FT_FBof() -> lBof | Whether a skip went before the first line
+FT_FBufferSize( [nBytes] ) -> nOldBytes | How much of the file is read at once
+FT_FChanged( [nArea] ) -> lChanged | Whether the text file was changed
+FT_FClose( [nArea | cAlias] ) -> lClosed | Closes a text file
+FT_FCloseAll() -> NIL | Closes all text files
+FT_FDelete( [nLines = 1] ) -> lDone | Takes lines out of the text file
+FT_FDeleted() -> .F. | Lines are deleted at once here
+FT_FEof() -> lEof | Whether a skip went behind the last line
+FT_FError() -> nError | System error of the last operation
+FT_FFileName( [nArea] ) -> cFile | Name of an open text file
+FT_FFlush() -> lDone | Writes the changes to the disk
+FT_FGoBot() -> NIL | Goes to the last line
+FT_FGoBottom() -> NIL | Goes to the last line
+FT_FGoto( nLine ) -> NIL | Goes to a line; 0 looks for the current one again
+FT_FGoTop() -> NIL | Goes to the first line
+FT_FInsert( [nLines = 1] ) -> lDone | Puts blank lines before the current one
+FT_FLastRe() -> nLines | Number of lines
+FT_FLastRec() -> nLines | Number of lines
+FT_FNew( cFile ) -> lDone | Creates a text file and opens it
+FT_FOffset() -> nOffset | Where the current line begins in the file
+FT_FReadLn( [nLine] ) -> cText | Text of the current line or of another one
+FT_FReadLn_Ex() -> cText | Reads the line and goes to the next one
+FT_FRecall() -> .F. | Lines are deleted at once here
+FT_FRecNo() -> nLine | Number of the current line
+FT_FRSeek( cText ) -> lFound | Goes to the last line that begins with the text
+FT_FSeek( cText ) -> lFound | Goes to the first line that begins with the text
+FT_FSelect( [nArea | cAlias] ) -> nOldArea | Selects a text file area; 0 a free one
+FT_FSetNewLine( [cNewLine] ) -> cOldNewLine | How written lines end
+FT_FSkip( [nLines = 1] ) -> nSkipped | Moves by lines
+FT_FUse( [cFile], [nMode], [cAlias] ) -> nHandle | Opens a text file for reading by lines; without a name closes it
+FT_FWriteEnable( [nArea] ) -> lWritable | Whether the text file is open for writing
+FT_FWriteL( cText, [lInsert | nLine] ) -> lDone | Writes over the current line or before it
+FT_FWriteLn( cText, [lInsert | nLine] ) -> lDone | Writes over the current line or before it
+FT_GetE( [@cList | aList] ) -> nCount | Variables of the environment
+
+# xHarbour (library xhb): network under the names without hb_
+InetAccept( nSocket ) -> nSocket | Waits for a new connection; NIL after the timeout.
+InetAddress( nSocket ) -> cAddress | IP address of the remote side.
+InetCleanup() -> NIL | Releases the socket subsystem.
+InetClearError( nSocket ) -> NIL | Clears the error code.
+InetClearPeriodCallback( nSocket ) -> NIL | Not supported in rHarbour.
+InetClearTimeLimit( nSocket ) -> NIL | Removes the time limit.
+InetClearTimeout( nSocket ) -> NIL | Waits forever.
+InetClose( nSocket ) -> nResult | Closes the socket; -1 when it was closed already.
+InetConnect( cHost, nPort, [nSocket] ) -> nSocket | Connects to a host name or address.
+InetConnectIP( cAddress, nPort, [nSocket] ) -> nSocket | Connects to an IP address.
+InetCount( nSocket ) -> nBytes | Bytes moved by the last send or receive.
+InetCreate( [nTimeout] ) -> nSocket | A socket without a connection, for hb_inetConnect() or hb_inetServer().
+InetCRLF() -> cCrLf | Chr(13) + Chr(10).
+InetDataReady( nSocket, [nMillis] ) -> nReady | 1 data ready, 0 none, -1 error.
+InetDestroy( nSocket ) -> NIL | Closes the socket.
+InetDGram( [lBroadcast] ) -> nSocket | UDP socket for sending.
+InetDGramBind( nPort, [cAddress], [lBroadcast], [cMulticast] ) -> nSocket | UDP socket bound to a port.
+InetDGramRecv( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives a datagram.
+InetDGramSend( nSocket, cAddress, nPort, cData, [nLen] ) -> nBytes | Sends a datagram.
+InetErrorCode( nSocket ) -> nError | Error of the last operation (0 OK, -1 timeout, -2 closed connection, -3 buffer overrun, -4 closed socket, -5 wrong address).
+InetErrorDesc( nSocket ) -> cText | Description of the last error.
+InetFD( nSocket ) -> nHandle | The system handle of the socket.
+InetGetAlias( cName ) -> aAliases | Aliases of a host name (empty in rHarbour).
+InetGetHosts( cName ) -> aAddresses | IP addresses of a host name.
+InetGetPeriodCallback( nSocket, [xCallback] ) -> NIL | Not supported in rHarbour.
+InetGetTimeLimit( nSocket, [nMillis] ) -> nOld | Gets or sets the total time limit of one operation.
+InetGetTimeout( nSocket, [nMillis] ) -> nOld | Gets or sets the timeout in milliseconds (-1 waits forever).
+InetInit() -> lOk | Prepares the socket subsystem (nothing to do in rHarbour).
+InetIsSocket( xValue ) -> lSocket | Whether the value is an open socket.
+InetPort( nSocket ) -> nPort | Port of the remote side.
+InetRecv( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives what is available into the buffer.
+InetRecvAll( nSocket, @cBuffer, [nLen] ) -> nBytes | Receives until the buffer is full.
+InetRecvEndBlock( nSocket, [cEnd|aEnds], [@nResult], [nMax], [nBufSize] ) -> cBlock | Receives up to one of the endings.
+InetRecvLine( nSocket, [@nResult], [nMax], [nBufSize] ) -> cLine | Receives one line ended by CR LF (without it).
+InetSend( nSocket, cData, [nLen] ) -> nBytes | Sends what one write accepts.
+InetSendAll( nSocket, cData, [nLen] ) -> nBytes | Sends all the data.
+InetServer( nPort, [nSocket], [cAddress], [nListen] ) -> nSocket | Listens on a port.
+InetSetPeriodCallback( nSocket, [xCallback] ) -> NIL | Not supported in rHarbour.
+InetSetTimeLimit( nSocket, [nMillis] ) -> nOld | Gets or sets the total time limit of one operation.
+InetSetTimeout( nSocket, [nMillis] ) -> nOld | Gets or sets the timeout in milliseconds (-1 waits forever).
+InetStatus( nSocket ) -> nStatus | 1 when the socket is open, -1 otherwise.
+IsInetSocket( xValue ) -> lSocket | Whether the value is an open socket.
+
+# xHarbour (library xhb): system, texts and printers
+AtSkipStrings( cFind, cText, [nStart] ) -> nPos | At() that does not look into strings of the language
+FileStats( cFile, [@cAttr], [@nSize], [@dCreated], [@nCreated], [@dUsed], [@nUsed] ) -> lExists | Attributes, size and times of a file; the times are seconds of the day
+GetDefaultPrinter() -> cPrinter | The default printer
+GetPrinters( [lDetails], [lLocal] ) -> aPrinters | Names of printers, or rows { name, port, "LOCAL" or "NETWORK", driver, share }
+GetRegistry( nRoot, cKey, cEntry ) -> xValue | A value of the registry of Windows; NIL when there is none
+gtGetClipboard() -> cText | The text in the clipboard
+gtGetClipboardSize() -> nBytes | Length of the text in the clipboard
+gtSetClipboard( cText ) -> NIL | Puts a text into the clipboard
+hb_ArrayId( aArray ) -> pId | The same value for the same array
+hb_Checksum( cText ) -> nSum | Adler-32
+hb_HashId( hHash ) -> pId | The same value for the same hash
+HB_OutDebug( cText ) -> NIL | A line for the debugger of Windows; elsewhere to the error output
+HB_ReadLine( cText, [cEol | aEol], nLineLen, nTabLen, lWrap, nStart, @lFound, @lEof, @nEnd, @nNext ) -> NIL | Finds the end of the line that begins at nStart
+HB_SyslogClose( cName ) -> lDone | Closes the log of the system
+HB_SyslogMessage( cText, nPriority, nId ) -> lDone | A line for the log of the system
+HB_SyslogOpen( cName ) -> lDone | Opens the log of the system
+HB_TabExpand( cText, nTabLen ) -> cText | The line with spaces for tabs
+HMS2D( nHour, nMinute, nSecond ) -> nMilliseconds | The time of day in milliseconds
+MessageBox( nWindow, cText, cTitle, nStyle ) -> nButton | The box of Windows; elsewhere 0
+OS_IsUserAnAdmin() -> lAdmin | Whether the program has the rights of an administrator
+OS_IsWtsClient() -> lRemote | Whether the program runs in a remote session of Windows
+OS_VersionInfo() -> aVersion | { major, minor, build, platform, service pack } of Windows, elsewhere NIL
+PrinterExists( cPrinter ) -> lExists | Whether a printer exists
+PrinterPortToName( cPort, [lSubStr] ) -> cPrinter | Printer on a port
+PrintFileRaw( cPrinter, cFile, [cDocName] ) -> nResult | Sends a file to a printer as a raw job
+SetDefaultPrinter( cPrinter ) -> lDone | Makes a printer the default one
+SetErrorMode( nMode ) -> nOldMode | Which errors Windows shows itself
+SetRegistry( nRoot, cKey, cEntry, xValue ) -> lDone | Writes a value to the registry of Windows
+StrDel( cText, cMask ) -> cText | Deletes the characters which have no space at their place in the mask
+TimeOfDay( [nSeconds] ) -> cTime | The time as "hh:mm:ss"
+XIsPrinter( [cPrinter] ) -> nState | State of a printer, 0 ready, -1 none

@@ -1,0 +1,18 @@
+
+         3         10         30 A
+x         35
+        11
+shared
+         2          3 m23          1 NIL
+         4 nested nested
+nested copy .T. .F.
+         2
+         3 first shared
+         2 shared
+         0          0
+b c
+          0          2
+         9
+Error BASE/1132  Bound error: array access Arguments: ( [ 1] = Type: A Val: { Array of 2 Items } [ 2] = Type: N Val:          3)
+
+Error at ...: MAIN(48) in Module: arrays.prg

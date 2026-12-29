@@ -1,0 +1,7 @@
+
+function BASE       1900         31 Call stack overflow
+AEval BASE       1900         31 Call stack overflow
+macro BASE       1900         31 Call stack overflow
+again BASE       1900         31 Call stack overflow
+handler Call stack overflow DIRECT .T. MAIN
+depth       3000

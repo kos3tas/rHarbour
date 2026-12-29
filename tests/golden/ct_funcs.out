@@ -1,0 +1,46 @@
+
+Center: [    ab] [***ab****] [   ab   ] [abc]
+Dates: 01.02.2024 29.02.2024 01.01.2024 31.03.2024 01.01.2024 31.12.2024
+31.12.2023 31.12.2023   .  .       .  .    
+WoM:          3          1          6
+Dmy: 15 February 2024 9. November 2024 February 15 2024
+15 February 24 November 9 24
+AddMonth: 29.02.2024 28.02.2023 29.02.2024 28.02.2025
+Doy:         46        366 .T. .F.
+Days:         59         60          0         28         29         30         31
+Quarter:          1          4          0
+LastDayOM:         29         28         28         30          0          0
+Names: Sunday Saturday December          2          6          0         12          1
+Week:          7          1          1         53          7          0
+         1          1
+TimeValid: .T. .T. .F. .T. .F. .T. .T. .F. .F.
+TimeToSec:       3600       3720       3723       3723.45       3723.456         -1
+SecToTime: 01:02:03 01:02:03:50 01:00:00 01:02:03:250
+CharOnly: 123 abc [] abc abab xaby1 
+CharMirr:   cba [cba  ] a1b2c1 a b c  abc
+CharRepl: dddddd bbccdd xxc
+AtRepl: XcXcX XcXcab abcXcab abcabcX abcXYZcXYZ bb abc
+bb aabaaba
+##adc abcd
+Count:          3          2          2          0
+Pos: aef abcde [] abXYcdef abXc abcX abc
+abXYef abcdXY XYZ abXY
+AscPos:         99         97          0          7          0
+Token: three two c  []
+y ; . ; .
+NumToken:          3          2          3          0          1          2
+AtToken:          9          5          0
+TokenUpper: Hello Big World hELLO bIG-wORLD A,B
+TokenInit:          3 .F. [alpha]          7         11 [beta]         13         18 [gamma]          0          0
+beta .T. .T. .F. alpha
+         2 a b .T.
+.T. .F.
+NToC: 255 FF 0011111111 * FFFFFFFF 11111111 0 []    5
+CToN:        255        255        255         -1          5         12         35          0
+Floor:          2         -3          3         -2          3         -1          0          1        120.00         -1.00          3.00
+Trig:          3.14          0.00          1.00          0.00          0.79        180.00          3.14
+Bits: .T. .F. .T. .T. .F.          5.00         17.00         -1          5.00        126.00
+         8         15          6          0.00         -1      65535      65280          6
+Crypt:          5 Hello [] 191  14 161 108 151
+Color: 15/01 W+/B W/N N/W* []         31        134         31        112          5
+Random: .T. .T.          5          2.00

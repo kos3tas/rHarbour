@@ -1,0 +1,53 @@
+{{} {'d' } {'a' 'b' 'c' } }
+{{N         2 } {'b' } {'a' 'c' 'd' } }
+{{N         2 N         2 } {'b' 'c' } {'a' 'd' } }
+{{N         4 N         9 } {'d' } {'a' 'b' 'c' } }
+{{N         1 N         1 'n' } {'a' } {'n' 'b' 'c' 'd' } }
+{{N         2 N         2 'n' } {'b' 'c' } {'a' 'n' 'd' NIL } }
+{{N         2 N         1 'n' 'm' 'o' } {'b' } {'a' 'n' 'm' 'o' 'c' 'd' } }
+{{N         2 N         0 'n' } {} {'a' 'n' 'b' 'c' 'd' } }
+{{N         5 N         0 'n' } {} {'a' 'b' 'c' 'd' 'n' } }
+{{NIL NIL 'n' } {} {'a' 'b' 'c' 'd' 'n' } }
+{{N         5 NIL 'n' 'm' } {} {'a' 'b' 'c' 'd' 'n' 'm' } }
+{{NIL N         2 } {'d' } {'a' 'b' 'c' } }
+{{NIL N         1 'n' 'm' } {'d' } {'a' 'b' 'c' 'n' 'm' } }
+{{N         1 N         4 'n' } {'a' 'b' 'c' 'd' } {'n' NIL NIL NIL } }
+{{N         4 N         3 'n' 'm' } {'d' } {'a' 'b' 'c' 'n' 'm' } }
+{{N         3 NIL 'n' } {'c' } {'a' 'b' 'n' 'd' } }
+{{} NIL {N         1 } }
+BASE 1003 Argument error / ASPLICE / A{{N         1 N         2 } N         5 }--
+BASE 1003 Argument error / ASPLICE / A{{N         1 N         2 } N         0 }--
+BASE 1003 Argument error / ASPLICE / A{{N         1 N         2 } N         3 }--
+BASE 1003 Argument error / AREMOVE / A{{N         1 N         2 } N         5 }--
+{{N         1 N         2 'x' 'y' } {N         1 N         2 'x' 'y' } }
+{'x' 'y' N         1 N         2 }
+{N         1 'x' 'y' N         2 }
+{N         1 N         2 'x' 'y' }
+{'x' 'y' }
+BASE 1003 Argument error / AMERGE / A{{N         1 } {'x' 'y' } N         4 }--
+BASE 1003 Argument error / AMERGE / A{N         5 {'x' 'y' } }--
+{N         4 N         2 N         4 N         0 N         5 N         6 N         7 N         0 N         8 N         3 N         4 N         0 N         1 N         0 N         4 N         0 N         0 N         0 N         0 N         4 }
+{N         1 'x' N         2 }
+{'y' N         1 'x' N         2 }
+{'y' N         1 'x' NIL N         2 }
+{'y' N         1 'x' NIL N         2 NIL }
+{N         1 N         2 N         3 }
+{N         1 N         2 N         3 }
+{N         1 N         2 NIL }
+{'ABC' N         3 N        12 N        11 N        11 N         6 'D' N         7 N         8 }
+{'text' 'text' 'other' 'other' }
+BASE 1099 Argument error / HB_ExecFromArray / A{NIL NIL NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{{} NIL NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{'Upper' N         5 NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{N         5 NIL NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{'NotHere' NIL NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{'NotHere' {N         1 } NIL }S-
+BASE 1099 Argument error / HB_ExecFromArray / A{{'NotHere' N         1 } NIL NIL }S-
+{.T. .T. .F. .T. .F. .F. }
+{N         1 N         3 N         5 N         1 N         2 N         3 }
+{.T. 'value' .T. '' .F. .F. }
+.T.
+{.T. .T. .T. .F. .F. .F. .T. .F. 'abc' '' }
+{N         4.5 'xy' N  4.5 'xy   ' NIL NIL NIL }
+{{'ONE' 'TWO' } 'TWO' }
+DBCMD 1005 Argument error / HB_WAEVAL / U--

@@ -1,0 +1,16 @@
+
+World Hello World Wo
+He  llo, Wor []
+Hello World | Hello, World
+[  ab] [ab  ] [ab]
+[ab]          3
+[   ] ababab []
+A B         65          0
+         5          9          0          0          3
+[ab   ] [***ab] [--ab--]
+[42   ] [   3.5] [abc] []
+ABCdef
+Error BASE/1110  Argument error: SUBSTR Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: N Val:          2)
+
+Error at ...: SUBSTR(0) in Module: 
+Called from : MAIN(19) in Module: strings.prg

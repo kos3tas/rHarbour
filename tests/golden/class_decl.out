@@ -1,0 +1,9 @@
+
+InitClass BOX
+         6          2          2          4          6
+        24          5          5
+BOX:INFO 5x6          1
+O
+Show BOX:SHOW         51
+(b)BOX:BOX|BOX:ME
+BOX .T.

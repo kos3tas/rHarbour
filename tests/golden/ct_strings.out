@@ -1,0 +1,41 @@
+[A1B2C1]
+[A1B2C3]
+[cba] [ba  ] [ cba]
+198 66 67 0
+[E] [DBCE] [E]
+[ABCD] [A] [ABCD]
+2 5 0 1
+[xExt // Comment]
+[xExt // C // D] [xExt  // C]
+[a  b c]
+[eqrtw] [] [a2b1c3] [b2c3a1] []
+[1032547698] [2301674589] [3210765489] [bac]
+[ace] [bd]
+.T. 11 1200
+[abc  ] [  abc] [a00] [00a|]
+2 2 2 2
+[  123] [23|] [123  |] [12] [00012] [xxx12]
+3 1 4 3 3 2 3 3
+3 0 3 0 3 0 2
+[AxC] [ABA] [ABC]
+[axxbc] [abxxc] [abxxc]
+[ABxyEF] [ABCDxy] [Awxyz]
+[AEF] [ABCD] [ABCD] [ABCDE]
+[abc] [abc] [abc|] [abc]
+[--1-] [--1 ] [  1-] [xx1x]
+[ab] [axbx] [m]
+3 1 6 3 9
+0 0 0 0
+[a       b] [a---b] [abcd    b] 3 3
+2 0 2
+[ABABCD] [ABCDCD] [ABAB] [CD] [xyCDxy] [xyxyEF]
+[Xbb] [Xba]
+[helo] .T. 253 [ehlo] 2
+[123] [ab] [abc] [xyz] [axbycz] [111111] [234A]
+1 2 [xxx]
+3 3 [b] [ World!] [c] 8 5 .F. [hello world] [Hello world]
+[xabc] [AB] [AB] [<BE>] [@B] [<00><03>] [ab] [<82>] [<A0>] [<82>]
+[a b c] [a  b  c] [a--b--c] [a-b-c] [a-b-c] []
+0 3 0 50382374 0
+2 2 .T.
+.T. [hello] [F00AE62FF82C2975E00371] []

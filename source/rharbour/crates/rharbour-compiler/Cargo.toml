@@ -1,0 +1,17 @@
+[package]
+name = "rharbour-compiler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "rHarbour compiler entry points, including the run-time macro compiler"
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-lexer = { path = "../rharbour-lexer" }
+rharbour-pp = { path = "../rharbour-pp" }
+rharbour-syntax = { path = "../rharbour-syntax" }
+rharbour-sema = { path = "../rharbour-sema" }
+rharbour-ir = { path = "../rharbour-ir" }
+rharbour-bytecode = { path = "../rharbour-bytecode" }

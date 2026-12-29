@@ -1,0 +1,106 @@
+{'393B3B3D3D3F' .T. }
+{'646766' .T. }
+{'616263' .T. }
+{'' .T. }
+BASE 3012 Argument error / HB_STRXOR / A{N         1 'a' }S-
+BASE 3012 Argument error / HB_STRXOR / A{'a' }S-
+{'XYcXYc' 'XX' '122122' 'zzzz' 'ac' '1bc' '1122c' '' 'abc' 'a1' }
+BASE 3012 Argument error / HB_STRREPLACE / A{N         1 'a' 'b' }S-
+BASE 3012 Argument error / HB_STRREPLACE / A{'a' N         5 }S-
+BASE 3012 Argument error / HB_STRREPLACE / A{'a' }S-
+{'ab' 'a' '' 'abc' 'abc' '' }
+{.T. '00000000' .F. }
+'a-b'
+'b a'
+'   ab|cd   |'
+'ab|    d'
+'1     2 3    | 00004 +5  6'
+'-1 3 -0042'
+'ff FF 00001000'
+'1.5 2.35    3.142 2.0     | -0001.50'
+'AB  C|D  |'
+'100% %z %'
+' 0'
+''
+'0'
+'3'
+'+1.25  1.25'
+'005|   006'
+'1 0'
+'xx x'
+'ffffffffffffffff'
+'3 0.3'
+BASE 1099 Argument error / HB_STRFORMAT / A{N         5 }S-
+{'a<10><9>\qAA<0>z' 'x' '' }
+BASE 1099 Argument error / HB_STRDECODESCAPE / A{N         1 }S-
+{'abc' 'abc' .F. }
+{NIL .T. NIL }
+{'ab<10>' 'ab<10>' .F. }
+{NIL .T. NIL }
+{NIL NIL NIL }
+{'abc' .T. NIL }
+{NIL 'abc' .T. }
+{NIL .T. NIL }
+{NIL NIL NIL }
+{'' .T. '' }
+{'a' 'a' .F. }
+{NIL .T. NIL }
+{NIL NIL NIL }
+{NIL .T. NIL }
+{'a"b' 'a"b' .F. }
+{NIL .T. NIL }
+{N         2 N         5 N         0 N         0 N         0 N         5 N         2 N         0 N         0 }
+BASE 1108 Argument error / HB_ATI / A{N         1 'a' }S-
+{N         5 N         2 N         0 N         0 N         2 N         1 N         0 }
+{N12 '12' ' 12' '        12' }
+{N 12 ' 12' ' 12' '        12' }
+{N12.50 '12.50' '12.50' '     12.50' }
+{N  -3.1 '  -3.1' '-3.1' '      -3.1' }
+{N  0 '  0' '  0' '         0' }
+{N         0 '         0' '  0' '         0' }
+{N  1 '  1' '  1' '         1' }
+{N  12.3400 '  12.3400' '  12.3400' '   12.3400' }
+{N0 '0' '  0' '         0' }
+{N12345678901234570000 '12345678901234570000' '12345678901234570000' '12345678901234570000' }
+{N   5 '   5' '   5' '         5' }
+BASE 1098 Argument error / HB_VAL / A{N         5 }S-
+{'0' '0' '0' }
+{'1' '1' '1' }
+{'-1' '-1' '-1' }
+{'1.5' '1.5' '1' }
+{'-2.5' '-2.5' '-2' }
+{'0.1' '0.1' '0' }
+{'0.3333333333333333' '0.33' '0' }
+{'0.6666666666666666' '0.67' '0' }
+{'10000000000' '10000000000' '10000000000' }
+{'100000000000000000000' '100000000000000000000' '100000000000000000000' }
+{'123456789.123456' '123456789.12' '123456789' }
+{'0.00001' '0' '0' }
+{'100' '100' '100' }
+{'99.99' '99.99' '99' }
+{'-0.004' '0' '0' }
+{'5' '5' '5' }
+{'' '' }
+{'AZ9<160>' 'az9' .T. .F. .T. .T. .F. .F. .F. }
+BASE 1102 Argument error / HB_ASCIIUPPER / A{N         5 }S-
+BASE 1103 Argument error / HB_ASCIILOWER / US-
+{N       256 N    -32768 N     32768 N         -2147483648 N2147483648 N   72057594037927936 N          2018915346 }
+BASE 1089 Argument error / HB_BYTESWAPL / A{'a' }S-
+{N         2 N         5 N         0 N         0 N         0 N         5 N         2 N         0 N         5 N         2 N         2 }
+BASE 1108 Argument error / AT / A{N         1 'a' }S-
+{.F. .F. .F. .T. .F. }
+{.T. .T. .F. .F. .F. .F. }
+{.T. .F. .F. .T. .F. .F. }
+{.T. .F. .T. .T. .F. .T. }
+{.T. .F. .T. .T. .F. .F. }
+{.T. .F. .T. .T. .F. .T. }
+{.T. .F. .T. .T. .T. .F. }
+{.T. .T. .F. .F. .F. .F. }
+{.T. .T. .F. .F. .F. .F. }
+{.T. .T. .F. .F. .F. .F. }
+{.F. .F. .F. .F. .F. .F. }
+{.T. .F. .T. .T. .T. .F. }
+{.F. .F. .F. .F. .F. .F. }
+{'615AC8' '61-62-63' '' 'abZ' 'abZ' 'a' '' }
+BASE 3012 Argument error / STRTOHEX / A{N         5 NIL }S-
+BASE 3012 Argument error / HEXTOSTR / A{NIL }S-

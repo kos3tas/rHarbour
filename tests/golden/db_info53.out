@@ -1,0 +1,279 @@
+
+== DBFNTX
+rdd    1 L T
+rdd    2 L T
+rdd    3 C []
+rdd    4 C []
+rdd    5 C [.dbf]
+rdd    6 C [.dbt]
+rdd    7 C [.ntx]
+rdd    8 C [.ntx]
+rdd    9 C [.ntx]
+rdd   10 L T
+rdd   11 L F
+rdd   12 N 0
+rdd   13 N 1
+rdd   14 N 1
+rdd   15 L F
+rdd   16 N 0
+rdd   17 L F
+rdd   18 L F
+rdd   19 C []
+rdd   20 L F
+rdd   21 L F
+rdd   22 L F
+rdd   23 L F
+rdd   24 L T
+rdd   25 L F
+rdd   26 L T
+rdd   27 L F
+rdd   28 L F
+rdd   29 L T
+rdd   30 L F
+rdd   31 L F
+rdd   32 N 512
+rdd   33 N 3
+rdd   34 N 0
+rdd   35 L F
+rdd   36 L T
+rdd   37 L F
+rdd   42 C []
+rdd   44 L F
+db    1 L T
+db    2 L T
+db    3 N 194
+db    5 C []
+db    6 C []
+db    7 N 38
+db    8 A 0
+db    9 C [.dbf]
+db   10 C [t1.dbf]
+db   20 L F
+db   22 N 0
+db   26 L F
+db   27 L F
+db   28 C []
+db   29 L F
+db   30 N 5
+db   31 N 0
+db   32 L F
+db   33 C [T1]
+db   35 N 1000000000
+db   36 L T
+db   37 C [.dbt]
+db   39 N 512
+db  101 C [0.1]
+db  102 C [0.1]
+db  128 N 1
+db  129 L F
+db  132 L F
+db  133 N 1
+db  134 C []
+db  135 N 0
+db  136 N 1
+db  137 L F
+db  138 C []
+db  140 L F
+db  141 L T
+db  142 C [ERR DBFNTX/1023 Exclusive required  37]
+db  143 L F
+db  144 L T
+db  145 C [EN]
+db  146 L F
+db  147 L F
+db  150 L F
+fld1    1 C [PRICE]
+fld4    1 C [NOTE]
+fld1    2 C [N]
+fld4    2 C [M]
+fld1    3 N 8
+fld4    3 N 10
+fld1    4 N 2
+fld4    4 N 0
+fld1    5 N 0
+fld4    5 N 0
+fld1    6 N 0
+fld4    6 N 0
+rec    0 C [ERR DBFNTX/0 Operation not supported  30]
+rec3    0 C [ERR DBFNTX/0 Operation not supported  30]
+rec9    0 C [ERR DBFNTX/0 Operation not supported  30]
+rec    1 L F
+rec3    1 L F
+rec9    1 L F
+rec    2 L F
+rec3    2 L F
+rec9    2 L F
+rec    3 N 38
+rec3    3 N 38
+rec9    3 N 38
+rec    4 N 2
+rec3    4 N 3
+rec9    4 N 9
+rec    5 L F
+rec3    5 L F
+rec9    5 L F
+rec    6 L F
+rec3    6 L F
+rec9    6 L F
+rec    7 C [ record2       3.0020240103         2 ]
+rec3    7 C [ record3       4.5020240104           ]
+rec9    7 C [                                      ]
+rec    8 C [memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo ]
+rec3    8 C []
+rec9    8 C []
+rec    9 C [ record2       3.0020240103         2 memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo ]
+rec3    9 C [ record3       4.5020240104           ]
+rec9    9 C [                                      ]
+rec   11 C [ERR DBFNTX/0 Operation not supported  30]
+rec3   11 C [ERR DBFNTX/0 Operation not supported  30]
+rec9   11 C [ERR DBFNTX/0 Operation not supported  30]
+rec   12 C [ERR DBFNTX/0 Operation not supported  30]
+rec3   12 C [ERR DBFNTX/0 Operation not supported  30]
+rec9   12 C [ERR DBFNTX/0 Operation not supported  30]
+         2
+f0 C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+f9 C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+f C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+r C [ERR DBCMD/1032 Argument error DBRECORDINFO 1]
+n1 C [ERR DBCMD/2001 Workarea not in use DBINFO 35D]
+n2 C [ERR DBCMD/2001 Workarea not in use DBFIELDINFO 35D]
+n3 C [ERR DBCMD/2001 Workarea not in use DBRECORDINFO 35D]
+== DBFCDX
+rdd    1 L T
+rdd    2 L T
+rdd    3 C []
+rdd    4 C []
+rdd    5 C [.dbf]
+rdd    6 C [.fpt]
+rdd    7 C [.cdx]
+rdd    8 C [.cdx]
+rdd    9 C [.cdx]
+rdd   10 L T
+rdd   11 L F
+rdd   12 N 0
+rdd   13 N 1
+rdd   14 N 2
+rdd   15 L F
+rdd   16 N 0
+rdd   17 L F
+rdd   18 L F
+rdd   19 C []
+rdd   20 L F
+rdd   21 L T
+rdd   22 L F
+rdd   23 L F
+rdd   24 L T
+rdd   25 L F
+rdd   26 L T
+rdd   27 L F
+rdd   28 L F
+rdd   29 L T
+rdd   30 L T
+rdd   31 L T
+rdd   32 N 64
+rdd   33 N 3
+rdd   34 N 0
+rdd   35 L F
+rdd   36 L T
+rdd   37 L F
+rdd   42 C []
+rdd   44 L F
+db    1 L T
+db    2 L T
+db    3 N 194
+db    5 C []
+db    6 C []
+db    7 N 38
+db    8 A 0
+db    9 C [.dbf]
+db   10 C [t1.dbf]
+db   20 L F
+db   22 N 0
+db   26 L F
+db   27 L F
+db   28 C []
+db   29 L F
+db   30 N 5
+db   31 N 0
+db   32 L F
+db   33 C [T1]
+db   35 N 1073741824
+db   36 L T
+db   37 C [.fpt]
+db   39 N 64
+db  101 C [0.1]
+db  102 C [0.1]
+db  128 N 3
+db  129 L F
+db  132 L F
+db  133 N 2
+db  134 C []
+db  135 N 3
+db  136 N 1
+db  137 L F
+db  138 C []
+db  140 L F
+db  141 L T
+db  142 C [ERR DBFCDX/1023 Exclusive required  37]
+db  143 L F
+db  144 L T
+db  145 C [EN]
+db  146 L F
+db  147 L F
+db  150 L F
+fld1    1 C [PRICE]
+fld4    1 C [NOTE]
+fld1    2 C [N]
+fld4    2 C [M]
+fld1    3 N 8
+fld4    3 N 10
+fld1    4 N 2
+fld4    4 N 0
+fld1    5 N 0
+fld4    5 N 0
+fld1    6 N 0
+fld4    6 N 0
+rec    0 C [ERR DBFCDX/0 Operation not supported  30]
+rec3    0 C [ERR DBFCDX/0 Operation not supported  30]
+rec9    0 C [ERR DBFCDX/0 Operation not supported  30]
+rec    1 L F
+rec3    1 L F
+rec9    1 L F
+rec    2 L F
+rec3    2 L F
+rec9    2 L F
+rec    3 N 38
+rec3    3 N 38
+rec9    3 N 38
+rec    4 N 2
+rec3    4 N 3
+rec9    4 N 9
+rec    5 L F
+rec3    5 L F
+rec9    5 L F
+rec    6 L F
+rec3    6 L F
+rec9    6 L F
+rec    7 C [ record2       3.0020240103        17 ]
+rec3    7 C [ record3       4.5020240104           ]
+rec9    7 C [                                      ]
+rec    8 C [memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo ]
+rec3    8 C []
+rec9    8 C []
+rec    9 C [ record2       3.0020240103        17 memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo memo ]
+rec3    9 C [ record3       4.5020240104           ]
+rec9    9 C [                                      ]
+rec   11 C [ERR DBFCDX/0 Operation not supported  30]
+rec3   11 C [ERR DBFCDX/0 Operation not supported  30]
+rec9   11 C [ERR DBFCDX/0 Operation not supported  30]
+rec   12 C [ERR DBFCDX/0 Operation not supported  30]
+rec3   12 C [ERR DBFCDX/0 Operation not supported  30]
+rec9   12 C [ERR DBFCDX/0 Operation not supported  30]
+         2
+f0 C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+f9 C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+f C [ERR DBCMD/1014 Argument error DBFIELDINFO 1]
+r C [ERR DBCMD/1032 Argument error DBRECORDINFO 1]
+n1 C [ERR DBCMD/2001 Workarea not in use DBINFO 35D]
+n2 C [ERR DBCMD/2001 Workarea not in use DBFIELDINFO 35D]
+n3 C [ERR DBCMD/2001 Workarea not in use DBRECORDINFO 35D]

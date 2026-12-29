@@ -1,0 +1,5 @@
+
+start
+Error BASE/1449  Syntax error: & Arguments: ( [ 1] = Type: C Val: 1 +* 2)
+
+Error at ...: MAIN(9) in Module: error_macro.prg

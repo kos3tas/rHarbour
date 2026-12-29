@@ -1,0 +1,47 @@
+
+win_oleCreateObject
+.T. .F.
+U CO_E_CLASSSTRING
+WIN_OLEAUTO          0 []
+number N 1
+text C "text"
+double N 1.50
+logical L .T.
+date D 0d20240229
+time T t"2024-02-29 12:34:56"
+array A {1, "x", {.T., NIL}}
+big N 5000000000
+nil U NIL
+        77          9 .F.
+WINOLE       1009         13          -2147352570 No exported method NOSUCH
+WINOLE       1008         16          -2147352570 No exported variable NOSUCHVAR
+WINOLE       1001          1          0 Argument error FOO
+WINOLE       1018          1          0 Argument error __OLEVARIANTNEW
+      8204 {{1, 2, 3}, {"a", "b", "c"}}
+        16         16        100
+        18         18        100
+         3          3        100
+        20         20        100
+         4          4        100.00
+         6          6        100.00
+        14         14        100.00
+.T.
+b one
+b two
+two U
+y
+CreateObject
+TOLEAUTO Scripting.Dictionary N          0 S_OK  ab
+        77         77          3
+Scripting.Dictionary          6       1001          0 DISP_E_UNKNOWNNAME NOSUCH
+TOleAuto         -1       1001          0 CO_E_CLASSSTRING TOLEAUTO:NEW
+TOleAuto         -1          0          0 Invalid argument to constructor! TOLEAUTO:NEW
+BASE       1083          1          0 Argument error *
+Scripting.FileSystemObject:GETFOLDER C .T. .T.
+b NIL DISP_E_UNKNOWNNAME
+C          3        255
+00FF41
+VTARRAYWRAPPER          3          9          6
+        10
+         1 .T.
+address      16389       1001          0 E_FAIL COUNT

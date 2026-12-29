@@ -1,0 +1,14 @@
+# smt2fpt: converts tables with SMT memos (SIx drivers) to FPT
+#
+#    rharbour build tools\smt2fpt\smt2fpt.hbp      makes tools\smt2fpt\smt2fpt.exe
+#
+# The program is described in docs/smt2fpt.md, the project format in docs/building.md.
+
+-osmt2fpt
+
+# The sources are in UTF-8, the program works in the page CP852. hbmk2 skips
+# the options -3rd=.
+-3rd=rharbour_codepage=CS852
+
+smt2fpt.prg
+smtfpt.prg

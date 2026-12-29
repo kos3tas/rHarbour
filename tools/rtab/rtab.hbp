@@ -1,0 +1,34 @@
+# rTab: the table manager of rHarbour with several tables on the screen
+#
+#    rharbour build tools\rtab\rtab.hbp                makes tools\rtab\rtab.exe
+#    rharbour run tools\rtab\rtab.hbp -- goods.dbf     compiles and runs at once
+#
+# The program is described in docs/rtab.md, the project format in docs/building.md.
+
+-ortab
+-i../dbu
+
+# The sources are in UTF-8, the program works in the page CP852. hbmk2 skips
+# the options -3rd=.
+-3rd=rharbour_codepage=CS852
+
+rtab.prg
+rtabdlg.prg
+rtabview.prg
+rtabana.prg
+rtabstat.prg
+rtabcmd.prg
+rtabcon.prg
+rtabout.prg
+rtabprn.prg
+rtabexp.prg
+
+# Shared with DBU
+../dbu/dbumenu.prg
+../dbu/dbutab.prg
+../dbu/dbubrw.prg
+../dbu/dbuops.prg
+../dbu/dbuui.prg
+../dbu/dbuerr.prg
+../dbu/dbucore.prg
+../dbu/dbuundo.prg

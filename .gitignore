@@ -1,0 +1,35 @@
+# Cargo build output
+target/
+
+# External reference sources are not stored in Git, only their description is
+/references/*
+!/references/README.md
+
+# Local compiler output
+*.rbc
+*.rbl
+
+# Programs created by rharbour build
+*.exe
+/samples/demo
+/samples/stock
+/tools/dbu/dbu
+/tools/rtab/rtab
+
+# Log of the default error handler
+error.log
+
+# Error logs of DBU and rTab
+/tools/dbu/*.log
+/tools/rtab/*.log
+/tools/smt2fpt/smt2fpt
+
+# Data of the sample programs
+/tools/rtab/sample/sample_*
+/samples/*.dbf
+/samples/*.cdx
+/samples/*.fpt
+/samples/stock.txt
+/goods.*
+/moves.*
+/stock.txt

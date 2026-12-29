@@ -1,0 +1,6 @@
+[
+{"CODE": "A1", "NAME": "SPARKLING ROSÉ", "PRICE": 25.00, "QUANTITY": 10, "DATE": "2026-01-05"},
+{"CODE": "A2", "NAME": "Green tea", "PRICE": 45.00, "QUANTITY": 3, "DATE": "2026-02-11"},
+{"CODE": "B1", "NAME": "Café", "PRICE": 89.90, "QUANTITY": 0, "DATE": "2026-03-01"},
+{"CODE": "B3", "NAME": "Pâté", "PRICE": 0.00, "QUANTITY": 12, "DATE": "2026-03-09"}
+]

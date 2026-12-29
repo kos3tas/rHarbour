@@ -1,0 +1,26 @@
+[package]
+name = "rharbour-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rharbour"
+path = "src/main.rs"
+
+[dependencies]
+rharbour-source = { path = "../rharbour-source" }
+rharbour-diagnostics = { path = "../rharbour-diagnostics" }
+rharbour-lexer = { path = "../rharbour-lexer" }
+rharbour-pp = { path = "../rharbour-pp" }
+rharbour-syntax = { path = "../rharbour-syntax" }
+rharbour-sema = { path = "../rharbour-sema" }
+rharbour-ir = { path = "../rharbour-ir" }
+rharbour-bytecode = { path = "../rharbour-bytecode" }
+rharbour-vm = { path = "../rharbour-vm" }
+rharbour-compiler = { path = "../rharbour-compiler" }
+rharbour-runtime = { path = "../rharbour-runtime" }
+rharbour-cld = { path = "../rharbour-cld" }
+rharbour-dap = { path = "../rharbour-dap" }
+rharbour-lsp = { path = "../rharbour-lsp" }
