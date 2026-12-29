@@ -1,0 +1,12 @@
+# The HTML help of rHarbour
+#
+#    rharbour run tools\help\help.hbp                  writes the folder help
+#    rharbour run tools\help\help.hbp -- C:\out        writes another folder
+#
+# Run it from the root of the repository. See docs/development.md.
+
+-ohelp
+
+help.prg
+markdown.prg
+reference.prg

@@ -1,0 +1,49 @@
+name: Release
+
+# A tag such as v0.2.0 builds the packages for Windows and Linux and prepares
+# a draft of a release with them. The draft is published by hand on GitHub.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        # the older Ubuntu, so that the program runs on older systems too
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: The tag has to be the version in Cargo.toml
+        shell: bash
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" <(tr -d '\r' < source/rharbour/Cargo.toml)
+      - run: cargo build --release
+        working-directory: source/rharbour
+      - run: source/rharbour/target/release/rharbour run tools/release/release.hbp
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+
+  draft:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

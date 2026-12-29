@@ -1,0 +1,126 @@
+# What rHarbour supports
+
+This page answers one question: will my Clipper, Harbour or xHarbour program work? It lists what is ready, what behaves differently and what is missing. Details of the behaviour are in the other pages, linked from the tables.
+
+State of version `0.2.0-dev`, 29 December 2026.
+
+## At a glance
+
+| Coming from | What to expect |
+| --- | --- |
+| CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. `INIT PROCEDURE`, `EXIT PROCEDURE` and the graphic mode of 5.3 are missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
+| xHarbour | The primary profile, behaviour is checked against its sources. Missing: threads, XML, C code in PRG, `WITH OBJECT`, typed declarations (`AS …`). |
+| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()`, `hb_vf*()`, C code in PRG and the syntax listed below. |
+
+A missing function is not an error at compile time: the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
+
+## Libraries
+
+Public names in the original library that rHarbour knows. It says that the function exists, not that every detail of it is the same.
+
+| Library | Available | Note |
+| --- | --- | --- |
+| xHarbour core | 751 of 763 (98 %) | without functions starting with `_`, code page and driver modules |
+| Harbour core | 1027 of 1287 (80 %) | the rest is listed [below](#functions) |
+| Clipper Tools (`hbct`) | 387 of 387 | complete, including windows; [details](rtl.md) |
+| Nanforum (`hbnf`) | 195 of 216 | without DOS interrupts and Novell NetWare |
+| xHarbour in Harbour (`xhb`) | 370 of 470 | without XML, threads, C structures and Windows services |
+| SIx Driver (`hbsix`) | `Sx_*` functions | orders, scopes, encryption, compression, triggers; the SMT memo is only [converted](smt2fpt.md) |
+| Internet (`hbtip`) | clients SMTP, POP, HTTP, FTP with TLS | without the HTML parser and the CGI class of Harbour; [details](network.md) |
+| PageScript 32 | our own replacement | `PS*` functions, printer and PDF; [details](pscript.md) |
+| Windows (`hbwin`) | OLE, raw printing, DLL calls | 27 of 421; `win_prn*`, `win_reg*` and `wapi_*` are missing, the registry is available under the names of xHarbour (`GetRegistry()`) |
+| Xbase++ (`hbxpp`) | 12 of 48 | |
+| Others | none | `hbcurl`, `hbssl`, `hbhpdf`, `hbmysql`, `hbpgsql`, `hbsqlit3`, `rddads`, `rddsql`, `hbmisc`, `gtwvg`, `gtqtc`, HMG and others |
+
+## Language
+
+| Ready | Page |
+| --- | --- |
+| `FUNCTION`, `PROCEDURE`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR`, `FIELD`, `PARAMETERS`, passing by reference | [Language](language.md) |
+| `IF`, `DO CASE`, `SWITCH` (also with strings), `DO WHILE`, `FOR`, `FOR EACH` | [Language](language.md) |
+| `BEGIN SEQUENCE`, `TRY … CATCH … FINALLY`, `ErrorBlock()`, `ErrorSys()` | [Errors and macros](errors-and-macros.md) |
+| code blocks, macros `&`, arrays, hashes, date with time | [Language](language.md) |
+| `CLASS` with inheritance, access, `ACCESS`/`ASSIGN`, operators, destructors | [Classes](classes.md) |
+| preprocessor with `#command`, `#translate`, `#define` | [Preprocessor](preprocessor.md) |
+| abbreviated keywords, sources in national code pages | [Code pages](code-pages.md) |
+
+### Missing syntax
+
+| Missing | Origin | What to do now |
+| --- | --- | --- |
+| `INIT PROCEDURE`, `EXIT PROCEDURE` | Clipper 5 | call the procedure at the start of `Main()`, and before the end of the program |
+| `ANNOUNCE`, `DYNAMIC` | Clipper 5, Harbour | leave them out, `REQUEST` and `EXTERNAL` are accepted |
+| `WITH OBJECT … END` | Harbour, xHarbour | write the object before the colon |
+| types in declarations: `LOCAL n AS NUMERIC`, `FUNCTION f( c AS CHARACTER )` | Harbour, xHarbour | leave out `AS …`; in classes it is accepted |
+| named parameters together with `...`: `FUNCTION f( a, ... )`, `{\|...\| … }` | Harbour | `FUNCTION f( ... )` and `PValue( n )` |
+| code blocks with statements | Harbour, xHarbour | a function |
+| literals `0d20260102`, `d"…"`, `t"…"`, `e"…\n"`, `1.5e3` | Harbour | `{^ 2026/01/02 }`, `SToD()`, `Chr( 10 )`, `1500` |
+| macros in an alias: `&cAlias->field`, `alias->&cField` | Clipper | `( cAlias )->field`, `FieldGet( FieldPos( cField ) )`, `&( "alias->" + cField )` |
+| a macro as a list: `&( "1,2" )` as two arguments | Xbase++ | separate macros |
+| more variables in `FOR EACH x, y IN a, b` | Harbour | `FOR` with an index |
+| `BEGIN SEQUENCE … ALWAYS` | Harbour | `TRY … FINALLY` |
+| `FRIEND`, `METHOD PROCEDURE` in classes | Harbour, xHarbour | a module already has access to the hidden members of its class |
+| `GLOBAL`, `THREAD STATIC` | xHarbour, Harbour | `STATIC`, `PUBLIC` |
+| `#uncommand`, `#untranslate` | Harbour | |
+| C code: `#pragma BEGINDUMP`, `HB_INLINE()`, `.c` files | Harbour, xHarbour | a DLL called from the program, see [DLL and OLE](dll-ole.md) |
+
+## Functions
+
+What is missing from the core of Harbour and xHarbour:
+
+| Group | Names |
+| --- | --- |
+| Threads | `hb_thread*()`, `hb_mutex*()`, `StartThread()` and others |
+| Loading compiled modules | `hb_hrb*()`, `__hrb*()` |
+| Low-level sockets | `hb_socket*()`; `hb_inet*()` and TIP are available |
+| Virtual file system | `hb_vf*()` except `hb_vfExists()` and `hb_vfAttrGet()`; `FOpen()` and `hb_F*()` are available |
+| Compressed files | `hb_gz*()` on files; compression in memory is available |
+| Translations of programs | `hb_i18n_*()` |
+| Several screens | `hb_gtCreate()`, `hb_gtSelect()`, graphics `hb_gfx*()` |
+| Printer port | `hb_lpp*()` |
+| Text search files | `cfts*()`, `hs_*()` |
+| Tracing and profiler | `hb_trace*()`, `HBProfile*()` |
+| BLOB files | `BlobGet()`, `BlobDirectPut()` and others from Clipper 5.3 |
+| Graphic mode | `gBmpDisp()`, `gLine()`, `gFrame()` and others from Clipper 5.3 |
+
+What is available is in the function reference of the HTML help and, by source file, in [Runtime library](rtl.md).
+
+## Databases
+
+| Ready | Not ready |
+| --- | --- |
+| DBF tables, shared access, record and file locks compatible with Clipper, FoxPro and Harbour (`SET DBFLOCKSCHEME`) | field types autoincrement `+`, `^`, `V`, `Q`, `0` |
+| memos DBT and FPT, arrays in FPT memos | SMT memos (a converter is available), BLOB files |
+| indexes NTX and CDX, several tags, scopes, conditions, custom keys | NSX, IDX, MDX |
+| relations, filters, `COPY`, `APPEND`, `SORT`, `TOTAL`, `JOIN`, SDF and delimited text | SQL databases, ADS, your own RDD in PRG |
+
+Details are in [Databases](rdd.md).
+
+## Screen, keyboard, printing
+
+| Ready | Not ready |
+| --- | --- |
+| text screen in the Windows console and Linux terminals, colours, mouse, windows of Clipper Tools | a window of its own (GTWVT, GTWVG), changing the size of the window at run time |
+| `@ … SAY`, `@ … GET`, `READ`, controls of Clipper 5.3, `MENU TO`, `AChoice()` | GET template `@L` |
+| `TBrowse`, `Browse()`, `DbEdit()`, `MemoEdit()` | selecting text and the clipboard in `MemoEdit()`, Ctrl+B |
+| printing to a printer, a file and PDF, `REPORT FORM`, `LABEL FORM` | a preview window |
+
+Details are in [Screen and keyboard](terminal.md) and [Printing](pscript.md).
+
+## Platforms
+
+| Platform | State |
+| --- | --- |
+| Windows, 64-bit | tested |
+| Linux x86-64 | tested |
+| 32-bit Windows, ARM, macOS | not tried |
+
+The result of `rharbour build` is one executable for the system on which it was built. It contains bytecode and the runtime, not machine code. It has no icon and always opens a console.
+
+## How to find out quickly
+
+1. Compile the program: `rharbour build program.prg` or `rharbour build project.hbp`. Unsupported syntax is reported with the file, line and a mark under the place. Sources in a DOS or Windows code page need `--source-codepage`, for example `CS852`.
+2. Open the folder in VS Code with the rHarbour extension. Calls of functions that nobody defines are underlined (W0004), see [Writing programs in the editor](editor.md).
+3. Look up a function in the search box of the HTML help. If it is not there, it is not available.
+
+If something you need is missing or behaves differently from the original, report it with a short program that shows it.

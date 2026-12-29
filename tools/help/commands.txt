@@ -1,0 +1,215 @@
+# Commands of std.ch for the HTML help:
+#
+#    COMMAND parts [optional parts] | description
+#
+# Lines starting with `# ` below this header are the headings of groups. The
+# generator reports a command of std.ch whose first words are not here.
+# <scope> stands for [FOR lCondition] [WHILE lCondition] [NEXT n]
+# [RECORD n] [REST] [ALL].
+
+# Output
+? [xValue, ...] | Writes values on a new line.
+?? [xValue, ...] | Writes values at the current position.
+@ nRow, nCol SAY xValue [PICTURE cPicture] [COLOR cColor] | Writes a value at a position.
+@ nRow, nCol | Clears the rest of a line and moves the cursor.
+@ nTop, nLeft CLEAR [TO nBottom, nRight] | Clears a region.
+@ nTop, nLeft TO nBottom, nRight [DOUBLE] [COLOR cColor] | Draws a frame.
+@ nTop, nLeft, nBottom, nRight BOX cFrame [COLOR cColor] | Draws a frame from given characters.
+CLS | Clears the screen.
+CLEAR SCREEN | Clears the screen.
+CLEAR | Clears the screen and the list of GETs.
+SAVE SCREEN [TO cVariable] | Remembers the screen.
+RESTORE SCREEN [FROM cVariable] | Shows the remembered screen again.
+EJECT | Starts a new page on the printer.
+TEXT [TO PRINTER] [TO FILE xcFile] ... ENDTEXT | Writes the lines between the words as they are.
+
+# Forms and menus
+@ nRow, nCol [SAY xText] GET xVariable [PICTURE cPicture] [VALID lCondition] [WHEN lCondition] [MESSAGE cMessage] [SEND message] [COLOR cColor] | Adds a field to the form for READ.
+@ nRow, nCol GET xVariable RANGE xLow, xHigh | A field that accepts only values in a range.
+@ nRow, nCol GET lVariable CHECKBOX [CAPTION cText] [VALID lCondition] [WHEN lCondition] | A check box.
+@ nRow, nCol GET lVariable PUSHBUTTON [CAPTION cText] [STATE bAction] [VALID lCondition] [WHEN lCondition] | A push button.
+@ nTop, nLeft, nBottom, nRight GET xVariable RADIOGROUP aButtons [CAPTION cText] | A group of radio buttons.
+@ nTop, nLeft, nBottom, nRight GET xVariable LISTBOX aItems [CAPTION cText] [DROPDOWN] [SCROLLBAR] | A list box.
+@ nTop, nLeft, nBottom, nRight GET xVariable TBROWSE oBrowse [ALIAS cAlias] | A table inside the form.
+READ [SAVE] [MENU oMenu] [MSG AT nRow, nLeft, nRight [MSG COLOR cColor]] | Edits the fields of the form.
+CLEAR GETS | Ends READ and empties the list of GETs.
+@ nRow, nCol PROMPT cItem [MESSAGE cMessage] [COLOR cColor] | Adds an item to the menu for MENU TO.
+MENU TO nVariable | Lets the user choose an item; 0 means Esc.
+ACCEPT [xText] TO cVariable | Reads a line of text.
+INPUT [xText] TO xVariable | Reads an expression and evaluates it.
+WAIT [xText] [TO cVariable] | Waits for a key.
+KEYBOARD cKeys | Puts characters into the keyboard buffer.
+CLEAR TYPEAHEAD | Empties the keyboard buffer.
+
+# Tables: opening and closing
+USE [xcTable] [NEW] [SHARED | EXCLUSIVE] [READONLY] [ALIAS xcAlias] [VIA cDriver] [INDEX xcIndex, ...] [CODEPAGE cCodepage] | Opens a table, without a name closes the current one.
+SELECT xWorkArea | Selects a work area by its number or alias.
+CLOSE [xAlias | ALL | DATABASES | INDEXES | ALTERNATE | FORMAT | PROCEDURE] | Closes tables or other files.
+CLEAR ALL | Closes tables and releases variables.
+CREATE xcTable [FROM xcStructure] [VIA cDriver] [ALIAS xcAlias] [NEW] [CODEPAGE cCodepage] | Creates a table from a table with a description of fields.
+COMMIT | Writes the changes of all tables to the disk.
+UNLOCK [ALL] | Releases the locks of the table, or of all tables.
+
+# Tables: moving and searching
+GO nRecord | Goes to a record; also GO TOP and GO BOTTOM.
+GOTO nRecord | Goes to a record; also GOTO TOP and GOTO BOTTOM.
+SKIP [nRecords] [ALIAS xAlias] | Moves by a number of records, 1 without it.
+SEEK xKey [SOFTSEEK] [LAST] | Finds a key in the current order.
+FIND xcKey | Finds a key written without quotes.
+LOCATE [<scope>] | Finds a record that meets a condition.
+CONTINUE | Continues the last LOCATE.
+
+# Tables: changing data
+APPEND BLANK | Adds an empty record.
+APPEND FROM xcFile [FIELDS field, ...] [<scope>] [SDF | DELIMITED [WITH xDelimiter]] [VIA cDriver] [CODEPAGE cCodepage] | Adds records from another table or a text file.
+REPLACE field WITH xValue [, field2 WITH xValue2 ...] [<scope>] | Changes fields.
+DELETE [<scope>] | Marks records as deleted.
+RECALL [<scope>] | Removes the mark of deletion.
+PACK | Removes the deleted records for good.
+ZAP | Removes all records.
+UPDATE FROM xcAlias ON key REPLACE field WITH xValue [, ...] [RANDOM] | Changes the table according to another one.
+
+# Tables: copying and counting
+COPY TO xcFile [FIELDS field, ...] [<scope>] [SDF | DELIMITED [WITH xDelimiter]] [VIA cDriver] [CODEPAGE cCodepage] | Copies records to a table or a text file.
+COPY STRUCTURE [EXTENDED] TO xcFile [FIELDS field, ...] | Creates an empty copy, or a table that describes the fields.
+SORT TO xcFile ON field [/A] [/C] [/D], ... [<scope>] | Copies records in order.
+TOTAL TO xcFile ON key [FIELDS field, ...] [<scope>] | Creates a table with sums of groups.
+JOIN WITH xcAlias TO xcFile FOR lCondition [FIELDS field, ...] | Joins two tables into a new one.
+COUNT TO nVariable [<scope>] | Counts records.
+SUM nExpression, ... TO nVariable, ... [<scope>] | Adds up values.
+AVERAGE nExpression, ... TO nVariable, ... [<scope>] | Averages values.
+LIST [xExpression, ...] [OFF] [TO PRINTER] [TO FILE xcFile] [<scope>] | Lists records.
+DISPLAY [xExpression, ...] [OFF] [TO PRINTER] [TO FILE xcFile] [<scope>] | Shows the current record or a range.
+REPORT FORM xcReport [HEADING cText] [PLAIN] [NOEJECT] [SUMMARY] [NOCONSOLE] [TO PRINTER] [TO FILE xcFile] [<scope>] | Prints a report from an .frm file.
+LABEL FORM xcLabel [SAMPLE] [NOCONSOLE] [TO PRINTER] [TO FILE xcFile] [<scope>] | Prints labels from an .lbl file.
+
+# Indexes, filters and relations
+INDEX ON expression [TAG xcTag] [TO xcFile] [FOR lCondition] [<scope>] [UNIQUE] [DESCENDING] [CUSTOM] [EVAL bBlock] [EVERY nRecords] [ADDITIVE] [USECURRENT] [MEMORY | TEMPORARY] | Creates an index.
+REINDEX [EVAL bBlock] [EVERY nRecords] | Builds the open indexes again.
+DELETE TAG xcTag [IN xcFile] [, ...] | Removes a tag from an index file.
+SET INDEX TO [xcFile, ...] [ADDITIVE] | Opens index files, without a name closes them.
+SET ORDER TO [nOrder | TAG xcTag [IN xcFile]] | Selects the order; 0 or nothing is the order of records.
+SET DESCENDING ON | OFF | Reverses the current order.
+SET SCOPE TO [xTop [, xBottom]] | Limits the order to a range of keys.
+SET SCOPETOP TO [xTop] | Sets the first key of the range.
+SET SCOPEBOTTOM TO [xBottom] | Sets the last key of the range.
+SET FILTER TO [lCondition] | Shows only records that meet a condition.
+SET RELATION TO [xKey INTO xcAlias [SCOPED], ...] [ADDITIVE] | Moves another table together with this one.
+SET RELATION ADDITIVE TO xKey INTO xcAlias | Adds a relation to the present ones.
+
+# Settings of tables
+SET DELETED ON | OFF | Hides deleted records.
+SET EXCLUSIVE ON | OFF | How USE opens tables without SHARED or EXCLUSIVE.
+SET SOFTSEEK ON | OFF | SEEK stops at the next higher key.
+SET UNIQUE ON | OFF | New indexes contain every key once.
+SET AUTOPEN ON | OFF | Opens the index file of the same name with the table.
+SET AUTORDER TO [nOrder] | The order selected after opening a table.
+SET AUTOSHARE TO [nMode] | Opens tables shared by itself.
+SET DBFLOCKSCHEME TO [nScheme] | Way of locking, for sharing with other programs.
+SET MBLOCKSIZE TO nSize | Block size of new memo files.
+SET MEMOBLOCK TO nSize | Block size of new memo files.
+SET MFILEEXT TO cExtension | Extension of memo files.
+SET OPTIMIZE ON | OFF | Use of indexes by filters; kept for compatibility.
+SET STRICTREAD ON | OFF | Always reads records from the disk; kept for compatibility.
+SET HARDCOMMIT ON | OFF | COMMIT waits until the data are really on the disk.
+SET WORKAREAS SHARED | PRIVATE | Work areas of threads; kept for compatibility.
+
+# Settings of output
+SET ALTERNATE TO [xcFile [ADDITIVE]] | File for a copy of the output of ? and ??.
+SET ALTERNATE ON | OFF | Turns the copy to the file on.
+SET EXTRA TO [xcFile [ADDITIVE]] | A second file for a copy of the output.
+SET EXTRA ON | OFF | Turns the copy to the second file on.
+SET CONSOLE ON | OFF | Output of ? and ?? to the screen.
+SET PRINTER TO [xcDevice | xcFile [ADDITIVE]] | Printer or file for printing.
+SET PRINTER ON | OFF | Output of ? and ?? to the printer.
+SET DEVICE TO SCREEN | PRINTER | Target of @ ... SAY.
+SET MARGIN TO [nColumns] | Left margin of the printer.
+SET COLOR TO [colors] | Colours of the screen, for example W+/B,N/W.
+SET COLOUR TO [colors] | As SET COLOR.
+SET CURSOR ON | OFF | Shows the cursor.
+SET MESSAGE TO [nRow [CENTER]] | Row for the messages of menus and forms.
+SET MCENTER ON | OFF | Centres the messages.
+SET VIDEOMODE TO nMode | Mode of the screen; kept for compatibility.
+SET SCROLLBREAK ON | OFF | Ctrl+S stops the output; kept for compatibility.
+SET OUTPUT SAFETY ON | OFF | Protection of output; kept for compatibility.
+
+# Settings of forms and keys
+SET BELL ON | OFF | A sound at the end of a field.
+SET CONFIRM ON | OFF | A field is left only with Enter.
+SET DELIMITERS ON | OFF | Marks around fields.
+SET DELIMITERS TO [cMarks | DEFAULT] | Characters of the marks.
+SET INTENSITY ON | OFF | Fields in the enhanced colour.
+SET SCOREBOARD ON | OFF | Messages of READ and MemoEdit() in the top row.
+SET WRAP ON | OFF | Menus continue from the last item to the first.
+SET ESCAPE ON | OFF | Esc leaves READ.
+SET EXIT ON | OFF | Up and Down leave READ at its ends.
+SET INSERT ON | OFF | The insert mode of fields.
+SET FORMAT TO [procedure] | Procedure that draws the form before every READ.
+SET KEY nKey [TO procedure] | A procedure called by a key in wait states.
+SET FUNCTION nKey TO [cText] | A text typed by a function key.
+SET TYPEAHEAD TO nSize | Size of the keyboard buffer.
+SET EVENTMASK TO nMask | Which events Inkey() returns, for example those of the mouse.
+SET CANCEL ON | OFF | Alt+C ends the program.
+SET DEBUG ON | OFF | Alt+D opens the debugger.
+
+# Settings of values and texts
+SET EXACT ON | OFF | Exact comparison of strings with =.
+SET FIXED ON | OFF | Fixed number of decimals.
+SET DECIMALS TO [nDecimals] | Number of decimals.
+SET DATE [TO] AMERICAN | ANSI | BRITISH | FRENCH | GERMAN | ITALIAN | JAPANESE | USA | Format of the date.
+SET DATE FORMAT [TO] cFormat | Format of the date, for example dd.mm.yyyy.
+SET TIME FORMAT [TO] cFormat | Format of the time.
+SET CENTURY ON | OFF | Year with four digits.
+SET EPOCH TO nYear | The first year of the hundred years for two-digit years.
+SET CODEPAGE TO [cCodepage] | Code page of the program.
+SET LANGUAGE TO cLanguage | Language of the messages of the runtime.
+
+# Files and folders
+SET DEFAULT TO [xcFolder] | Folder for creating and searching files.
+SET PATH TO [folders] | Folders for searching files.
+SET FILECASE LOWER | UPPER | MIXED | Letters of file names.
+SET DIRCASE LOWER | UPPER | MIXED | Letters of folder names.
+SET DIRSEPARATOR [TO] cCharacter | Separator of folders in names.
+SET TRIMFILENAME ON | OFF | Removes spaces around file names.
+SET DEFEXTENSIONS ON | OFF | Adds the usual extension to file names.
+SET EOL TO cCharacters | End of line in text files.
+COPY FILE xcSource TO xcTarget | Copies a file.
+RENAME xcOld TO xcNew | Renames a file.
+ERASE xcFile | Deletes a file.
+DELETE FILE xcFile | Deletes a file.
+DIR [xcMask] | Lists tables or other files.
+TYPE xcFile [TO PRINTER] [TO FILE xcTarget] | Shows a text file.
+RUN xcCommand | Runs a command of the system; also ! command.
+
+# Variables
+STORE xValue TO variable, ... | Assigns a value to several variables.
+SAVE TO xcFile [ALL [LIKE | EXCEPT mask]] [EXTENDED] | Saves PRIVATE and PUBLIC variables to a .mem file.
+SAVE ALL [LIKE | EXCEPT mask] TO xcFile [EXTENDED] | The same with the parts in another order.
+RESTORE FROM xcFile [ADDITIVE] [EXTENDED] | Reads variables from a .mem file.
+RELEASE variable, ... | ALL [LIKE | EXCEPT mask] | Releases variables.
+CLEAR MEMORY | Releases all PRIVATE and PUBLIC variables.
+
+# Program
+DO procedure [WITH xArgument, ...] | Calls a procedure.
+QUIT | Ends the program.
+CANCEL | Ends the program.
+END SEQUENCE | Ends BEGIN SEQUENCE.
+ENDSEQUENCE | Ends BEGIN SEQUENCE.
+SET PROCEDURE TO [file] | Accepted without effect; list the sources in the project.
+SET ERRORLOG TO [xcFile] [ADDITIVE] | File for the report of a run-time error.
+SET ERRORLOOP TO nCount | How many errors inside an error end the program.
+SET TRACE ON | OFF | Turns TraceLog() on.
+SET TRACE TO xcFile | File of TraceLog().
+SET TRACESTACK NONE | CURRENT | ALL | How much of the call stack TraceLog() writes.
+SET BACKGROUND TASKS ON | OFF | Turns background tasks on.
+SET BACKGROUNDTICK nCount | How often background tasks run.
+SET MACRO BLOCK VARS ON | OFF | Macros in blocks; kept for compatibility.
+
+# Accepted without effect
+SET ECHO setting | Of dBASE, does nothing.
+SET HEADING setting | Of dBASE, does nothing.
+SET MENU setting | Of dBASE, does nothing.
+SET SAFETY setting | Of dBASE, does nothing.
+SET STATUS setting | Of dBASE, does nothing.
+SET STEP setting | Of dBASE, does nothing.
+SET TALK setting | Of dBASE, does nothing.

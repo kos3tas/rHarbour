@@ -15,7 +15,7 @@ rHarbour compiles programs written for CA-Clipper, Harbour and xHarbour into a s
 - functions of the Clipper Tools, SIx Driver, Nanforum and xhb libraries,
 - tools: `.hbp` projects, a debugger, VS Code support, the table managers DBU and rTab.
 
-What behaves differently and what is missing is described in [compatibility](docs/compatibility.md) and in the [library documentation](docs/rtl.md).
+What works and what is missing for programs from Clipper, Harbour and xHarbour is listed in [What rHarbour supports](docs/support.md), details are in [compatibility](docs/compatibility.md) and in the [library documentation](docs/rtl.md).
 
 ## Goals
 
@@ -67,6 +67,8 @@ Compile errors go to standard error with their position in the file and the exit
 
 ## Documentation
 
+- [Getting started](docs/getting-started.md), [command line](docs/command-line.md), [language overview](docs/language.md)
+- [What rHarbour supports](docs/support.md)
 - [Documentation overview](docs/README.md)
 - [Design of the new core](docs/architecture/core.md)
 - [Roadmap](docs/roadmap.md)
@@ -77,6 +79,14 @@ Compile errors go to standard error with their position in the file and the exit
 - [Debugging in VS Code](docs/debugging.md)
 - [Preprocessor](docs/preprocessor.md)
 - [Development rules](docs/development.md)
+
+The HTML help with all commands, functions and classes and with a search is made by this command in the root of the repository:
+
+```text
+source/rharbour/target/release/rharbour run tools/help/help.hbp
+```
+
+Then open `help/index.html` in a browser.
 
 ## License
 

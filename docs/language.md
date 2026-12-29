@@ -1,0 +1,245 @@
+# Language
+
+An overview of the language that rHarbour compiles. It is the language of CA-Clipper 5 with the extensions of xHarbour and Harbour. Commands for the screen, tables and settings are in the list of commands of the HTML help, functions in its function reference. What is missing is in [What rHarbour supports](support.md).
+
+## Program structure
+
+```foxpro
+#include "inkey.ch"
+
+STATIC s_nCount := 0            // visible in this file
+
+PROCEDURE Main( cFile )         // the program starts here
+   LOCAL nLines := CountLines( cFile )
+   ? cFile, nLines
+   RETURN
+
+STATIC FUNCTION CountLines( cFile )   // callable only from this file
+   s_nCount++
+   RETURN MLCount( hb_MemoRead( cFile ) )
+```
+
+- The program starts with the first function of the first file. A file with a statement outside a function starts with an implicit procedure named after the file.
+- Upper and lower case do not matter in names and keywords. Keywords can be shortened to four letters (`FUNC`, `RETU`), as in Clipper.
+- A statement ends at the end of the line. `;` at the end of the line continues it, `;` inside the line separates statements.
+- Comments: `// text`, `&& text`, `/* text */`, `* text` and `NOTE text` at the start of a line.
+
+## Values
+
+| Type | `ValType()` | Literal |
+| --- | --- | --- |
+| string | `C` | `"text"`, `'text'`, `[text]` |
+| memo | `M` | the content of a memo field |
+| number | `N` | `12`, `-1.5`, `0xFF` |
+| logical | `L` | `.T.`, `.F.` (also `.Y.`, `.N.`) |
+| date | `D` | `{^ 2026/12/29 }`, `SToD( "20261229" )` |
+| date with time | `T` | `{^ 2026/12/29 14:30:00 }` |
+| array | `A` | `{ 1, "two", { 3 } }` |
+| hash | `H` | `{ "a" => 1, "b" => 2 }`, empty `{ => }` |
+| code block | `B` | `{\| x, y \| x + y }` |
+| object | `O` | `Customer():New()` |
+| nothing | `U` | `NIL` |
+
+Strings are sequences of bytes, see [Code pages](code-pages.md). The first element of an array has index 1; negative indexes count from the end. Arrays, hashes and objects are assigned by reference; `AClone()` and `HClone()` make copies.
+
+## Variables
+
+| Declaration | Lifetime and visibility |
+| --- | --- |
+| `LOCAL a, b := 1, c[ 10 ]` | only in the function |
+| `STATIC s := 0` | in the function or file, keeps its value |
+| `PRIVATE p` | in the function and in those it calls |
+| `PUBLIC g` | everywhere until the end of the program |
+| `MEMVAR p` | says that `p` is a `PRIVATE` or `PUBLIC` variable |
+| `FIELD name IN people` | says that `name` is a field of a table |
+
+`LOCAL` and `STATIC` come before the first executable statement of a function. An assignment to an undeclared name creates a `PRIVATE` variable.
+
+## Operators
+
+| Operators | Meaning |
+| --- | --- |
+| `:=`, `+=`, `-=`, `*=`, `/=`, `%=`, `^=` | assignment |
+| `++`, `--` | adds or subtracts one |
+| `+`, `-`, `*`, `/`, `%`, `^` or `**` | arithmetic; `+` and `-` also join strings and count with dates |
+| `==` | equal exactly |
+| `=` | equal; strings according to `SET EXACT` |
+| `!=`, `<>`, `#` | not equal |
+| `<`, `<=`, `>`, `>=` | comparison |
+| `$` | the left string is contained in the right one |
+| `.AND.`, `.OR.`, `.NOT.` or `!` | logic; the right side is evaluated only when it is needed |
+| `HAS`, `LIKE` | a string and a regular expression |
+| `@x` | passes the variable itself, not its value |
+| `&x` | macro: the text in `x` is compiled at run time |
+| `->` | field of a work area: `people->name`, `( nArea )->( LastRec() )` |
+| `:`, `::` | message to an object, `::` is the object itself in a method |
+
+The operators `HAS` and `LIKE` need parentheses after `?`: `? ( cText HAS "[0-9]+" )`.
+
+## Conditions
+
+```foxpro
+IF nStock == 0
+   ? "sold out"
+ELSEIF nStock < 5
+   ? "last pieces"
+ELSE
+   ? "in stock"
+ENDIF
+
+DO CASE
+CASE cKind == "I"
+   nStock += nQuantity
+CASE cKind == "O"
+   nStock -= nQuantity
+OTHERWISE
+   Alert( "Unknown kind" )
+ENDCASE
+
+SWITCH nKey
+CASE K_ESC
+   lEnd := .T.
+   EXIT
+CASE K_F1
+   Help()
+   EXIT
+DEFAULT
+   Edit( nKey )
+END
+
+cText := iif( lNew, "new", "changed" )
+```
+
+In `SWITCH` the program continues to the next `CASE` unless there is an `EXIT`.
+
+## Loops
+
+```foxpro
+FOR i := 1 TO Len( aItems )
+   IF Empty( aItems[ i ] )
+      LOOP                      // next pass
+   ENDIF
+   ? aItems[ i ]
+NEXT
+
+FOR i := 10 TO 1 STEP -1
+   ? i
+NEXT
+
+FOR EACH xItem IN aItems        // arrays, strings and hashes
+   ? xItem:__enumIndex(), xItem
+NEXT
+
+DO WHILE ! Eof()
+   IF FIELD->PRICE > 100
+      EXIT                      // leaves the loop
+   ENDIF
+   SKIP
+ENDDO
+```
+
+## Functions
+
+```foxpro
+FUNCTION Discount( nPrice, nPercent )
+   IF nPercent == NIL           // the caller left it out
+      nPercent := 10
+   ENDIF
+   RETURN nPrice * ( 100 - nPercent ) / 100
+
+FUNCTION Largest( ... )
+   LOCAL nMax := PValue( 1 ), i
+   FOR i := 2 TO PCount()
+      nMax := Max( nMax, PValue( i ) )
+   NEXT
+   RETURN nMax
+```
+
+Missing arguments are `NIL`, extra ones are allowed. `@Discount()` is a reference to a function that `Do()` and `hb_ExecFromArray()` can call.
+
+## Code blocks and macros
+
+```foxpro
+bDouble := {| n | n * 2 }
+? Eval( bDouble, 21 )                           // 42
+
+ASort( aNames,,, {| a, b | Upper( a ) < Upper( b ) } )
+AEval( aNames, {| c, i | QOut( i, c ) } )
+
+cExpr := "Upper( NAME ) + CITY"
+? &cExpr                                        // evaluates the text
+bKey := &( "{|| " + cExpr + " }" )              // a block from a text
+```
+
+A block remembers the local variables of the place where it was created. A macro sees `PRIVATE` and `PUBLIC` variables and fields, not `LOCAL` ones.
+
+## Errors
+
+```foxpro
+TRY
+   USE orders EXCLUSIVE NEW
+CATCH oError
+   ? "Cannot open the table:", oError:Description
+FINALLY
+   SetCursor( 1 )
+END
+
+BEGIN SEQUENCE
+   IF ! Prepare()
+      BREAK "no data"
+   ENDIF
+   Print()
+RECOVER USING xReason
+   ? xReason
+END SEQUENCE
+```
+
+More is in [Errors and macros](errors-and-macros.md).
+
+## Classes
+
+```foxpro
+#include "hbclass.ch"
+
+CREATE CLASS Account
+   VAR Owner
+   VAR Balance INIT 0
+   METHOD New( cOwner )
+   METHOD Pay( nAmount )
+ENDCLASS
+
+METHOD New( cOwner ) CLASS Account
+   ::Owner := cOwner
+   RETURN Self
+
+METHOD Pay( nAmount ) CLASS Account
+   ::Balance += nAmount
+   RETURN ::Balance
+
+PROCEDURE Main()
+   LOCAL oAccount := Account():New( "Alice" )
+   oAccount:Pay( 100 )
+   ? oAccount:Owner, oAccount:Balance
+   RETURN
+```
+
+Inheritance, visibility, operators and the rest are in [Classes and objects](classes.md).
+
+## Work with tables
+
+```foxpro
+USE goods NEW SHARED ALIAS g
+SET ORDER TO TAG name
+
+SEEK "PENCIL"
+IF Found() .AND. RLock()
+   REPLACE g->price WITH 12.50
+   UNLOCK
+ENDIF
+
+LOCATE FOR g->stock == 0
+COUNT TO nCount FOR g->price > 100
+CLOSE g
+```
+
+A field is written as `price`, `g->price` or `FIELD->price`. An expression in another work area is `g->( RecNo() )`. More is in [Databases](rdd.md).

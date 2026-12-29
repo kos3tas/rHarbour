@@ -1,0 +1,75 @@
+# Pages of the HTML help.
+#
+#    # Section of the menu
+#    page | Title | source; source; ...
+#
+# A source is a Markdown file relative to the root of the repository, or for
+# the function pages `txt:` with the name of a section of functions.txt or
+# `prg:` with a file of the PRG library. `=` is made by the generator itself.
+# Every section and every file of the library has to be used exactly once.
+
+# Start
+getting-started | Getting started | docs/getting-started.md
+command-line | Command line | docs/command-line.md
+building | Building programs | docs/building.md
+support | What is supported | docs/support.md
+
+# Language
+language | Language overview | docs/language.md
+commands | Commands | =commands
+errors-and-macros | Errors and macros | docs/errors-and-macros.md
+classes | Classes in PRG | docs/classes.md
+preprocessor | Preprocessor | docs/preprocessor.md
+code-pages | Code pages | docs/code-pages.md
+
+# Functions
+functions | All functions A–Z | =functions
+fn-strings | Strings | txt:Strings; txt:Harbour: strings and numbers; txt:Harbour: UTF-8, bytes and characters; txt:Regular expressions and wildcards; txt:Harbour functions
+fn-numbers | Numbers | txt:Numbers
+fn-dates | Dates and times | txt:Dates and times; txt:Harbour: dates and times
+fn-arrays | Arrays, hashes and calls | txt:Arrays; txt:Hashes; txt:Harbour: arrays, hashes and calls
+fn-values | Types and conversions | txt:Types and values; txt:JSON and values as text; prg:convert.prg
+fn-program | Program, system and errors | txt:Program; txt:Harbour: program and system; txt:Clipper commands and small functions (RELEASE, SAVE/RESTORE, COPY FILE…); prg:errorsys.prg; prg:mvsave.prg; prg:clipcmd.prg
+fn-objects | Objects | txt:Objects; prg:class.prg; prg:object.prg
+fn-files | Files and folders | txt:Files; txt:Harbour: paths, directories and files; prg:ini.prg
+fn-digests | Digests, encodings, compression | txt:Digests and encodings; txt:Harbour: check sums and compression
+fn-tables | Tables and indexes | txt:Tables; prg:dbcmds.prg; prg:dbedit.prg; prg:browse.prg; prg:frmlbl.prg
+fn-six | SIx Driver | txt:SIx Driver; prg:hbsix.prg; prg:sixmore.prg
+fn-screen | Screen | txt:Screen
+fn-keyboard | Keyboard and mouse | txt:Keyboard and mouse
+fn-windows | Windows on the screen | txt:Windows (CA-Clipper Tools)
+fn-forms | Forms, menus and browses | prg:get.prg; prg:getsys.prg; prg:guictrl.prg; prg:listbox.prg; prg:menusys.prg; prg:tbrowse.prg; prg:memoedit.prg; prg:clip53.prg
+fn-printing | Printing (PS*) | prg:pscript.prg
+fn-network | Network | txt:Sockets (hb_inet*); prg:tip.prg; prg:tipcli.prg
+fn-dll-ole | DLL and OLE | txt:Functions of dynamic libraries; txt:OLE automation (Windows), Harbour; txt:OLE automation (Windows), xHarbour; prg:ole.prg
+fn-ct | Clipper Tools | txt:Clipper Tools: strings, numbers, dates and tokens; txt:Clipper Tools: the rest of the string functions; txt:Clipper Tools: the rest of the numbers and conversions; txt:Clipper Tools: files and drives; txt:Clipper Tools: files, network and system; txt:Clipper Tools: colors and texts on the screen; txt:Clipper Tools: keyboard; txt:Clipper Tools: serial ports; prg:cttools.prg; prg:ctget.prg
+fn-nanforum | Nanforum Toolkit | txt:Nanforum: text files, environment; prg:nfdate.prg; prg:nfmisc.prg; prg:nfscreen.prg; prg:nfadder.prg; prg:nfclrsel.prg
+fn-xhb | xHarbour library (xhb) | txt:xHarbour (library xhb): network under the names without hb_; txt:xHarbour (library xhb): system, texts and printers; prg:xhbfunc.prg; prg:xhblog.prg; prg:xhbstream.prg; prg:xhbtable.prg; prg:xhbhtml.prg; prg:xhbform.prg; prg:xhbjs.prg; prg:xhbcgi.prg
+class-reference | Classes of the library | =classes
+
+# Guides
+rdd | Databases | docs/rdd.md
+terminal | Screen and keyboard | docs/terminal.md
+pscript | Printing and PDF | docs/pscript.md
+network | Network, mail and HTTP | docs/network.md
+dll-ole | DLL and OLE | docs/dll-ole.md
+rtl | Notes on the functions | docs/rtl.md
+
+# Tools
+vscode | VS Code | docs/vscode.md
+editor | Writing in the editor | docs/editor.md
+debugging | Debugger in VS Code | docs/debugging.md
+cld | Debugger in the terminal | docs/cld.md
+dbu | DBU, table manager | docs/dbu.md
+rtab | rTab, several tables | docs/rtab.md
+smt2fpt | Conversion of SMT memos | docs/smt2fpt.md
+
+# Project
+compatibility | Compatibility in detail | docs/compatibility.md
+roadmap | Roadmap | docs/roadmap.md
+improvements | Possible improvements | docs/improvements.md
+development | Development | docs/development.md
+architecture-overview | Architecture | docs/architecture/overview.md
+architecture-core | Design of the core | docs/architecture/core.md
+license | License | docs/license.md
+notice | Adopted parts | NOTICE.md

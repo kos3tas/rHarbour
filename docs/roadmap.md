@@ -53,6 +53,7 @@ The nearest step is to finish M8: CT windows (M8e1 and M8e2 done) and the mouse 
 | N4 Debugger | `rharbour dap`, the DAP protocol for VS Code (breakpoints, stepping, variables, stack, expressions); described in [debugging.md](debugging.md); a terminal debugger like CLD (`rharbour cld`, option `-b` also for an EXE), described in [cld.md](cld.md) | done |
 | N5 Editor | TextMate grammar for PRG and `.ch`, language server `rharbour lsp` (completion, go to definition, compile errors, function parameters and descriptions) for VS Code; described in [editor.md](editor.md) | done |
 | N6 Tools | linter, formatter of PRG sources, profiler | |
+| N7 First public version | the list of [what is supported](support.md), HTML help, packages for Windows and Linux; then the syntax missing for programs of Clipper and Harbour (`INIT`/`EXIT PROCEDURE`, `WITH OBJECT`, `AS` types and others in [support.md](support.md)) | documents, help and packages to be reviewed |
 
 Long-term ideas (in no particular order):
 

@@ -1,0 +1,652 @@
+# Descriptions of the functions of the PRG library for the HTML help:
+#
+#    Name | description
+#
+# Functions without a comment above them in the sources are here, and those
+# whose comment does not say what they do; the parameters come from the
+# sources. The generator reports a function that has no description.
+
+Browse | Browses the current table in a frame; Enter edits a field.
+HBClass | The class that creates classes; hbclass.ch uses it.
+HBObject | The superclass of classes declared without one.
+GetPairLen | Length of a colour pair in a colour string.
+GetClrFore | The foreground of a colour pair.
+GetClrBack | The background of a colour pair.
+RadGrDefCo | Default colours of a radio group.
+RadItDefCo | Default colours of a radio button.
+ListBDefCo | Default colours of a list box.
+ComboDefCo | Default colours of a drop-down list box.
+CheckDefCo | Default colours of a check box.
+ButtnDefCo | Default colours of a push button.
+MenuDefCol | Default colours of a menu.
+SetTypeahead | Sets the size of the keyboard buffer.
+TApplyKey | Applies a key to a TBrowse edited by READ.
+GuiPreValidate | Evaluates WHEN of a control of Clipper 5.3.
+GuiPostValidate | Evaluates VALID of a control of Clipper 5.3.
+EraseGetMsg | Removes the message of a GET from the screen.
+ShowMsg | Kept for compatibility, always returns .F.
+IsQuick | Whether a key is a shortcut of a menu.
+TBAddCol | Kept for compatibility, does nothing.
+TBBBlock | Kept for compatibility, does nothing.
+TBClose | Kept for compatibility, does nothing.
+TBCreate | Kept for compatibility, does nothing.
+TBDelCol | Kept for compatibility, does nothing.
+TBDisplay | Kept for compatibility, does nothing.
+TBEditCell | Kept for compatibility, does nothing.
+TBFBlock | Kept for compatibility, does nothing.
+TBGoBot | Kept for compatibility, does nothing.
+TBGoTop | Kept for compatibility, does nothing.
+TBInsCol | Kept for compatibility, does nothing.
+TBModal | Kept for compatibility, does nothing.
+TBSBlock | Kept for compatibility, does nothing.
+TBSkip | Kept for compatibility, does nothing.
+PrgExpToVal | Evaluates a text made by ValToPrgExp().
+ValToArray | A value as an array; other types become its only element.
+ValToBlock | A code block that returns a value.
+ValToCharacter | A value as a string without spaces around it.
+ValToHash | A value as a hash.
+ValToLogical | A value as a logical value.
+ValToNumber | A value as a number.
+ValToType | Converts a value to the type given by a letter.
+SetRC | Sets the cursor position, returns an empty string.
+CSetKey | The code block set for a key by SetKey().
+SaveSetKey | All SET KEY settings, for RestSetKey().
+AlloFree | Free memory, as Memory( 0 ).
+Enhanced | Selects the enhanced colour of SetColor().
+Unselected | Selects the unselected colour of SetColor().
+FieldNum | Position of a field in the table, 0 when there is none.
+FieldSize | Width of a field.
+FieldDeci | Number of decimals of a field.
+DiskTotal | Size of a drive in bytes.
+DiskUsed | Used space of a drive in bytes.
+IsDir | Whether a folder exists.
+RestGets | Restores the GET list saved by SaveGets().
+CountGets | Number of GETs in the active list.
+GetFldCol | Column of a GET, without a number of the active one.
+GetFldVar | Name of the variable of a GET.
+dbClearRel | Removes the relations of the work area, as dbClearRelation().
+ordSetRela | As ordSetRelation().
+DbEdit | Browses a table with a list of columns and a user function.
+GetNew | Creates a Get object.
+IsDefColor | Whether SetColor() has its default value.
+MemVarBlock | A block that reads and writes a PRIVATE or PUBLIC variable.
+FieldBlock | A block that reads and writes a field of the current area.
+FieldWBlock | A block that reads and writes a field of a given work area.
+GuiApplyKey | Applies a key to a control of Clipper 5.3 in READ.
+GuiGetPreValidate | Evaluates WHEN of a control of Clipper 5.3.
+GuiGetPostValidate | Evaluates VALID of a control of Clipper 5.3.
+GetActive | The Get object being edited; sets another one.
+GetDoSetKey | Runs a SET KEY block during READ.
+GetApplyKey | Applies a key to a Get object as READ does.
+GetPreValidate | Evaluates WHEN of a Get object.
+GetPostValidate | Evaluates VALID of a Get object.
+ReadUpdated | Whether the last READ changed something; sets the flag.
+Updated | Whether the last READ changed something.
+ReadKill | Whether READ is to end; sets the flag.
+ReadFormat | The block of SET FORMAT; sets another one.
+ReadVar | Name of the variable being edited or chosen from a menu.
+ReadExit | Whether Up and Down leave READ at its ends; sets it.
+ReadInsert | Whether the insert mode is on; switches it.
+CheckBox | Creates a check box.
+PushButton | Creates a push button.
+RadioButto | Creates a radio button.
+RadioGroup | Creates a group of radio buttons.
+ScrollBar | Creates a scroll bar.
+ListBox | Creates a list box, with lDrop a drop-down one.
+Sx_TagOrder | Number of an order given by its tag and file.
+Sx_Freeze | Stops the updating of a custom order.
+Sx_Warm | Turns the full updating of an order on again.
+Sx_Chill | Only existing keys of an order are updated.
+Sx_SetScope | Sets the top (0) or bottom (1) limit of the order.
+Sx_IsReindex | Whether an index is being rebuilt.
+Sx_Step | Step of the EVAL block while an index is created.
+Sx_KeysIncluded | Number of keys put into the index being created.
+Sx_I_IndexName | File name of the index being created.
+Sx_I_TagName | Tag name of the index being created.
+Sx_IndexCount | Number of open index files.
+Sx_IndexName | File name of an index.
+Sx_KeyAdd | Adds a key to a custom order.
+Sx_KeyDrop | Removes a key from a custom order.
+Sx_KeyData | The key of the current record.
+Sx_KeyCount | Number of keys in an order.
+Sx_KeyNo | Position of the current record in an order.
+Sx_KeyGoto | Goes to a position in an order.
+Sx_SkipUnique | Skips to the next different key.
+Sx_TagUnique | Whether an order is unique.
+Sx_ROXLock | Locks an index for reading.
+Sx_ROXUnlock | Releases the lock of Sx_ROXLock().
+Sx_TagCount | Number of tags in an index file.
+Sx_Tags | Names of the tags of an index file.
+Sx_FileOrder | Number of the index file of the current order.
+Sx_SetFileOrd | Selects an index file by its number.
+sxChar | A value as a string of a given length, for index keys.
+sxNum | A value as a number, for index keys.
+sxDate | A value as a date, for index keys.
+sxLog | A value as a logical value, for index keys.
+Sx_Decompress | Decompresses a string of Sx_Compress().
+Sx_GetLocks | Numbers of the locked records.
+Sx_IsFLocked | Whether the whole table is locked.
+Sx_IsReadOnly | Whether the table is open for reading only.
+Sx_IsShared | Whether the table is open shared.
+Sx_TableName | File name of the current table.
+Sx_Encrypt | Encrypts a string with a password or the key of the table.
+Sx_Decrypt | Decrypts a string of Sx_Encrypt().
+Sx_DbfDecrypt | Removes the encryption of the whole table.
+Sx_FindRec | Finds a record in the current order by its number.
+hb_iniSetComment | Characters that start a comment in an INI file.
+hb_iniNew | An empty hash for an INI file.
+hb_iniReadStr | Reads the text of an INI file into a hash.
+HB_SetIniComment | Characters that start a comment in an INI file.
+hb_mvSave | Saves variables with full names to a file.
+ErrorInHandler | Reports an error inside the error handler and quits.
+ErrorInHan | As ErrorInHandler().
+FT_FDay | First day of the month.
+FT_LDay | Last day of the month.
+FT_DoY | Number of the day in the year.
+FT_Year | Start and end of the year with its name.
+FT_Qtr | Start and end of a quarter with its name.
+FT_Month | Start and end of a month with its name.
+FT_AcctMonth | Start and end of an accounting month with its name.
+FT_AcctQtr | Start and end of an accounting quarter with its name.
+FT_AcctYear | Start and end of an accounting year with its name.
+FT_AcctWeek | Start and end of an accounting week with its name.
+FT_Mil2Min | Minutes from midnight of a time hhmm.
+FT_Min2Mil | Time hhmm of the minutes from midnight.
+FT_Sys2Mil | Current time as hhmm.
+FT_SToD | Date of a string yyyymmdd.
+FT_AAvg | Average of the numbers in an array.
+FT_AMedian | Median of the numbers in an array.
+FT_ADesSort | Sorts an array in descending order.
+FT_AEMinLen | Length of the shortest element of an array.
+FT_RestArr | Reads an array saved by FT_SaveArr().
+FT_RAt2 | Position of the n-th occurrence of a text from the right.
+FT_NoOccur | Number of occurrences of a text.
+FT_GCD | Greatest common divisor.
+FT_E2D | Number of a text in the scientific notation.
+FT_Hex2Dec | Number of a hexadecimal text.
+FT_Unsqzn | Number of a string packed by FT_Sqzn().
+FT_BitSet | Sets a bit of a byte.
+FT_BitClr | Clears a bit of a byte.
+FT_ByteAnd | Bitwise AND of two bytes.
+FT_ByteOr | Bitwise OR of two bytes.
+FT_ByteXor | Bitwise XOR of two bytes.
+FT_ByteNot | Bitwise NOT of a byte.
+FT_ByteNeg | Two's complement of a byte.
+FT_IsBit | Whether a bit of a byte is set.
+FT_IsBitOn | Whether a bit of a number is set.
+FT_Byt2Bit | A byte as a text of zeros and ones.
+FT_Byt2Hex | A byte as a hexadecimal text.
+FT_DskSize | Size of a drive in bytes.
+FT_DskFree | Free space of a drive in bytes.
+FT_ChDir | Changes the current folder.
+FT_MkDir | Creates a folder.
+FT_RmDir | Removes a folder.
+FT_Origin | Full path of the program.
+FT_SysMem | Free memory, as Memory( 0 ).
+FT_PrtScr | Kept for compatibility, returns .F.
+FT_SetDate | Kept for compatibility, does not change the clock.
+FT_SetTime | Kept for compatibility, does not change the clock.
+FT_SetRate | Kept for compatibility, does nothing.
+FT_IsPrint | Whether a printer is ready, as IsPrinter().
+FT_Idle | Runs one background task.
+FT_IAmIdle | Gives the rest of the time slice to other programs.
+FT_RestSets | Restores the settings saved by FT_SaveSets().
+FT_Color2N | Number of a colour given as a text.
+FT_N2Color | Text of a colour given as a number.
+FT_CLS | Clears a region with a colour.
+FT_VidStr | Writes a text without moving the cursor.
+FT_WrtChr | Writes one character without moving the cursor.
+FT_Shadow | Draws a shadow of a region.
+FT_SetAttr | Changes the colour of a region.
+FT_RestAtt | Restores colours saved by FT_SaveAtt().
+FT_RevChr | Swaps the colours of one character.
+FT_PopVid | Restores the screen saved by FT_PushVid().
+FT_SetVPg | Kept for compatibility, does nothing.
+FT_GetMode | Kept for compatibility, returns 0.
+FT_SetMode | Kept for compatibility, does nothing.
+FT_Blink | Writes a blinking text.
+FT_BlinkW32Cancel | Stops the blinking of FT_Blink().
+FT_BlinkW32It | One step of the blinking of FT_Blink().
+FT_PutKey | Puts a key into the keyboard buffer.
+FT_LastKey | The last key; sets another one.
+FT_SetKeys | Restores the SET KEY settings of FT_SaveKeys().
+FT_Ctrl | Whether Ctrl is pressed.
+FT_Alt | Whether Alt is pressed.
+FT_NumLock | State of Num Lock; switches it.
+FT_CapLock | State of Caps Lock; switches it.
+FT_MInit | Prepares the mouse, returns whether there is one.
+FT_MReset | Resets the mouse, returns whether there is one.
+FT_MCursor | Whether the mouse cursor is shown; switches it.
+FT_MShowCrs | Shows the mouse cursor.
+FT_MHideCrs | Hides the mouse cursor.
+FT_MGetPos | Position of the mouse in units of 1/8 of a cell.
+FT_MSetPos | Sets the position of the mouse in units of 1/8 of a cell.
+FT_MGetCoord | Row and column of the mouse.
+FT_MSetCoord | Moves the mouse to a row and column.
+FT_MGetX | Row of the mouse.
+FT_MGetY | Column of the mouse.
+FT_MMickeys | Position of the mouse in units of 1/8 of a cell.
+FT_MInRegion | Whether the mouse is in a region.
+FT_MXLimit | Limits the horizontal movement of the mouse.
+FT_MYLimit | Limits the vertical movement of the mouse.
+FT_MButPrs | State and number of presses of a mouse button.
+FT_MButRel | State and number of releases of a mouse button.
+FT_MSetPage | Kept for compatibility, does nothing.
+FT_MDefCrs | Kept for compatibility, does nothing.
+FT_MConOff | Kept for compatibility, does nothing.
+FT_MGetSens | Kept for compatibility, returns zeros.
+FT_MSetSens | Kept for compatibility, does nothing.
+FT_MVersion | Version of the mouse driver, a fixed value.
+FT_DFClose | Closes the file viewer of FT_DFSetup().
+win_oleCreateObject | Starts an OLE server, for example Excel (Windows).
+win_oleGetActiveObject | Connects to a running OLE server (Windows).
+CreateObject | Starts an OLE server, for example Excel (Windows).
+GetActiveObject | Connects to a running OLE server (Windows).
+PSInit | Starts the printing library.
+PSShutDown | Ends the printing library.
+PSAbort | Cancels the document.
+PSAsciiToAnsi | Whether texts are converted from the DOS to the Windows page.
+PSBarCode | Prints a bar code.
+PSBarCodeEx | Prints a bar code with the current settings.
+PSQRCode | Prints a QR code.
+PSBeginDoc | Starts a document.
+PSBeginDocEx | Starts a document with the current settings.
+PSBeginEmuDoc | Starts a document written as on a matrix printer.
+PSBeginRawDoc | Starts a document of data sent unchanged to the printer.
+PSBitmap | Prints a picture from a file.
+PSEllipse | Draws an ellipse.
+PSEllipseEx | Draws an ellipse with the current settings.
+PSEndDoc | Ends the document and prints it.
+PSEndEmuDoc | Ends the document of PSBeginEmuDoc().
+PSEndRawDoc | Ends the document of PSBeginRawDoc().
+PSFindPrinter | Number of a printer given by its name.
+PSFrame | Draws a frame, also filled and with round corners.
+PSFrameEx | Draws a frame with the current settings.
+PSGetAsciiToAnsi | Whether texts are converted from the DOS to the Windows page.
+PSGetBorderColor | Colour of lines and borders.
+PSGetBorderThickness | Thickness of lines and borders.
+PSGetCaps | Features of the printer.
+PSGetCoorSystem | The system of coordinates.
+PSGetCopies | Number of copies.
+PSGetCPI | Characters per inch.
+PSGetDecimalSep | Decimal separator.
+PSGetDefPrinter | Number of the default printer.
+PSGetDefaultPrinter | Number of the default printer.
+PSGetDuplex | Setting of printing on both sides.
+PSGetFillColor | Colour of the fill.
+PSGetFillPattern | Pattern of the fill.
+PSGetFontAngle | Angle of the text.
+PSGetFontCount | Number of fonts.
+PSGetFonts | Names of the fonts.
+PSGetFontName | Name of the current font.
+PSGetFontNames | Name of a font given by its number.
+PSGetFontStyle | Style of the font.
+PSGetFontSize | Size of the font.
+PSGetFontBColor | Background colour of the text.
+PSGetFontFColor | Colour of the text.
+PSGetJustify | Alignment of the text.
+PSGetFontJustify | Alignment of the text.
+PSGetLPI | Lines per inch.
+PSGetMaxHeight | Height of the printable area.
+PSGetMaxWidth | Width of the printable area.
+PSGetOrientation | Orientation of the page.
+PSGetPageSize | Size of the paper.
+PSGetPaperBin | The paper tray.
+PSGetPaperBins | Paper trays of the printer.
+PSGetPaperBinCount | Number of paper trays.
+PSGetPaperBinNames | Name of a paper tray given by its order.
+PSGetPaperBinNumbers | Number of a paper tray given by its order.
+PSGetPaperCount | Number of paper sizes.
+PSGetPaperNames | Name of a paper size given by its order.
+PSGetPaperNumbers | Number of a paper size given by its order.
+PSGetPrinter | Number of the current printer.
+PSGetPrinterCount | Number of printers.
+PSGetPrinterNames | Name of a printer given by its order.
+PSGetPrinterName | Name of a printer.
+PSGetPrinters | Names of the printers.
+PSGetPrinterCaps | Features of the printer.
+PSGetPrinterCapsEx | One feature of the printer.
+PSGetPrinterHandle | Kept for compatibility, returns 0.
+PSGetTextHeight | Height of a text in the current font.
+PSGetTextWidth | Width of a text in the current font.
+PSGetTitle | Title of the document.
+PSGetUnit | Unit of measure.
+PSGetUseDIB | Kept for compatibility: how pictures are sent to the printer.
+PSGetVersion | Version of the library.
+PSVersion | Version of the library.
+PSGetXerox | Kept for compatibility: the Xerox mode.
+PSIsPreviewVisible | Kept for compatibility, returns .F.
+PSLine | Draws a line.
+PSLineEx | Draws a line with the current settings.
+PSNewPage | Starts a new page.
+PSPrintDialog | Shows the print dialog of Windows.
+PSPrintFile | Prints a text file.
+PSPrintEmuFile | Prints a text file with the codes of a matrix printer.
+PSPrintRawFile | Sends a file unchanged to the printer.
+PSSetAsciiToAnsi | Turns on the conversion of texts from the DOS to the Windows page.
+PSSetBin | Sets the paper tray.
+PSSetBorder | Sets the thickness and colour of borders.
+PSSetBorderColor | Sets the colour of lines and borders.
+PSSetBorderThickness | Sets the thickness of lines and borders.
+PSSetClipperComp | Sets the compatibility with Clipper.
+PSSetCoorSystem | Sets the system of coordinates.
+PSSetCopies | Sets the number of copies.
+PSSetCPI | Sets the characters per inch.
+PSSetDecimalSep | Sets the decimal separator.
+PSSetDevice | Sets the target: printer, preview or PDF.
+PSSetDirectPrint | Sets direct printing.
+PSSetDuplex | Sets printing on both sides.
+PSSetFileName | Sets the name of the PDF file.
+PSSetFill | Sets the colour and pattern of the fill.
+PSSetFillColor | Sets the colour of the fill.
+PSSetFillPattern | Sets the pattern of the fill.
+PSSetFont | Sets the font with its style, size, colours and angle.
+PSSetFontAttributes | Sets the font with its style, size, colours and angle.
+PSSetFontAngle | Sets the angle of the text.
+PSSetFontBColor | Sets the background colour of the text.
+PSSetFontFColor | Sets the colour of the text.
+PSSetFontName | Sets the name of the font.
+PSSetFontSize | Sets the size of the font.
+PSSetFontStyle | Sets the style of the font.
+PSSetJustify | Sets the alignment of the text.
+PSSetLPI | Sets the lines per inch.
+PSSetOrientation | Sets the orientation of the page.
+PSSetPaperBin | Sets the paper tray.
+PSSetPageSize | Sets the size of the paper.
+PSSetPDFCharSet | Sets the character set of the PDF.
+PSSetPDFOwnerPassword | Sets the owner password of the PDF.
+PSSetPDFUserPassword | Sets the password for opening the PDF.
+PSSetPDFEncoding | Sets the encoding of the PDF.
+PSSetPDFVersion | Sets the version of the PDF.
+PSShowPDF | Whether the finished PDF is opened.
+PSSetPDFEmbeddedFonts | Sets which fonts are stored in the PDF.
+PSSetPrinter | Selects a printer.
+PSSetPWState | Kept for compatibility: the preview window.
+PSSetPWPosition | Kept for compatibility: the preview window.
+PSSetPWSize | Kept for compatibility: the preview window.
+PSSetPWBounds | Kept for compatibility: the preview window.
+PSSetPWZoomLevel | Kept for compatibility: the preview window.
+PSSetPWColors | Kept for compatibility: the preview window.
+PSSetTitle | Sets the title of the document.
+PSSetUnit | Sets the unit of measure.
+PSSetUseDIB | Kept for compatibility: how pictures are sent to the printer.
+PSSetXerox | Kept for compatibility: the Xerox mode.
+PSTextBox | Prints a text with line breaks in a frame.
+PSTextBoxEx | Prints a text in a frame with the current settings.
+PSTextOut | Prints a value at a position.
+PSTextOutEx | Prints a value with the current settings.
+PSPrnChanged | Kept for compatibility, does nothing.
+PSRefreshPrinters | Kept for compatibility, does nothing.
+PSSendMail | Kept for compatibility, does nothing.
+PSSetTimeSlice | Kept for compatibility, does nothing.
+PSShowIcon | Kept for compatibility, does nothing.
+rdd_Count | Number of database drivers.
+rdd_Name | Name of a database driver given by its number.
+Sx_IsDBT | Whether the memo of a driver is DBT.
+Sx_MemoExt | Extension of memo files; sets another one.
+Sx_MemoBlk | Block size of memo files; sets another one.
+Sx_SetMemoBlock | Block size of memo files; sets another one.
+Sx_StrXCheck | Checking of string conditions; sets it.
+Sx_LockRetry | Number of repeated locks; sets it.
+Sx_AutoOpen | Automatic opening of the index with the table; sets it.
+Sx_AutoShare | Automatic sharing; sets it.
+Sx_SetTurbo | The turbo reading mode; sets it.
+Sx_IDType | Type of the table: 0 none open, 1 plain, 2 encrypted.
+Sx_Blob2File | Writes a memo field to a file.
+Sx_VFGet | Evaluates an expression and pads it to a length.
+Sx_ClearOrder | Closes an index file.
+Sx_IsSem | Whether a semaphore exists.
+Sx_PToD | Date of a string packed by Sx_DToP().
+Sx_WildMatch | Compares a text with a pattern with * and ?.
+TBColumnNew | Creates a column of TBrowse.
+TBrowseNew | Creates a TBrowse object.
+tip_QPDecode | Decodes a text in quoted-printable.
+tip_URLDecode | Decodes a text from a URL.
+tip_HtmlSpecialChars | Converts the special characters of HTML.
+SetCorruptFunc | Block that runs when a table is damaged, for CGI programs.
+SetErrorFooter | Footer of the error page of a CGI program.
+HtmlFormObject | The HTML form being created.
+BackFormButton | Writes a form button that returns to the last page.
+hb_ArrayBlock | A block that reads and writes an element of an array.
+ALenAlloc | Allocated length of an array, the same as Len().
+IsPointer | Whether a value is a pointer.
+HDefault | Value returned for a missing key of a hash; sets it.
+ValToTimestamp | A value as a date with time.
+I18N | Returns the text unchanged.
+MethodName | Name of the function on a level of the call stack.
+hb_FuncPtr | Pointer to a function given by its name, 0 without it.
+hb_DecodeOrEmpty | As hb_Decode(), an empty value instead of NIL.
+hb_ToOutDebugOnOff | Turns the output of hb_ToOutDebug() on or off.
+hb_ToOutDebug | Writes to the debugger of Windows.
+hb_ToLogFileOnOff | Turns the output of hb_ToLogFile() on or off.
+hb_EmptyLogFileOnOff | Whether hb_ToLogFile() empties the file at the start.
+xhb_SetTrace | Turns TraceLog() on or off.
+xhb_SetTraceFile | File of TraceLog().
+xhb_SetTraceStack | How much of the call stack TraceLog() writes.
+TraceLog | Writes values and the place of the call to trace.log.
+hb_DumpVar | A value with all its content as a text.
+hb_BackgroundDel | Removes a background task.
+hb_BackgroundActive | Whether a background task is active; switches it.
+hb_BackgroundTime | Time between runs of a background task; sets it.
+hb_BackgroundRun | Runs the background tasks that are due.
+hb_BackgroundRunForced | Runs the background tasks at once.
+hb_BackgroundReset | Starts the round of background tasks again.
+OS_IsWinNT | Whether the system is Windows NT or later.
+OS_IsWin9x | Whether the system is Windows 95, 98 or ME.
+OS_IsWin95 | Whether the system is Windows 95.
+OS_IsWin98 | Whether the system is Windows 98.
+OS_IsWinME | Whether the system is Windows ME.
+OS_IsWinNT351 | Whether the system is Windows NT 3.51.
+OS_IsWinNT4 | Whether the system is Windows NT 4.
+OS_IsWin2000 | Whether the system is Windows 2000.
+OS_IsWinXP | Whether the system is Windows XP.
+OS_IsWin2003 | Whether the system is Windows Server 2003.
+OS_IsWinVista | Whether the system is Windows Vista.
+OS_IsWin7 | Whether the system is Windows 7.
+OS_IsWin8 | Whether the system is Windows 8.
+OS_IsWin81 | Whether the system is Windows 8.1.
+OS_IsWin2000_Or_Later | Whether the system is Windows 2000 or later.
+OS_IsWinXP_Or_Later | Whether the system is Windows XP or later.
+OS_IsWinVista_Or_Later | Whether the system is Windows Vista or later.
+hb_CmdArgArgV | Path of the program from the command line.
+hb_VMMode | Optimisation mode of the virtual machine, always 2.
+hb_MultiThread | Whether threads are supported, always .F.
+hb_BuildInfo | Information about the build.
+HBConsoleUnlock | Kept for compatibility, does nothing.
+gtProcessMessages | Processes the events of the screen, returns the next key.
+gtPasteClipboard | Puts the clipboard into the keyboard buffer.
+xhb_ADel | ADel() of xHarbour, can shorten the array.
+xhb_AIns | AIns() of xHarbour, can lengthen the array.
+xhb_AllTrim | AllTrim() of xHarbour, can remove all white space.
+xhb_Trim | Trim() of xHarbour, can remove all white space.
+xhb_RTrim | RTrim() of xHarbour, can remove all white space.
+xhb_BitAnd | Bitwise AND of numbers.
+xhb_BitOr | Bitwise OR of numbers.
+xhb_BitXor | Bitwise XOR of numbers.
+xhb_CopyFile | Copies a file; the block shows the progress.
+xhb_MemoWrit | MemoWrit() of xHarbour, the Chr(26) at the end is optional.
+xhb_MemoEdit | MemoEdit() of xHarbour.
+xhb_SaveScreen | SaveScreen() of xHarbour.
+xhb_RestScreen | RestScreen() of xHarbour.
+xhb__Keyboard | __Keyboard() of xHarbour.
+xhb_Inkey | Inkey() of xHarbour.
+xhb_NetName | Name of the computer, with 1 the name of the user.
+xhb_ErrorNew | ErrorNew() of xHarbour.
+xhb_ErrorSys | ErrorSys() of xHarbour.
+dbImport | Adds the records of another table, as dbMerge().
+HtmlPageHandle | Handle of the HTML page being created.
+HtmlPageObject | The HTML page being created.
+HtmlFormName | Name of the HTML form being created.
+HtmlJsCmd | Writes a JavaScript command to the page.
+HtmlLinkStyle | Writes the style of links to the page.
+HtmlPadL | Pads a text on the left with HTML spaces.
+HtmlPadR | Pads a text on the right with HTML spaces.
+Any2Str | A value as a text.
+HtmlAny2Str | A value as a text for an HTML page.
+Greek2Html | Converts Greek letters for an HTML page.
+BackButton | Writes a button that returns to the last page.
+PutCounter | Writes a number with pictures of digits.
+hb_InitStandardLog | Creates the standard log with its channels.
+hb_OpenStandardLog | Opens the channels of the standard log.
+hb_StandardLogAdd | Adds a channel to the standard log.
+hb_CloseStandardLog | Closes the standard log.
+hb_SetStandardLogStyle | Sets what a line of the log contains.
+hb_StandardLogName | Sets the program name of the log.
+hb_StandardLog | Writes a message to the standard log.
+hb_BldLogMsg | Joins values into a message of the log.
+hb_LogDateStamp | Date and time for the log.
+FileReader | A stream that reads a file.
+FileWriter | A stream that writes a file.
+NetDelete | Locks and deletes the current record.
+NetRecall | Locks the current record and removes its deletion mark.
+NetRecLock | Locks the current record, waits up to nSeconds.
+NetFileLock | Locks the whole table, waits up to nSeconds.
+NetAppend | Adds a record, waits up to nSeconds.
+NetFlush | Writes the changes to the disk.
+NetCommitAll | Writes the changes of all tables to the disk.
+IsLocked | Whether a record is locked by this program.
+NetError | Whether the last Net*() call failed.
+SetNetDelay | Seconds the Net*() functions wait; sets them.
+SetNetMsgColor | Colour of the messages of Net*(); sets it.
+GetTable | The HBTable object of an alias.
+MemoEdit | Edits or shows a text of several lines.
+MenuItem | Creates an item of a menu.
+Popup | Creates a pull-down menu.
+MenuModal | Runs a menu, returns the number of the chosen item.
+TopBar | Creates a menu bar.
+FT_ANoMatches | Number of elements for which a block is true.
+FT_AEMaxLen | Length of the longest element of an array.
+FT_NetPV | Net present value of an investment.
+FT_RgnStack | Saves regions of the screen on a stack and restores them.
+hb_Exec | Calls a function given by a pointer.
+hb_ToLogFile | Writes formatted values to a log file.
+CSetCent | Setting of SET CENTURY; changes it.
+Default | Gives a value to a variable that is NIL.
+DiskFree | Free space of a drive in bytes, 0 when it is not ready.
+DiskReadyW | Whether the drive can be written to.
+FloppyType | Kind of a floppy disk: 1 to 4, 0 for any other disk.
+GetFldRow | Row of a GET, without a number of the active one.
+SaveGets | Saves the active GET list and starts an empty one.
+RestSetKey | Restores the SET KEY settings saved by SaveSetKey().
+Standard | Selects the standard colour of SetColor().
+OleDefaultArg | Stands for an omitted argument of an OLE method.
+hb_iniRead | Reads an INI file into a hash; cFiles can be a list of files.
+hb_iniWrite | Writes a hash as an INI file; xFile is a name or an open handle.
+hb_iniWriteStr | A hash as the text of an INI file.
+HB_ReadIni | Reads an INI file into a hash, as xHarbour does.
+HB_WriteIni | Writes a hash as an INI file, as xHarbour does.
+Accelerator | Finds the GET with an accelerator key in the active READ.
+ApplyDefau | Replaces the missing parts of a colour string with defaults.
+GetReader | Edits a GET in READ; the default reader.
+HitTest | Finds the GET at a position of the mouse.
+IsShortcut | Runs the menu item with the shortcut nKey.
+ReadKey | Code of the key that ended READ, +256 when a value was changed.
+ReadModal | Edits a list of GETs as READ; .T. when a value was changed.
+ReadStats | A part of the state of the active READ; changes it.
+ShowGetMsg | Shows the message of a GET.
+TBApplyKey | Applies a key to a TBrowse inside READ.
+TBrowseDB | Creates a TBrowse for the current work area.
+FT_AAddition | The first array with the elements of the second one it does not have.
+FT_AcctAdj | Start or end of the accounting week nearest to a date.
+FT_Adapter | Kind of the video card: 3 VGA, 0 monochrome.
+FT_Adder | A calculator on the screen.
+FT_AddWkDy | Number of calendar days that make nDays working days.
+FT_ArEdit | Edits an array of columns in a browse, returns the chosen element.
+FT_ASum | Sum of numbers and lengths of strings in an array.
+FT_At2 | Position of the n-th occurrence of a text.
+FT_BrwsWhl | Browses records that meet a condition, returns the chosen record.
+FT_Civ2Mil | Converts a time such as " 2:05 pm" to "1405".
+FT_ClrSel | Lets the user choose the colours of a program from a palette.
+FT_D2E | A number in the scientific notation, for example "1.234560E3".
+FT_DateCnfg | Start of the year and the first day of the week for FT_*(); sets them.
+FT_DayOfYr | Number of the day in the year, or the date of such a day.
+FT_Dec2Bin | A byte as eight binary digits.
+FT_Default | The current drive; changes it.
+FT_DispFile | Shows a text file prepared by FT_DFSetup(), returns the last key.
+FT_DispMsg | Shows a message in a box; text in brackets is highlighted.
+FT_DosVer | Version of DOS; an empty string outside of DOS.
+FT_Easter | Date of Easter Sunday.
+FT_Elapsed | Time between two dates with times in days, hours, minutes and seconds.
+FT_ElTime | Difference of two times as hh:mm:ss.
+FT_EscCode | Converts codes such as "\027E" for a printer.
+FT_FindITh | Position of the n-th occurrence of a text.
+FT_FlopTst | Whether a drive can be written to: 0 yes, 3 no.
+FT_GetVCur | Shape and position of the cursor.
+FT_GetVPg | Kept for compatibility, returns a fixed value.
+FT_InvClr | Swaps the text and background colour, "W+/B" gives "B+/W".
+FT_IsShare | Kept for compatibility, returns a fixed value.
+FT_MGetPage | Kept for compatibility, returns a fixed value.
+FT_Mil2Civ | Converts a time such as "1405" to " 2:05 pm".
+FT_Min2Dhm | Days, hours and minutes of a number of minutes.
+FT_Pegs | The solitaire game of 33 holes.
+FT_PickDay | Lets the user choose a day of the week.
+FT_Prompt | Adds an item to the menu of FT_MenuTo().
+FT_PushVid | Saves the screen, the cursor and the colour for FT_PopVid().
+FT_RstRgn | Restores a region saved by FT_SavRgn().
+FT_RevAttr | Swaps the text and background colour of a region.
+FT_Round | Rounds a number to decimals, to a fraction or to a multiple.
+FT_SaveArr | Saves an array to a file.
+FT_SaveAtt | Colours of a region of the screen.
+FT_SaveSets | Saves all settings of Set() for FT_RestSets().
+FT_SavRgn | Saves a region of the screen with its position.
+FT_SetCentury | Setting of SET CENTURY; changes it.
+FT_SetVCur | Sets the position of the cursor.
+FT_Shift | Whether a Shift key is pressed.
+FT_Week | Start and end of a week with its name.
+FT_XBox | Shows lines of text in a box.
+tip_QPEncode | Encodes a text as quoted-printable.
+tip_TimeStamp | Date and time in the format of a mail.
+tip_URLEncode | Encodes a text for a URL.
+PSSetRowCol | Divides the page into rows and columns.
+PSWaterMark | Sets the block that draws the background or foreground of every page.
+ADir | Fills arrays with names and data of files, returns their number.
+hb_mvRestore | Reads variables from a file of hb_mvSave().
+rdd_Info | Name and default extensions of a driver.
+Sx_ClrScope | Removes the limits of the order: 0 top, 1 bottom, 2 both.
+Sx_Compress | Compresses a string, or the strings of an array.
+Sx_dbCreate | Creates a table with the field types of SIx Driver.
+Sx_DefTrigger | Kept for compatibility: the default trigger.
+Sx_Descend | Reverses the direction of an order.
+Sx_DToP | A date packed into three bytes that sort as dates.
+Sx_Error | Kept for compatibility, returns 0.
+Sx_File2Blob | Stores a file in a memo field.
+Sx_FNameParser | Name of a file, by default without the path and extension.
+Sx_IndexType | Type of an index.
+Sx_IsLocked | Whether another process holds the lock of a record.
+Sx_IsMyROX | Whether this program locked the index for reading.
+Sx_IsROXLock | Whether an index can be locked for reading.
+Sx_KillSem | Removes one user of a semaphore.
+Sx_MakeSem | Adds one user of a semaphore, returns their number.
+Sx_KillTag | Deletes a tag, or a whole index file.
+Sx_Rollback | Forgets the changes of the current record.
+Sx_SetPass | Sets the password of the table, or of the next one opened.
+Sx_SortOption | Whether new indexes are built through the current order; sets it.
+Sx_TableType | Type of the table: 0 none open, 1 plain, 2 encrypted.
+Sx_Thermometer | State of an order: 4 hot, 3 warm, 2 chilled, 1 frozen, -1 none.
+Sx_TurboArea | Turbo reading mode of the current table; sets it.
+Sx_WildSeek | Finds a key that matches a pattern with * and ?.
+CStrToVal | Converts a text of CStr() back to a value of the given type.
+HB_DeserialNext | The next value of the data given to HB_DeserialBegin().
+ValToDate | A value as a date; a number is days after 1900-01-01.
+ValToPrg | A value as lines of source code.
+ValToPrgExp | A value as an expression in source code.
+ASizeAlloc | Kept for compatibility: memory allocated for an array.
+CgiParseVar | The value of a text "name=value".
+DisableWaitLocks | Kept for compatibility: locks do not wait.
+HBConsoleLock | Kept for compatibility, does nothing.
+hb_BackgroundAdd | Adds a task that runs while the program waits for a key.
+hb_Decode | Returns the result that belongs to a value, or the default.
+hb_OutDebugName | Kept for compatibility: name for hb_ToOutDebug().
+HtmlBrowse | Writes the current table as an HTML table.
+InitGreek | Prepares the conversion of Greek letters.
+NetLock | Locks the record or the table, or appends a record.
+NetOpenFiles | Opens several tables given as { cFile, cAlias, [aIndexes] }.
+OS_NetRegOk | Whether Windows is set not to cache shared tables; sets it.
+OS_NetVRedirOk | Kept for compatibility: network drivers of Windows 95.
+ParseString | The n-th part of a text with separators.
+QueryRegistry | Whether an entry of the registry has a value; writes it.
+sprintf | Formats values as printf() of the language C.
+TableNew | Opens a table as an object of HBTable.
+ValToObject | A value as an object.
+xhb_ErrorLog | File of the error report, as SET ERRORLOG TO.
+xhb_KeyTrans | Kept for compatibility, returns the key unchanged.

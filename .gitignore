@@ -9,6 +9,10 @@ target/
 *.rbc
 *.rbl
 
+# The HTML help and the packages for download
+/help/
+/dist/
+
 # Programs created by rharbour build
 *.exe
 /samples/demo

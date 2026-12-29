@@ -1,0 +1,9 @@
+# The package of rHarbour for download, see docs/development.md
+#
+#    rharbour run tools/release/release.hbp
+#
+# Run it from the root of the repository after `cargo build --release`.
+
+-orelease
+
+release.prg

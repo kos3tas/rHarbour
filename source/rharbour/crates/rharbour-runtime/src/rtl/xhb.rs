@@ -423,11 +423,27 @@ mod imp {
         unsafe { SetErrorMode(mode) }
     }
 
+    /// Opens the clipboard. Only one program can have it open at a time and
+    /// others (its history, remote desktop) read it right after a change,
+    /// so a refusal is tried again for a while.
+    fn open_clipboard() -> bool {
+        for attempt in 0..50 {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            // SAFETY: the call takes no window.
+            if unsafe { OpenClipboard(std::ptr::null_mut()) } != 0 {
+                return true;
+            }
+        }
+        false
+    }
+
     pub fn get_clipboard() -> String {
         // SAFETY: the memory belongs to the clipboard, which stays open
         // while it is read, within its size.
         unsafe {
-            if OpenClipboard(std::ptr::null_mut()) == 0 {
+            if !open_clipboard() {
                 return String::new();
             }
             let mut text = String::new();
@@ -452,7 +468,7 @@ mod imp {
         // SAFETY: the new memory has the size of the text; after a
         // successful SetClipboardData it belongs to Windows.
         unsafe {
-            if OpenClipboard(std::ptr::null_mut()) == 0 {
+            if !open_clipboard() {
                 return;
             }
             EmptyClipboard();

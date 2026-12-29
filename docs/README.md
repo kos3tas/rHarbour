@@ -2,8 +2,14 @@
 
 `docs/` is the only place for project documentation. The documentation, the code and the comments in the code are written in English.
 
+The same documents together with a list of all commands, functions and classes and with a search are in the HTML help. It is a part of every package; from the sources it is made by `rharbour run tools/help/help.hbp` in the root of the repository, then open `help/index.html`.
+
 | Document | Contents |
 | --- | --- |
+| [getting-started.md](getting-started.md) | Installation, the first program, a table, a form, a project. |
+| [command-line.md](command-line.md) | All commands and options of `rharbour`. |
+| [language.md](language.md) | Overview of the language: values, statements, functions, classes. |
+| [support.md](support.md) | What works and what is missing for programs from Clipper, Harbour and xHarbour. |
 | [architecture/overview.md](architecture/overview.md) | Vision and long-term architecture of the platform (language, runtime, GUI, framework). |
 | [architecture/core.md](architecture/core.md) | Design of the new core: values, memory, variables, compilation pipeline, bytecode, VM, crates. |
 | [roadmap.md](roadmap.md) | Milestones M0–M9 and what they deliver. |
