@@ -1227,3 +1227,20 @@ ENDCLASS
 
 CLASS xhb_TMemoEditor FROM TMemoEditor
 ENDCLASS
+
+// ----- hashes under their older name ---------------------------------------
+
+// The associative array of older xHarbour programs: a hash that keeps the
+// order in which keys were added. Its former arguments are an error there.
+FUNCTION TAssociativeArray( ... )
+
+   LOCAL hHash
+
+   IF PCount() > 0
+      RETURN Throw( ErrorNew( "TObject", 0, 1001, ProcName(), ;
+         "No longer supported, please use Hash().", hb_AParams() ) )
+   ENDIF
+   hHash := Hash()
+   HSetAACompatibility( hHash, .T. )
+
+   RETURN hHash

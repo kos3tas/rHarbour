@@ -106,6 +106,6 @@ An unknown message is error 1004 `Class: 'X' has no exported method`, an unknown
 ## Implementation
 
 - The parser creates `Sequence`, `Try`, `MacroDecl` and the expressions `Macro`, `MacroCall`, `Send`; it stores the text of a code block with a macro. Sema checks the rules above, IR has the terminators `SeqBegin` and `GuardBegin` (FINALLY) and the instructions `SeqEnd`, `GuardEnd`, `EndFinally`, `Macro*`, `Send`.
-- `.rbc` files of an older format version have to be compiled again (now version 11).
+- `.rbc` files of an older format version have to be compiled again (now version 12).
 - The VM keeps code in units (0 = the program, others = compiled macros) and a global symbol table. The handler stack records sequences and FINALLY; the stack of postponed actions holds a BREAK or RETURN waiting for the end of FINALLY.
 - Macros are compiled by the crate `rharbour-compiler` (`compile_macro`); the VM receives it as a function pointer, so it does not depend on the compiler.

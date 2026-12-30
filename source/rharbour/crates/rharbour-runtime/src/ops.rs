@@ -468,6 +468,75 @@ pub fn instring(a: &Value, b: &Value) -> Result<bool, RtError> {
     }
 }
 
+/// `&`, `|` and `^^` (`hb_vmBitAnd()` and its siblings): two numbers give an
+/// integer, a string on the left gives a string of the same length (a
+/// shorter right string repeats), a number and a string give the number
+/// combined with every byte.
+pub fn bit_operation(a: &Value, b: &Value, op: &str) -> Result<Value, RtError> {
+    let bits = |x: i64, y: i64| match op {
+        "&" => x & y,
+        "|" => x | y,
+        _ => x ^ y,
+    };
+    let integer = |v: &Value| numeric(v).map(|_| whole_number(v));
+    match (a, b) {
+        (Value::String(left, _), Value::String(right, _)) => {
+            if right.is_empty() {
+                return Ok(a.clone());
+            }
+            let bytes = left.iter().zip(right.iter().cycle());
+            Ok(Value::string(
+                bytes.map(|(x, y)| bits(i64::from(*x), i64::from(*y)) as u8).collect::<Vec<u8>>(),
+            ))
+        }
+        (Value::String(left, _), _) if integer(b).is_some() => {
+            let value = whole_number(b);
+            Ok(Value::string(
+                left.iter().map(|x| bits(i64::from(*x), value) as u8).collect::<Vec<u8>>(),
+            ))
+        }
+        (_, Value::String(right, _)) if integer(a).is_some() => {
+            let start = whole_number(a);
+            // A single character is the number of its code; in a longer
+            // string the bytes have a sign.
+            if let ([c], false) = (&right[..], matches!(a, Value::Date(_))) {
+                return Ok(Value::int_push(bits(start, i64::from(*c))));
+            }
+            Ok(Value::int_push(
+                right.iter().rev().fold(start, |n, c| bits(n, i64::from(*c as i8))),
+            ))
+        }
+        _ => match (integer(a), integer(b)) {
+            (Some(x), Some(y)) => Ok(Value::int_push(bits(x, y))),
+            _ => Err(RtError::arg(1088, op, &[a.clone(), b.clone()])),
+        },
+    }
+}
+
+/// `<<` and `>>` of two numbers (`hb_vmBitShiftLeft()`).
+pub fn bit_shift(a: &Value, b: &Value, op: &str) -> Result<Value, RtError> {
+    let integer = |v: &Value| match v {
+        Value::String(text, _) if text.len() == 1 => Some(i64::from(text[0])),
+        _ => numeric(v).map(|_| whole_number(v)),
+    };
+    let (Some(value), Some(count)) = (integer(a), integer(b)) else {
+        return Err(RtError::arg(1601, op, &[a.clone(), b.clone()]));
+    };
+    Ok(Value::int_put(if op == "<<" {
+        value.wrapping_shl(count as u32)
+    } else {
+        value.wrapping_shr(count as u32)
+    }))
+}
+
+/// `hb_itemGetNInt()` of a number or a date.
+fn whole_number(value: &Value) -> i64 {
+    match value {
+        Value::Int { value, .. } => *value,
+        _ => numeric(value).unwrap_or(0.0) as i64,
+    }
+}
+
 /// FOR loop test (`hb_vmForTest`).
 pub fn for_test(counter: &Value, end: &Value, step: &Value) -> Result<bool, RtError> {
     let bad = |v: &Value| RtError::arg(1073, "<", std::slice::from_ref(v));
@@ -540,7 +609,8 @@ pub fn index(heap: &Heap, base: &Value, index: &Value) -> Result<Value, RtError>
                 position += len + 1;
             }
             if position > 0 && position <= len {
-                Ok(heap.items(*array)[(position - 1) as usize].clone())
+                // An item `@name` of an array literal is a reference.
+                Ok(heap.deref(&heap.items(*array)[(position - 1) as usize]))
             } else {
                 Err(access())
             }
@@ -764,7 +834,15 @@ pub fn index_store(
         position += len + 1;
     }
     if position > 0 && position <= len {
-        heap.items_mut(*array)[(position - 1) as usize] = value;
+        let slot = (position - 1) as usize;
+        match &heap.items(*array)[slot] {
+            // An item `@name` changes the variable.
+            Value::Ref(cell) => {
+                let cell = *cell;
+                heap.set_cell(cell, value);
+            }
+            _ => heap.items_mut(*array)[slot] = value,
+        }
         Ok(())
     } else {
         Err(RtError::base(

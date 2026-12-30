@@ -61,6 +61,11 @@ All of this works in one program, whichever compiler it comes from:
 | macros in an alias `&cAlias->field`, `alias->&cField`, as a message `o:&cName` and as a list `f( &cList )` | Clipper, Harbour, xHarbour | [Errors and macros](errors-and-macros.md#macros) |
 | `GLOBAL`, `GLOBAL EXTERNAL`; `THREAD STATIC` is an ordinary `STATIC` | xHarbour, Harbour | [Language](language.md#variables) |
 | `FRIEND CLASS`, `FRIEND FUNCTION`, `METHOD PROCEDURE` | Harbour, xHarbour | [Classes](classes.md) |
+| operators `&`, `\|`, `^^`, `<<`, `>>` on bits; `$` and `IN` with an array or a hash | xHarbour | [Language](language.md#operators) |
+| binary numbers `0b1010`, `CASE hb_keyCode( "+" )` | Harbour | [Language](language.md#values) |
+| `DECLARE Name( … ) AS type` and `DECLARE Class …` are read, the types are not checked | Harbour, xHarbour | |
+| `@o:nVal`, `@&cName` as arguments, `{ @nVar }` as an array item, `o:&cName++` | Harbour, xHarbour | [Language](language.md#operators) |
+| `OPERATOR "+" ARG x INLINE …`, `OPERATOR "+" FUNCTION Name` | Harbour, xHarbour | [Classes](classes.md) |
 | `#uncommand`, `#untranslate` and their `x` and `y` forms | Harbour, xHarbour | [Preprocessor](preprocessor.md) |
 
 ### Missing syntax
@@ -69,6 +74,8 @@ All of this works in one program, whichever compiler it comes from:
 | --- | --- | --- |
 | C code: `#pragma BEGINDUMP`, `HB_INLINE()`, `.c` files | Harbour, xHarbour | a DLL called from the program, see [DLL and OLE](dll-ole.md) |
 | `NAMESPACE`, `ENUMERATION`, `DIVERT TO` | xHarbour | names with a prefix, `#define` |
+| `{ @o:nVal }`, `{ @a[ 1 ] }`, `{ @&cName }`: references as array items; `{ @name }` works | xHarbour | keep the object, the array or the name and assign through it |
+| C structures `cstruct.ch`, headers of missing functions (`hbsocket.ch`, `hbgfx.ch`, `hbhrb.ch`, `hbmath.ch`…) | Harbour, xHarbour | |
 
 ## Functions
 

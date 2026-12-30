@@ -58,7 +58,9 @@ The caller is determined from the stack level: for a block it is the function in
 
 ## Operator overloading (M9b)
 
-`OPERATOR "+" ARG x INLINE …` or `METHOD … OPERATOR "+"` adds a message with the text of the operator. For an operator whose left operand is an object of a class with such a message, the VM then sends the message instead of computing: `+ - * / % ^ ** = == != <> # < <= > >= $ ! ++ --` and indexing `[]` (reading, and also the assignment `o[ i ] := x` as a message with the arguments `i, x`). For `$` the right operand is tried as well, with the message `$$`. The list of overloaded operators is inherited. `OPERATOR … INLINE` without `ARG` is a syntax error as in xHarbour.
+`OPERATOR "+" ARG x INLINE …` or `METHOD … OPERATOR "+"` adds a message with the text of the operator. For an operator whose left operand is an object of a class with such a message, the VM then sends the message instead of computing: `+ - * / % ^ ** = == != <> # < <= > >= $ ! ++ --` and indexing `[]` (reading, and also the assignment `o[ i ] := x` as a message with the arguments `i, x`). For `$` the right operand is tried as well, with the message `$$`. The list of overloaded operators is inherited. `OPERATOR "+" FUNCTION Name` uses a function of the source file (Harbour), and `ARGS a, b` names more arguments.
+
+The bit operators `& | ^^ << >>` can be overloaded too; xHarbour accepts the declaration but never sends the message.
 
 ## Destructors (M9b)
 

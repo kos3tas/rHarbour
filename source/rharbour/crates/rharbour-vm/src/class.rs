@@ -269,6 +269,7 @@ pub(crate) const FUNCTIONS: &[(&str, DbFn)] = &[
     ("__ERRRT_BASE", Vm::fn_errrt_base),
     ("__GETMESSAGE", Vm::fn_get_message),
     ("QSELF", Vm::fn_qself),
+    ("HB_QSELF", Vm::fn_hb_qself),
     ("HB_GCALL", Vm::fn_gc_all),
     ("__CLSCONSTRUCT", Vm::fn_cls_construct),
     ("__SETCLASSSCOPE", Vm::fn_set_class_scope),
@@ -1727,6 +1728,14 @@ impl Vm {
     }
 
     /// QSelf(): the object of the running method.
+    /// hb_QSelf( [nLevel] ): `Self` of the function itself, also within its
+    /// codeblocks, or of the function `nLevel` calls above.
+    fn fn_hb_qself(&mut self, args: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
+        let level = args.first().and_then(Value::as_f64).unwrap_or(0.0).max(0.0) as usize;
+        let mut functions = self.frames.iter().rev().filter(|f| !f.hidden && f.block.is_none());
+        Ok(functions.nth(level).map_or(Value::Nil, |f| f.this.clone()))
+    }
+
     fn fn_qself(&mut self, _: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
         Ok(self.visible_frame().map_or(Value::Nil, |f| f.this.clone()))
     }

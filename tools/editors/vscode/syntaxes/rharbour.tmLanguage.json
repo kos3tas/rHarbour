@@ -127,6 +127,7 @@
         { "name": "constant.language.rharbour", "match": "(?i)(?<!\\w)\\.(?:T|F|Y|N)\\.|\\bNIL\\b" },
         { "name": "keyword.operator.logical.rharbour", "match": "(?i)\\.(?:AND|OR|NOT)\\." },
         { "name": "constant.numeric.hex.rharbour", "match": "\\b0[xX][0-9a-fA-F]+\\b" },
+        { "name": "constant.numeric.binary.rharbour", "match": "\\b0[bB][01]+\\b" },
         { "name": "constant.numeric.rharbour", "match": "\\b\\d+(?:\\.\\d+)?\\b|(?<![\\w.])\\.\\d+\\b" }
       ]
     },

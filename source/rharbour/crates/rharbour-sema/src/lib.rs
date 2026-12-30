@@ -318,14 +318,12 @@ struct Resolver<'r, 'a> {
     with_objects: Vec<ast::Ident>,
 }
 
-/// `@base[index]` as a call argument. The element is copied into a hidden
-/// variable that is passed by reference and copied back after the call.
+/// `@base[index]`, `@object:message` or `@&name` as a call argument. The
+/// value is copied into a hidden variable that is passed by reference and
+/// copied back after the call.
 struct ElemRef {
-    array: Var,
-    index: Var,
-    value: Var,
-    base: Expr,
-    index_expr: Expr,
+    before: Vec<Expr>,
+    after: Expr,
 }
 
 impl<'r, 'a> Resolver<'r, 'a> {
@@ -669,25 +667,27 @@ impl<'r, 'a> Resolver<'r, 'a> {
                     }
                 }
                 Some(ast::Expr {
+                    kind: ast::ExprKind::RefTarget(target),
+                    span,
+                }) => match &target.kind {
+                    ast::ExprKind::Memvar(name) => Expr {
+                        kind: ExprKind::Ref(Var::Memvar(name.key())),
+                        span: *span,
+                    },
+                    _ => self.elem_ref(target, *span),
+                },
+                Some(ast::Expr {
                     kind: ast::ExprKind::RefIndex { base, index },
                     span,
                 }) => {
-                    let base = self.expr(base);
-                    let index_expr = self.expr(index);
-                    let array = self.hidden_var(*span);
-                    let index = self.hidden_var(*span);
-                    let value = self.hidden_var(*span);
-                    self.elem_refs.push(ElemRef {
-                        array,
-                        index,
-                        value: value.clone(),
-                        base,
-                        index_expr,
-                    });
-                    Expr {
-                        kind: ExprKind::Ref(value),
+                    let element = ast::Expr {
+                        kind: ast::ExprKind::Index {
+                            base: base.clone(),
+                            index: index.clone(),
+                        },
                         span: *span,
-                    }
+                    };
+                    self.elem_ref(&element, *span)
                 }
                 Some(e) => self.list_item(e, true),
                 None => Self::nil(span),
@@ -733,6 +733,64 @@ impl<'r, 'a> Resolver<'r, 'a> {
         ast::Ident { name, span }
     }
 
+    /// The hidden variable passed for `@target`, and the expressions that
+    /// fill it before the call and store it back after the call. The parts
+    /// of the target are evaluated once.
+    fn elem_ref(&mut self, target: &ast::Expr, span: Span) -> Expr {
+        let node = |kind| ast::Expr { kind, span };
+        let assign = |target, value| {
+            node(ast::ExprKind::Assign {
+                target,
+                op: None,
+                value: Box::new(value),
+            })
+        };
+        let mut before = Vec::new();
+        let mut keep = |resolver: &mut Self, part: &ast::Expr| {
+            let part = resolver.expr(part);
+            let name = resolver.hidden_name(span);
+            before.push(Expr {
+                kind: ExprKind::AssignVar {
+                    var: resolver.lookup(&name),
+                    op: None,
+                    value: Box::new(part),
+                },
+                span,
+            });
+            Box::new(node(ast::ExprKind::Var(name)))
+        };
+        let place = node(match &target.kind {
+            ast::ExprKind::Index { base, index } => ast::ExprKind::Index {
+                base: keep(self, base),
+                index: keep(self, index),
+            },
+            ast::ExprKind::Send { object, message, .. } => ast::ExprKind::Send {
+                object: match &object.kind {
+                    // `Self` keeps its access to hidden messages.
+                    ast::ExprKind::Var(_) => object.clone(),
+                    _ => keep(self, object),
+                },
+                message: message.clone(),
+                args: Vec::new(),
+            },
+            ast::ExprKind::Macro(name) => ast::ExprKind::Macro(keep(self, name)),
+            _ => unreachable!("the parser checks what `@` takes"),
+        });
+        let value = self.hidden_name(span);
+        let read = assign(ast::Target::Var(value.clone()), place.clone());
+        before.push(self.expr(&read));
+        let Ok(place) = ast::Target::from_expr(place) else {
+            unreachable!("the parser checks what `@` takes")
+        };
+        let write = assign(place, node(ast::ExprKind::Var(value.clone())));
+        let after = self.expr(&write);
+        self.elem_refs.push(ElemRef { before, after });
+        Expr {
+            kind: ExprKind::Ref(self.lookup(&value)),
+            span,
+        }
+    }
+
     /// Wraps a call whose arguments passed array elements by reference
     /// (`elem_refs` beyond `saved`): the elements are read into hidden
     /// variables before the call and stored back after it, so that
@@ -743,34 +801,19 @@ impl<'r, 'a> Resolver<'r, 'a> {
             return call;
         }
         let node = |kind| Expr { kind, span };
-        let var = |v: &Var| Box::new(node(ExprKind::Var(v.clone())));
-        let assign = |v: &Var, value: Expr| {
-            node(ExprKind::AssignVar {
-                var: v.clone(),
-                op: None,
-                value: Box::new(value),
-            })
-        };
         let mut items = Vec::new();
-        for r in &refs {
-            items.push(assign(&r.array, r.base.clone()));
-            items.push(assign(&r.index, r.index_expr.clone()));
-            let element = node(ExprKind::Index {
-                base: var(&r.array),
-                index: var(&r.index),
-            });
-            items.push(assign(&r.value, element));
+        let mut after = Vec::new();
+        for r in refs {
+            items.extend(r.before);
+            after.push(r.after);
         }
         let result = self.hidden_var(span);
-        items.push(assign(&result, node(call)));
-        for r in &refs {
-            items.push(node(ExprKind::AssignIndex {
-                base: var(&r.array),
-                index: var(&r.index),
-                op: None,
-                value: var(&r.value),
-            }));
-        }
+        items.push(node(ExprKind::AssignVar {
+            var: result.clone(),
+            op: None,
+            value: Box::new(node(call)),
+        }));
+        items.extend(after);
         items.push(node(ExprKind::Var(result)));
         ExprKind::List(items)
     }
@@ -1335,7 +1378,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 );
                 ExprKind::Var(self.lookup(name))
             }
-            ast::ExprKind::RefIndex { base, .. } => {
+            ast::ExprKind::RefIndex { base, .. } | ast::ExprKind::RefTarget(base) => {
                 self.error(
                     "E3008",
                     "`@` is allowed only as a function argument".to_string(),
@@ -1476,6 +1519,11 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 items
                     .iter()
                     .map(|item| match item {
+                        // `{ @name }`: the item stands for the variable.
+                        Some(ast::Expr { kind: ast::ExprKind::Ref(_), .. }) => {
+                            let mut items = self.args(std::slice::from_ref(item), expr.span);
+                            items.pop().expect("one item")
+                        }
                         Some(e) => self.list_item(e, false),
                         None => Self::nil(expr.span),
                     })

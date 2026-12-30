@@ -71,6 +71,11 @@ fn binary(op: BinaryOp) -> Op {
         BinaryOp::Gt => Op::Greater,
         BinaryOp::Ge => Op::GreaterEqual,
         BinaryOp::In => Op::InString,
+        BinaryOp::BitAnd => Op::BitAnd,
+        BinaryOp::BitOr => Op::BitOr,
+        BinaryOp::BitXor => Op::BitXor,
+        BinaryOp::ShiftLeft => Op::ShiftLeft,
+        BinaryOp::ShiftRight => Op::ShiftRight,
         BinaryOp::And | BinaryOp::Or => unreachable!(".AND./.OR. are lowered to branches"),
     }
 }

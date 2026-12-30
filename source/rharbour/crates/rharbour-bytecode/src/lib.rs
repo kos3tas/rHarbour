@@ -143,6 +143,11 @@ pub enum Op {
     Greater,
     GreaterEqual,
     InString,
+    BitAnd,
+    BitOr,
+    BitXor,
+    ShiftLeft,
+    ShiftRight,
     ForTest,
     /// SWITCH test of the top value against an integer constant.
     SwitchCase(i64),
@@ -252,7 +257,12 @@ impl Op {
             | Op::LessEqual
             | Op::Greater
             | Op::GreaterEqual
-            | Op::InString => (2, 1),
+            | Op::InString
+            | Op::BitAnd
+            | Op::BitOr
+            | Op::BitXor
+            | Op::ShiftLeft
+            | Op::ShiftRight => (2, 1),
             Op::ForTest => (3, 1),
             Op::SwitchCase(_) => (1, 1),
             Op::Call { argc, .. } => (u32::from(*argc), 1),

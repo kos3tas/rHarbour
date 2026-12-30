@@ -970,6 +970,7 @@ __ObjHasMsg( oObject, cMessage ) -> lHas | Whether an object has a message.
 __ObjSendMsg( oObject, cMessage, [xArgs...] ) -> xValue | Sends a message given by its name.
 __SetClassScope( [lCheck] ) -> lOld | Whether PROTECTED and HIDDEN are checked.
 QSelf() -> oSelf | The object of the method.
+hb_QSelf( [nLevel] ) -> oSelf | The object of the method that runs, also within its codeblocks, or nLevel calls above.
 ErrorNew( [cSubSystem], [nGenCode], [nSubCode], [cOperation], [cDescription], [aArgs] ) -> oError | New error object.
 
 # Printing compatible with PageScript 32 (natives of lib/pscript.prg)

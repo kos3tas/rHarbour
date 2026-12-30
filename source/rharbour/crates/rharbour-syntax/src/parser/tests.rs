@@ -61,6 +61,7 @@ fn show(expr: &Expr) -> String {
         ExprKind::Memvar(i) => format!("M->{}", i.name),
         ExprKind::Ref(i) => format!("@{}", i.name),
         ExprKind::RefIndex { base, index } => format!("@{}[{}]", show(base), show(index)),
+        ExprKind::RefTarget(target) => format!("@{}", show(target)),
         ExprKind::FuncRef(i) => format!("@{}()", i.name),
         ExprKind::Block { params, body, .. } => format!(
             "{{|{}| {}}}",
@@ -294,6 +295,49 @@ fn print_statements_become_calls() {
         })
         .collect();
     assert_eq!(shown, vec!["QOut(\"a\",1)", "QQOut()"]);
+}
+
+#[test]
+fn bit_operators_bind_as_in_xharbour() {
+    let cases = [
+        // The left operand is everything before, the right one the next value.
+        ("x := a & b = c", "(x := ((a & b) = c))"),
+        ("x := a = b & c", "(x := ((a = b) & c))"),
+        ("x := a & b + c * d", "(x := ((a & b) + (c * d)))"),
+        ("x := a + b | c", "(x := ((a + b) | c))"),
+        ("x := a | ( b + c )", "(x := (a | (b + c)))"),
+        ("x := a ^^ b | c & d", "(x := (((a ^^ b) | c) & d))"),
+        ("x := a < b << c", "(x := (a < (b << c)))"),
+        ("x := a >> b << c", "(x := (a >> (b << c)))"),
+        ("x := a << b >> c", "(x := ((a << b) >> c))"),
+        ("x := a & b .AND. c | d", "(x := ((a & b) .AND. (c | d)))"),
+        // `&name` stays a macro and `**` the power.
+        ("x := a ^ b & c", "(x := ((a ^ b) & c))"),
+        ("F( &a )", "F(&(a))"),
+        ("x := a ** b", "(x := (a ^ b))"),
+        ("o:&c++", "(__OBJSENDMSG(o,(\"_\" + c),(__OBJSENDMSG(o,c) + 1)) - 1)"),
+    ];
+    for (source, expected) in cases {
+        let module = parse_ok(&format!("PROCEDURE Main\n{source}\n"));
+        let StmtKind::Expr(expr) = &module.functions[0].body[0].kind else {
+            panic!("{source}")
+        };
+        assert_eq!(show(expr), expected, "{source}");
+    }
+    // Without a space this is a macro, not an operator.
+    parse_err("PROCEDURE Main\nx := a &b\n");
+    parse_err("PROCEDURE Main\nx := a < < b\n");
+}
+
+#[test]
+fn type_declarations_generate_nothing() {
+    let module = parse_ok(
+        "DECLARE F( @a AS NUMERIC, OPTIONAL b ) AS LOGICAL\n\
+         PROCEDURE Main\nDECLARE C New() AS CLASS C  x AS STRING\nDECLARE p := 1, q[ 2 ]\n",
+    );
+    let main = module.functions.last().expect("Main");
+    assert_eq!(main.body.len(), 1);
+    assert!(matches!(&main.body[0].kind, StmtKind::Private(names) if names.len() == 2));
 }
 
 #[test]
@@ -595,7 +639,8 @@ fn harbour_declarations_and_references() {
     };
     let inits: Vec<String> = decls.iter().map(|d| show(d.init.as_ref().unwrap())).collect();
     assert_eq!(inits, ["ARRAY(3)", "ARRAY(2,n,4)"]);
-    let errors = parse_err("PROCEDURE Main\nFoo( @o:b )\n");
+    assert_eq!(expr_of("Foo( @::b, @&c )"), "Foo(@Self:b(),@&(c))");
+    let errors = parse_err("PROCEDURE Main\nFoo( @o:b( 1 ) )\n");
     assert!(errors.contains("E2013"), "{errors}");
     // BEGIN SEQUENCE WITH starts with __SEQBLOCK( block ).
     let module = parse_ok("PROCEDURE Main\nBEGIN SEQUENCE WITH b\n? 1\nEND\n");

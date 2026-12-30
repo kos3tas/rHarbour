@@ -44,7 +44,7 @@ Several of them run in the order in which they are written, file by file. `QUIT`
 | --- | --- | --- |
 | string | `C` | `"text"`, `'text'`, `[text]`; with escapes `e"two\r\nlines"` |
 | memo | `M` | the content of a memo field |
-| number | `N` | `12`, `-1.5`, `0xFF` |
+| number | `N` | `12`, `-1.5`, `0xFF`, `0b1010` |
 | logical | `L` | `.T.`, `.F.` (also `.Y.`, `.N.`) |
 | date | `D` | `{^ 2026/12/29 }`, `0d20261229`, `d"2026-12-29"`; `0d0` is an empty date |
 | date with time | `T` | `{^ 2026/12/29 14:30:00 }`, `t"2026-12-29 14:30:00"` |
@@ -89,15 +89,18 @@ GLOBAL EXTERNAL g_cUser             // in the others
 | `=` | equal; strings according to `SET EXACT` |
 | `!=`, `<>`, `#` | not equal |
 | `<`, `<=`, `>`, `>=` | comparison |
-| `$` | the left string is contained in the right one |
+| `$`, `IN` | the left string is contained in the right one; the left value is an item of an array or a key of a hash |
+| `&`, `\|`, `^^`, `<<`, `>>` | operations on bits: AND, OR, XOR, shifts (xHarbour) |
 | `.AND.`, `.OR.`, `.NOT.` or `!` | logic; the right side is evaluated only when it is needed |
 | `HAS`, `LIKE` | a string and a regular expression |
-| `@x` | passes the variable itself, not its value |
+| `@x` | passes the variable itself, not its value; also `@a[ 1 ]`, `@o:nVal` and `@&cName` |
 | `&x` | macro: the text in `x` is compiled at run time |
 | `->` | field of a work area: `people->name`, `( nArea )->( LastRec() )` |
 | `:`, `::` | message to an object, `::` is the object itself in a method |
 
-The operators `HAS` and `LIKE` need parentheses after `?`: `? ( cText HAS "[0-9]+" )`.
+The operators `HAS`, `LIKE` and `IN` need parentheses after `?`: `? ( cText HAS "[0-9]+" )`.
+
+The operator `&` needs a space after it, `&name` is a macro. The bit operators have an unusual order, taken from xHarbour: everything before the operator is its left operand and only the next value is the right one. `a & b = c` is therefore `( a & b ) = c`, but `a = b & c` is `( a = b ) & c`. Parentheses make it clear. The functions `hb_bitAnd()`, `hb_bitOr()`, `hb_bitXor()` and `hb_bitShift()` do the same and work in Harbour too.
 
 ## Conditions
 

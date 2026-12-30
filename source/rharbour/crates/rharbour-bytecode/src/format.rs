@@ -24,7 +24,7 @@ use crate::{DebugInfo, Function, FunctionDebug, Module, Op, Phase, StaticDebug};
 use std::fmt;
 
 pub const MAGIC: &[u8; 4] = b"RHBC";
-pub const FORMAT_VERSION: u16 = 11;
+pub const FORMAT_VERSION: u16 = 12;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
@@ -118,6 +118,11 @@ mod opcode {
     pub const IN_STRING: u8 = 0x37;
     pub const FOR_TEST: u8 = 0x38;
     pub const SWITCH_CASE: u8 = 0x39;
+    pub const BIT_AND: u8 = 0x3A;
+    pub const BIT_OR: u8 = 0x3B;
+    pub const BIT_XOR: u8 = 0x3C;
+    pub const SHIFT_LEFT: u8 = 0x3D;
+    pub const SHIFT_RIGHT: u8 = 0x3E;
     pub const CALL: u8 = 0x40;
     pub const LINE: u8 = 0x41;
     pub const JUMP: u8 = 0x42;
@@ -374,6 +379,11 @@ pub fn encode(module: &Module) -> Vec<u8> {
                 Op::Greater => w.u8(GREATER),
                 Op::GreaterEqual => w.u8(GREATER_EQUAL),
                 Op::InString => w.u8(IN_STRING),
+                Op::BitAnd => w.u8(BIT_AND),
+                Op::BitOr => w.u8(BIT_OR),
+                Op::BitXor => w.u8(BIT_XOR),
+                Op::ShiftLeft => w.u8(SHIFT_LEFT),
+                Op::ShiftRight => w.u8(SHIFT_RIGHT),
                 Op::ForTest => w.u8(FOR_TEST),
                 Op::SwitchCase(v) => {
                     w.u8(SWITCH_CASE);
@@ -612,6 +622,11 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
                 GREATER => Op::Greater,
                 GREATER_EQUAL => Op::GreaterEqual,
                 IN_STRING => Op::InString,
+                BIT_AND => Op::BitAnd,
+                BIT_OR => Op::BitOr,
+                BIT_XOR => Op::BitXor,
+                SHIFT_LEFT => Op::ShiftLeft,
+                SHIFT_RIGHT => Op::ShiftRight,
                 FOR_TEST => Op::ForTest,
                 SWITCH_CASE => Op::SwitchCase(i64::from_le_bytes(r.u64()?)),
                 CALL => Op::Call {

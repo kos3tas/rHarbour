@@ -1684,9 +1684,38 @@ impl Vm {
                 let (a, b) = self.pop2();
                 let result = match ops::hash_binary(&mut self.heap, "$", &a, &b) {
                     Some(result) => result?,
-                    None => Value::Logical(ops::instring(&a, &b)?),
+                    None => match b {
+                        // `x $ aArray`: AScan() with exact comparison.
+                        Value::Array(array) => {
+                            Value::Logical(self.array_contains(array, &a, out)?)
+                        }
+                        _ => Value::Logical(ops::instring(&a, &b)?),
+                    },
                 };
                 self.stack.push(result);
+            }
+            Op::BitAnd | Op::BitOr | Op::BitXor => {
+                let (symbol, message) = match op {
+                    Op::BitAnd => ("&", "__OPBITAND"),
+                    Op::BitOr => ("|", "__OPBITOR"),
+                    _ => ("^^", "__OPBITXOR"),
+                };
+                if self.operator_call(2, message, out)? {
+                    return Ok(None);
+                }
+                let (a, b) = self.pop2();
+                self.stack.push(ops::bit_operation(&a, &b, symbol)?);
+            }
+            Op::ShiftLeft | Op::ShiftRight => {
+                let (symbol, message) = match op {
+                    Op::ShiftLeft => ("<<", "__OPBITSHIFTL"),
+                    _ => (">>", "__OPBITSHIFTR"),
+                };
+                if self.operator_call(2, message, out)? {
+                    return Ok(None);
+                }
+                let (a, b) = self.pop2();
+                self.stack.push(ops::bit_shift(&a, &b, symbol)?);
             }
             Op::ForTest => {
                 let step = self.pop();
@@ -1876,9 +1905,7 @@ impl Vm {
                         Some(self.symbols[symbol as usize].name.clone()),
                     )
                 })?;
-                self.stack.truncate(start);
-                self.stack.push(result);
-                self.maybe_collect();
+                self.push_result(start, result);
             }
             Target::Native(Native::Eval) => {
                 let eval: Rc<str> = Rc::from("EVAL");
@@ -1928,9 +1955,7 @@ impl Vm {
                     }
                     other => other,
                 })?;
-                self.stack.truncate(start);
-                self.stack.push(result);
-                self.maybe_collect();
+                self.push_result(start, result);
             }
             Target::Db(function) => {
                 let args = self.args(start);
@@ -1944,9 +1969,7 @@ impl Vm {
                     Fault::Error(e, None) => Fault::Error(e, Some(name.clone())),
                     other => other,
                 })?;
-                self.stack.truncate(start);
-                self.stack.push(result);
-                self.maybe_collect();
+                self.push_result(start, result);
             }
             Target::Undefined => {
                 let name = self.symbols[symbol as usize].name.to_string();
@@ -1958,6 +1981,18 @@ impl Vm {
             return Err(self.cancel(Some(&name), out).into());
         }
         Ok(())
+    }
+
+    /// Replaces the arguments of a call by its result: the value, also when
+    /// the function took a reference (`@name`) out of an array.
+    fn push_result(&mut self, start: usize, result: Value) {
+        self.stack.truncate(start);
+        let result = match result {
+            Value::Ref(_) => self.read(&result),
+            result => result,
+        };
+        self.stack.push(result);
+        self.maybe_collect();
     }
 
     /// The call arguments from stack index `start`, dereferenced.

@@ -77,6 +77,21 @@ const BUILTIN_HEADERS: &[(&str, &str)] = &[
     ("common.ch", include_str!("include/common.ch")),
     ("button.ch", include_str!("include/button.ch")),
     ("set.ch", include_str!("include/set.ch")),
+    ("assocarr.ch", include_str!("include/assocarr.ch")),
+    ("hb.ch", include_str!("include/hb.ch")),
+    ("hbcomprs.ch", include_str!("include/hbcomprs.ch")),
+    ("hbeol.ch", include_str!("include/hbeol.ch")),
+    ("hbextcdp.ch", include_str!("include/hbextcdp.ch")),
+    ("hbextern.ch", include_str!("include/hbextern.ch")),
+    ("hbextlng.ch", include_str!("include/hbextlng.ch")),
+    ("hbhash.ch", include_str!("include/hbhash.ch")),
+    ("hblang.ch", include_str!("include/hblang.ch")),
+    ("hbmemory.ch", include_str!("include/hbmemory.ch")),
+    ("hbsetup.ch", include_str!("include/hbsetup.ch")),
+    ("hbsix.ch", include_str!("include/hbsix.ch")),
+    ("hbver.ch", include_str!("include/hbver.ch")),
+    ("hbzlib.ch", include_str!("include/hbzlib.ch")),
+    ("rddsys.ch", include_str!("include/rddsys.ch")),
 ];
 
 /// Most rule substitutions in one statement (`HB_PP_MAX_CYCLES`).

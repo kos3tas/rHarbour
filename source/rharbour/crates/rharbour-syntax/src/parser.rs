@@ -64,6 +64,9 @@ struct Parser<'a> {
     block_macro: bool,
     /// Codeblocks with statements being parsed.
     stmt_blocks: usize,
+    /// Statements that follow the one just parsed: a declaration of names
+    /// and macros becomes several.
+    more_stmts: Vec<Stmt>,
 }
 
 /// Marker for a syntax error that was already reported.
@@ -151,10 +154,11 @@ fn switch_constant(expr: &Expr) -> Option<i64> {
     match &expr.kind {
         ExprKind::Number(text) => {
             let text = text.as_str();
-            match text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
-                Some(hex) => i64::from_str_radix(hex, 16).ok(),
-                None if text.bytes().all(|b| b.is_ascii_digit()) => text.parse().ok(),
-                None => None,
+            match text.get(..2) {
+                Some("0x" | "0X") => i64::from_str_radix(&text[2..], 16).ok(),
+                Some("0b" | "0B") => i64::from_str_radix(&text[2..], 2).ok(),
+                _ if text.bytes().all(|b| b.is_ascii_digit()) => text.parse().ok(),
+                _ => None,
             }
         }
         ExprKind::String(bytes) if bytes.len() == 1 => Some(i64::from(bytes[0])),
@@ -170,7 +174,10 @@ fn switch_constant(expr: &Expr) -> Option<i64> {
             let mut ops = Vec::new();
             let mut node = expr;
             while let ExprKind::Binary { op, left, right } = &node.kind {
-                if !matches!(op, BinaryOp::Add | BinaryOp::Sub) {
+                if !matches!(
+                    op,
+                    BinaryOp::Add | BinaryOp::Sub | BinaryOp::BitOr | BinaryOp::BitAnd
+                ) {
                     return None;
                 }
                 // A group in parentheses (its span starts before its left
@@ -191,12 +198,23 @@ fn switch_constant(expr: &Expr) -> Option<i64> {
             for (i, op) in ops.iter().enumerate().rev() {
                 value = match op {
                     BinaryOp::Add => operands[i].wrapping_add(value),
+                    BinaryOp::BitOr => operands[i] | value,
+                    BinaryOp::BitAnd => operands[i] & value,
                     _ => operands[i].wrapping_sub(value),
                 };
             }
             Some(value)
         }
         ExprKind::List(items) if items.len() == 1 => switch_constant(&items[0]),
+        // `hb_keyCode( "+" )` and `Asc( "+" )` are constants in Harbour.
+        ExprKind::Call { name, args } if matches!(name.key().as_str(), "HB_KEYCODE" | "ASC") => {
+            match args.as_slice() {
+                [Some(Expr { kind: ExprKind::String(bytes), .. })] => {
+                    Some(bytes.first().map_or(0, |b| i64::from(*b)))
+                }
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -216,6 +234,7 @@ impl<'a> Parser<'a> {
             block_depth: 0,
             block_macro: false,
             stmt_blocks: 0,
+            more_stmts: Vec::new(),
         }
     }
 
@@ -511,6 +530,7 @@ impl<'a> Parser<'a> {
             }
             if let Some(stmt) = self.statement_or_recover() {
                 stmts.push(stmt);
+                stmts.append(&mut self.more_stmts);
             }
         }
     }
@@ -524,6 +544,11 @@ impl<'a> Parser<'a> {
     /// `ANNOUNCE name` only link modules in xHarbour: here every function
     /// is found when it is called.
     fn request(&mut self) -> PResult<bool> {
+        if self.at_type_declaration() {
+            self.type_declaration()?;
+            self.expect_end_of_statement()?;
+            return Ok(true);
+        }
         if self.kind_at(1) != TokenKind::Ident
             || !matches!(self.word_at(0).as_deref(), Some("REQUEST" | "EXTERNAL" | "DYNAMIC" | "ANNOUNCE"))
         {
@@ -532,6 +557,46 @@ impl<'a> Parser<'a> {
         self.names()?;
         self.expect_end_of_statement()?;
         Ok(true)
+    }
+
+    /// At `DECLARE Name( … )` or `DECLARE Class member …`, which describe a
+    /// function or a class for the checks of the compiler (`-w3`). `DECLARE`
+    /// before names alone is PRIVATE.
+    fn at_type_declaration(&self) -> bool {
+        self.at_word("DECLARE")
+            && self.kind_at(1) == TokenKind::Ident
+            && match self.kind_at(2) {
+                TokenKind::LParen => true,
+                TokenKind::Ident => self.word_at(2).as_deref() != Some("AS"),
+                _ => false,
+            }
+    }
+
+    /// Reads a type declaration, which generates nothing: `Name [( [@]name
+    /// [AS type], … )] [AS type] …`.
+    fn type_declaration(&mut self) -> PResult<()> {
+        self.bump();
+        loop {
+            self.ident("name")?;
+            if self.eat(TokenKind::LParen) && !self.eat(TokenKind::RParen) {
+                loop {
+                    if self.at_word("OPTIONAL") && self.kind_at(1) != TokenKind::Comma {
+                        self.bump();
+                    }
+                    self.eat(TokenKind::At);
+                    self.ident("parameter name")?;
+                    self.skip_type();
+                    if self.eat(TokenKind::RParen) {
+                        break;
+                    }
+                    self.expect(TokenKind::Comma, "`,` or `)`")?;
+                }
+            }
+            self.skip_type();
+            if self.kind() != TokenKind::Ident || self.at_word("IN") {
+                return Ok(());
+            }
+        }
     }
 
     fn statement_or_recover(&mut self) -> Option<Stmt> {
@@ -617,18 +682,21 @@ impl<'a> Parser<'a> {
                 self.close_block(opener, "WITH OBJECT", &["END", "ENDWITH"])?;
                 StmtKind::WithObject { object, body }
             }
-            Some("PRIVATE") if next == TokenKind::Ident => StmtKind::Private(self.decls()?),
-            Some("PUBLIC") if next == TokenKind::Ident => StmtKind::Public(self.decls()?),
             Some(word @ ("PRIVATE" | "PUBLIC"))
-                if matches!(next, TokenKind::Amp | TokenKind::MacroText) =>
+                if matches!(
+                    next,
+                    TokenKind::Ident | TokenKind::Amp | TokenKind::MacroText
+                ) =>
             {
-                let public = word == "PUBLIC";
-                self.bump();
-                let mut names = vec![self.macro_name()?];
-                while self.eat(TokenKind::Comma) {
-                    names.push(self.macro_name()?);
-                }
-                StmtKind::MacroDecl { public, names }
+                self.memvar_decls(word == "PUBLIC")?
+            }
+            Some("DECLARE")
+                if matches!(
+                    next,
+                    TokenKind::Ident | TokenKind::Amp | TokenKind::MacroText
+                ) =>
+            {
+                self.memvar_decls(false)?
             }
             Some("BEGIN") if self.word_at(1).as_deref() == Some("SEQUENCE") => {
                 self.sequence_statement()?
@@ -735,16 +803,23 @@ impl<'a> Parser<'a> {
     /// parenthesised list holds commas, which makes it the IF() function.
     fn if_paren_is_statement(&self) -> bool {
         let mut depth = 0usize;
-        for token in &self.tokens[self.pos + 1..] {
+        let mut commas = 0usize;
+        for (i, token) in self.tokens.iter().enumerate().skip(self.pos + 1) {
             match token.kind {
                 TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => depth += 1,
                 TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
                     depth -= 1;
                     if depth == 0 {
-                        return true;
+                        // `IF ( x := 1, x == y )` alone on its line: the
+                        // function would need three arguments.
+                        let line_end = matches!(
+                            self.tokens.get(i + 1).map(|t| t.kind),
+                            None | Some(TokenKind::Newline | TokenKind::Eof)
+                        );
+                        return commas == 0 || commas != 2 && line_end;
                     }
                 }
-                TokenKind::Comma if depth == 1 => return false,
+                TokenKind::Comma if depth == 1 => commas += 1,
                 TokenKind::Newline | TokenKind::Eof => return true,
                 _ => {}
             }
@@ -765,28 +840,87 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// `WORD name [:= init], …`
-    fn decls(&mut self) -> PResult<Vec<LocalDecl>> {
+    /// `PRIVATE name [:= init], &name [:= init], …`: names and macros become
+    /// statements of their own, run in the order they are written.
+    fn memvar_decls(&mut self, public: bool) -> PResult<StmtKind> {
         self.bump();
-        let mut decls = Vec::new();
+        let mut kinds: Vec<(StmtKind, Span)> = Vec::new();
         loop {
-            let name = self.ident("variable name")?;
-            self.skip_type();
-            let init = if self.kind() == TokenKind::LBracket {
-                let array = self.dimensions(&name)?;
+            let start = self.tok().span;
+            if matches!(self.kind(), TokenKind::Amp | TokenKind::MacroText) {
+                let name = self.macro_name()?;
                 self.skip_type();
-                Some(array)
-            } else if self.eat(TokenKind::Assign) {
-                Some(self.expr()?)
+                let init = match self.kind() {
+                    TokenKind::LBracket => Some(self.dimensions(&Ident {
+                        name: String::new(),
+                        span: start,
+                    })?),
+                    _ if self.eat(TokenKind::Assign) => Some(self.expr()?),
+                    _ => None,
+                };
+                let span = self.span_from(start);
+                match kinds.last_mut() {
+                    Some((StmtKind::MacroDecl { names, .. }, _)) => names.push(name.clone()),
+                    _ => kinds.push((
+                        StmtKind::MacroDecl {
+                            public,
+                            names: vec![name.clone()],
+                        },
+                        span,
+                    )),
+                }
+                if let Some(value) = init {
+                    let kind = ExprKind::Assign {
+                        target: Target::Macro(Box::new(name)),
+                        op: None,
+                        value: Box::new(value),
+                    };
+                    kinds.push((StmtKind::Expr(Expr { kind, span }), span));
+                }
             } else {
-                None
-            };
-            decls.push(LocalDecl { name, init });
+                let decl = self.decl()?;
+                match kinds.last_mut() {
+                    Some((StmtKind::Private(decls) | StmtKind::Public(decls), _)) => {
+                        decls.push(decl);
+                    }
+                    _ if public => kinds.push((StmtKind::Public(vec![decl]), start)),
+                    _ => kinds.push((StmtKind::Private(vec![decl]), start)),
+                }
+            }
             if !self.eat(TokenKind::Comma) {
                 break;
             }
         }
+        let mut kinds = kinds.into_iter();
+        let (first, _) = kinds.next().expect("a declaration");
+        self.more_stmts = kinds.map(|(kind, span)| Stmt { kind, span }).collect();
+        Ok(first)
+    }
+
+    /// `WORD name [:= init], …`
+    fn decls(&mut self) -> PResult<Vec<LocalDecl>> {
+        self.bump();
+        let mut decls = vec![self.decl()?];
+        while self.eat(TokenKind::Comma) {
+            decls.push(self.decl()?);
+        }
         Ok(decls)
+    }
+
+    /// `name [AS type] [:= init]` or `name[n, …] [AS type]`.
+    fn decl(&mut self) -> PResult<LocalDecl> {
+        let name = self.ident("variable name")?;
+        self.skip_type();
+        let init = if self.kind() == TokenKind::LBracket {
+            let array = self.dimensions(&name)?;
+            self.skip_type();
+            Some(array)
+        } else if self.eat(TokenKind::Assign) {
+            Some(self.expr()?)
+        } else {
+            None
+        };
+        Ok(LocalDecl { name, init })
     }
 
     /// `name[n, m]` or `name[n][m]` in a declaration: the variable starts
@@ -1274,15 +1408,18 @@ impl<'a> Parser<'a> {
                 break;
             }
             self.bump();
-            let right = self.binary(level + 1)?;
-            let span = left.span.to(right.span);
-            left = Expr {
-                kind: ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
+            if matches!(op, BinaryOp::BitXor | BinaryOp::ShiftLeft | BinaryOp::ShiftRight) {
+                // Two tokens.
+                self.bump();
+            }
+            left = if op.is_bit_op() {
+                // These associate to the right in the grammar, and
+                // `bit_operation()` turns all but `a >> b << c` around.
+                let right = self.binary(level)?;
+                bit_operation(op, left, right)
+            } else {
+                let right = self.binary(level + 1)?;
+                binary_expr(op, left, right)
             };
         }
         Ok(left)
@@ -1338,6 +1475,10 @@ impl<'a> Parser<'a> {
             let increment = self.bump().kind == TokenKind::Inc;
             let operand = self.indexed()?;
             let span = start.to(operand.span);
+            if let Some((object, message)) = named_message(&operand) {
+                let value = binary_expr(step(increment), operand, one(span));
+                return Ok(assign_by_name(object, message, value));
+            }
             let target = self.assign_target(operand, "`++`/`--`")?;
             return Ok(Expr {
                 kind: ExprKind::IncDec {
@@ -1490,6 +1631,16 @@ impl<'a> Parser<'a> {
                 },
                 span,
             });
+        }
+        if let (TokenKind::Inc | TokenKind::Dec, Some((object, message))) =
+            (self.kind(), named_message(&expr))
+        {
+            // `o:&c++` is worth the old value: the new one stepped back.
+            let increment = self.bump().kind == TokenKind::Inc;
+            let span = self.span_from(expr.span);
+            let value = binary_expr(step(increment), expr, one(span));
+            let assigned = assign_by_name(object, message, value);
+            return Ok(binary_expr(step(!increment), assigned, one(span)));
         }
         if matches!(self.kind(), TokenKind::Inc | TokenKind::Dec)
             && matches!(
@@ -1991,6 +2142,18 @@ impl<'a> Parser<'a> {
         Ok(StmtKind::Expr(Expr { kind, span }))
     }
 
+    /// At `@` before a variable, a message or a macro, not at `@name()`.
+    fn at_reference(&self) -> bool {
+        self.kind() == TokenKind::At
+            && match self.kind_at(1) {
+                TokenKind::Ident => self.kind_at(2) != TokenKind::LParen,
+                TokenKind::Amp | TokenKind::MacroText => true,
+                // `@::name`, and `@:name` in WITH OBJECT.
+                TokenKind::Colon => true,
+                _ => false,
+            }
+    }
+
     /// Arguments after `(` up to and including `)`; empty ones are `None`.
     fn call_args(&mut self) -> PResult<Vec<Option<Expr>>> {
         let mut args = Vec::new();
@@ -1998,10 +2161,7 @@ impl<'a> Parser<'a> {
             loop {
                 if matches!(self.kind(), TokenKind::Comma | TokenKind::RParen) {
                     args.push(None);
-                } else if self.kind() == TokenKind::At
-                    && self.kind_at(1) == TokenKind::Ident
-                    && self.kind_at(2) != TokenKind::LParen
-                {
+                } else if self.at_reference() {
                     let start = self.bump().span;
                     let target = self.indexed()?;
                     let kind = match target.kind {
@@ -2009,6 +2169,12 @@ impl<'a> Parser<'a> {
                         // xHarbour passes array elements by reference too
                         // (harbour.sly, Argument: HB_ET_ARRAYAT).
                         ExprKind::Index { base, index } => ExprKind::RefIndex { base, index },
+                        ExprKind::Macro(_) | ExprKind::Memvar(_) => {
+                            ExprKind::RefTarget(Box::new(target))
+                        }
+                        ExprKind::Send { ref args, .. } if args.is_empty() => {
+                            ExprKind::RefTarget(Box::new(target))
+                        }
                         _ => {
                             return Err(self.error_at(
                                 target.span,
@@ -2162,9 +2328,13 @@ impl<'a> Parser<'a> {
 
 /// Operand level of `.NOT.`: binds looser than relational operators but
 /// tighter than `.AND.`.
-const LEVEL_NOT_OPERAND: u8 = 3;
+const LEVEL_NOT_OPERAND: u8 = LEVEL_BIT_OR;
+const LEVEL_BIT_OR: u8 = 3;
+const LEVEL_BIT_XOR: u8 = 4;
+const LEVEL_BIT_AND: u8 = 5;
 /// Level of `$` and of the words `IN`, `HAS` and `LIKE`.
-const LEVEL_IN: u8 = 5;
+const LEVEL_IN: u8 = 8;
+const LEVEL_SHIFT: u8 = 9;
 /// Marker for unary minus and plus, which bind tighter than any binary operator.
 const LEVEL_UNARY: u8 = 100;
 
@@ -2175,11 +2345,74 @@ impl Parser<'_> {
         if self.at_hash_arrow() {
             return None;
         }
+        // Whether the current token and the next one touch.
+        let touch = || self.tokens[self.pos].span.end == self.tokens[self.pos + 1].span.start;
+        match (self.kind(), self.kind_at(1)) {
+            // `&name` is a macro, a lone `&` the operator, as in the
+            // xHarbour lexer.
+            (TokenKind::Amp, TokenKind::Ident) if touch() => return None,
+            (TokenKind::Power, TokenKind::Power)
+                if touch() && self.text(self.tok()) == "^" =>
+            {
+                return Some((BinaryOp::BitXor, LEVEL_BIT_XOR));
+            }
+            (TokenKind::Lt, TokenKind::Lt) if touch() => {
+                return Some((BinaryOp::ShiftLeft, LEVEL_SHIFT));
+            }
+            (TokenKind::Gt, TokenKind::Gt) if touch() => {
+                return Some((BinaryOp::ShiftRight, LEVEL_SHIFT));
+            }
+            _ => {}
+        }
         if self.at_word("IN") {
             return binary_op(TokenKind::Dollar);
         }
         binary_op(self.kind())
     }
+}
+
+fn binary_expr(op: BinaryOp, left: Expr, right: Expr) -> Expr {
+    let span = left.span.to(right.span);
+    Expr {
+        kind: ExprKind::Binary {
+            op,
+            left: Box::new(left),
+            right: Box::new(right),
+        },
+        span,
+    }
+}
+
+/// Joins the operands of `&`, `|`, `^^`, `<<` and `>>` as xHarbour does.
+/// Its grammar gives these operators low levels, so that everything before
+/// them is the left operand; the compiler then puts the right operand in
+/// order by a table where they bind tighter than any other operator
+/// (`hb_compExprSetOperand()`). So `a = b & c` is `( a = b ) & c`, but
+/// `a & b = c` is `( a & b ) = c`.
+fn bit_operation(op: BinaryOp, left: Expr, right: Expr) -> Expr {
+    match right.kind {
+        // The operands of a group in parentheses stay together; its span
+        // starts before its left operand.
+        ExprKind::Binary { op: outer, left: first, right: rest }
+            if right.span.start == first.span.start && !tighter_than(outer, op) =>
+        {
+            binary_expr(outer, bit_operation(op, left, *first), *rest)
+        }
+        kind => binary_expr(op, left, Expr { kind, span: right.span }),
+    }
+}
+
+/// The order of the bit operators in the table of the xHarbour compiler.
+fn tighter_than(outer: BinaryOp, op: BinaryOp) -> bool {
+    let order = |op| match op {
+        BinaryOp::BitAnd => 1,
+        BinaryOp::BitOr => 2,
+        BinaryOp::BitXor => 3,
+        BinaryOp::ShiftRight => 4,
+        BinaryOp::ShiftLeft => 5,
+        _ => 0,
+    };
+    order(outer) > order(op)
 }
 
 /// Binary operators and their precedence levels, lowest first, following the
@@ -2189,20 +2422,22 @@ fn binary_op(kind: TokenKind) -> Option<(BinaryOp, u8)> {
     Some(match kind {
         TokenKind::Or => (Or, 1),
         TokenKind::And => (And, 2),
-        TokenKind::Eq => (Eq, 3),
-        TokenKind::EqEq => (ExactEq, 3),
-        TokenKind::NotEq => (NotEq, 3),
-        TokenKind::Lt => (Lt, 4),
-        TokenKind::Le => (Le, 4),
-        TokenKind::Gt => (Gt, 4),
-        TokenKind::Ge => (Ge, 4),
+        TokenKind::Eq => (Eq, 6),
+        TokenKind::EqEq => (ExactEq, 6),
+        TokenKind::NotEq => (NotEq, 6),
+        TokenKind::Lt => (Lt, 7),
+        TokenKind::Le => (Le, 7),
+        TokenKind::Gt => (Gt, 7),
+        TokenKind::Ge => (Ge, 7),
         TokenKind::Dollar => (In, LEVEL_IN),
-        TokenKind::Plus => (Add, 6),
-        TokenKind::Minus => (Sub, 6),
-        TokenKind::Star => (Mul, 7),
-        TokenKind::Slash => (Div, 7),
-        TokenKind::Percent => (Mod, 7),
-        TokenKind::Power => (Pow, 8),
+        TokenKind::Plus => (Add, 10),
+        TokenKind::Minus => (Sub, 10),
+        TokenKind::Star => (Mul, 11),
+        TokenKind::Slash => (Div, 11),
+        TokenKind::Percent => (Mod, 11),
+        TokenKind::Power => (Pow, 12),
+        TokenKind::Pipe => (BitOr, LEVEL_BIT_OR),
+        TokenKind::Amp => (BitAnd, LEVEL_BIT_AND),
         _ => return None,
     })
 }
@@ -2440,6 +2675,21 @@ fn send_by_name(args: Vec<Option<Expr>>) -> Expr {
             args,
         },
         span: span.to(last),
+    }
+}
+
+fn step(increment: bool) -> BinaryOp {
+    if increment {
+        BinaryOp::Add
+    } else {
+        BinaryOp::Sub
+    }
+}
+
+fn one(span: Span) -> Expr {
+    Expr {
+        kind: ExprKind::Number("1".to_string()),
+        span,
     }
 }
 

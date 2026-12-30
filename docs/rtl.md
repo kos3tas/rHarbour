@@ -290,7 +290,7 @@ Functions and classes that xHarbour has built in and Harbour has in the `xhb` li
 | Networking | `Inet*()` without the prefix `hb_` | |
 | Windows | registry, system version `OS_*()`, printers, clipboard, `MessageBox()` | |
 
-Other headers: `xhb.ch`, `hbcompat.ch`, `hbgtinfo.ch`, `hblogdef.ch`, `simpleio.ch`.
+Other headers: `xhb.ch`, `hbcompat.ch`, `hbgtinfo.ch`, `hblogdef.ch`, `simpleio.ch`. Headers of Harbour and xHarbour for functions that were ready before: `hb.ch`, `hbcomprs.ch`, `hbeol.ch`, `hbhash.ch`, `hblang.ch`, `hbmemory.ch`, `hbsetup.ch`, `hbsix.ch`, `hbver.ch`, `hbzlib.ch`, `rddsys.ch`; `hbextern.ch`, `hbextcdp.ch` and `hbextlng.ch` are empty, everything is linked. `hbsix.ch` is without `SUBINDEX` and the clauses `TRIGGER` and `PASSWORD` of `USE`.
 
 An HTML page looks the same as in xHarbour:
 

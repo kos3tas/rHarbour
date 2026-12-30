@@ -194,8 +194,14 @@ pub enum BinaryOp {
     Le,
     Gt,
     Ge,
-    /// `$`: substring test.
+    /// `$`: substring test, membership of an array or hash.
     In,
+    /// `&`, `|`, `^^`, `<<` and `>>` (xHarbour): operations on the bits.
+    BitAnd,
+    BitOr,
+    BitXor,
+    ShiftLeft,
+    ShiftRight,
     And,
     Or,
 }
@@ -217,9 +223,19 @@ impl BinaryOp {
             BinaryOp::Gt => ">",
             BinaryOp::Ge => ">=",
             BinaryOp::In => "$",
+            BinaryOp::BitAnd => "&",
+            BinaryOp::BitOr => "|",
+            BinaryOp::BitXor => "^^",
+            BinaryOp::ShiftLeft => "<<",
+            BinaryOp::ShiftRight => ">>",
             BinaryOp::And => ".AND.",
             BinaryOp::Or => ".OR.",
         }
+    }
+
+    pub fn is_bit_op(self) -> bool {
+        use BinaryOp::*;
+        matches!(self, BitAnd | BitOr | BitXor | ShiftLeft | ShiftRight)
     }
 }
 
@@ -291,7 +307,8 @@ pub enum ExprKind {
         message: Ident,
         args: Vec<Option<Expr>>,
     },
-    /// `@name`: pass a variable by reference (call arguments only).
+    /// `@name`: pass a variable by reference (call arguments and items of
+    /// an array literal).
     Ref(Ident),
     /// `@base[index]`: pass an array element by reference (call arguments
     /// only).
@@ -299,6 +316,9 @@ pub enum ExprKind {
         base: Box<Expr>,
         index: Box<Expr>,
     },
+    /// `@object:message`, `@&name` or `@M->name`: pass a value that can be
+    /// assigned by reference (call arguments only).
+    RefTarget(Box<Expr>),
     /// `@name()`: a reference to a function (xHarbour function pointer).
     FuncRef(Ident),
     /// `M->name` or `MEMVAR->name`.

@@ -23,10 +23,16 @@ pub fn double_length(value: f64) -> u16 {
     }
 }
 
-/// Evaluates a literal produced by the lexer (`123`, `1.50`, `.5`, `0x1F`).
+/// Evaluates a literal produced by the lexer (`123`, `1.50`, `.5`, `0x1F`,
+/// `0b101`).
 pub fn parse_number(text: &str) -> Option<Number> {
     if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
         return u64::from_str_radix(hex, 16)
+            .ok()
+            .map(|v| Number::Int(v as i64));
+    }
+    if let Some(bits) = text.strip_prefix("0b").or_else(|| text.strip_prefix("0B")) {
+        return u64::from_str_radix(bits, 2)
             .ok()
             .map(|v| Number::Int(v as i64));
     }

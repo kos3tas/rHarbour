@@ -156,6 +156,15 @@
    s_oClass:AddMethod( <(op)>, __CLS_FUNC__ _CLASS_NAME_ __CLS_ID__( <m> ), ;
       __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) )
 
+/* The code or a function of the source file instead of a method. */
+#xcommand OPERATOR <op> [<arg: ARG, ARGS> <args,...>] [LOCAL <v,...>] INLINE <code,...> ;
+      [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] => ;
+   s_oClass:AddInline( <(op)>, {|Self [, <args>] [, <v>]| Self, <code> }, ;
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) )
+#xcommand OPERATOR <op> FUNCTION <f> ;
+      [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] => ;
+   s_oClass:AddMethod( <(op)>, @__CLS_ID__( <f> )(), __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) )
+
 /* A plain declaration in the class body. */
 #xcommand METHOD <m> [ AS <type> ] [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
@@ -194,6 +203,8 @@
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] => ;
    s_oClass:AddDelegate( __CLS_STR__( <msg> ), __CLS_STR__( <name> ), <(obj)>, ;
       __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) )
+
+#xcommand MESSAGE <msg> [ AS <type> ] [LOCAL <v,...>] INLINE <*x*> => METHOD <msg> INLINE [LOCAL <v>,] <x>
 
 #xcommand DELEGATE <*x*> => MESSAGE <x>
 

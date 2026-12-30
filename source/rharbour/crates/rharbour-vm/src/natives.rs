@@ -448,6 +448,26 @@ impl Vm {
         Ok(0)
     }
 
+    /// `xValue $ aArray` (xHarbour).
+    pub(crate) fn array_contains(
+        &mut self,
+        array: ArrayRef,
+        value: &Value,
+        out: &mut dyn Write,
+    ) -> Result<bool, Unwind> {
+        for i in 0..self.heap.len(array) {
+            // A block may have made the array shorter.
+            let Some(item) = self.heap.items(array).get(i).cloned() else {
+                break;
+            };
+            let block_args = [item.clone(), Value::int_put(i as i64 + 1)];
+            if self.scan_hit("ASCAN", value, &item, &block_args, true, out)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Whether a scan for `value` stops at `item`; a block of the function
     /// `via` gets `block_args`.
     pub(crate) fn scan_hit(
@@ -459,6 +479,8 @@ impl Vm {
         exact: bool,
         out: &mut dyn Write,
     ) -> Result<bool, Unwind> {
+        let referenced = matches!(item, Value::Ref(_)).then(|| self.read(item));
+        let item = referenced.as_ref().unwrap_or(item);
         Ok(match value {
             Value::Block(block) => {
                 let result = self.call_block(Some(Rc::from(via)), *block, block_args, out)?;
@@ -860,7 +882,14 @@ impl Vm {
                 .checked_sub(1)
                 .and_then(|i| self.heap.items_mut(*array).get_mut(i))
             {
-                *slot = current;
+                match slot {
+                    // An item `@name`.
+                    Value::Ref(cell) => {
+                        let cell = *cell;
+                        self.heap.set_cell(cell, current);
+                    }
+                    slot => *slot = current,
+                }
             }
         }
     }
@@ -996,6 +1025,7 @@ impl Vm {
         };
         let found = next.is_some();
         if let Some(value) = next {
+            let value = self.heap.deref(&value);
             if let Value::Ref(cell) = e.var {
                 self.heap.set_cell(cell, value.clone());
             }

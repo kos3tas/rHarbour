@@ -70,6 +70,8 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **Detached local variables passed by reference** (`@nPos` captured in a block): xHarbour holds a copy of the value, rHarbour a reference. We need to decide which behaviour we want.
 - **An array element by reference** (`@a[i]`) is a copy in and out around the call for now. A real reference to the element (like xHarbour) would also see changes of the array during the call.
 
+- **The order of the bit operators** (`&`, `|`, `^^`, `<<`, `>>`) is that of xHarbour, where `a = b & c` means `( a = b ) & c` and `a >> b << c` means `a >> ( b << c )`. A warning for such expressions without parentheses would help.
+
 ## CT functions
 
 - **`AtRepl()` with a wildcard** (`SetAtLike( 1 )`) does not try the last possible position, the same as `ct_at_wildcard_forward` of xHarbour (`AtRepl( "c?", "abcd", "#" )` replaces nothing). Copied for compatibility.

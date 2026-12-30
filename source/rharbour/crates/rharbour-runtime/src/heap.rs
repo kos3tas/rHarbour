@@ -201,6 +201,11 @@ impl Heap {
     }
 
     pub fn set_cell(&mut self, cell: CellRef, value: Value) {
+        // An array item `@name` may be a reference; cells never hold one.
+        let value = match value {
+            Value::Ref(other) => self.cell(other).clone(),
+            value => value,
+        };
         match self.object_at_mut(cell.0) {
             Object::Cell(slot) => *slot = value,
             _ => unreachable!("not a cell"),
