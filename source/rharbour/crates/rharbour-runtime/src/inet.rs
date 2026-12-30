@@ -510,7 +510,7 @@ pub fn recv_until(id: i64, endings: &[Vec<u8>], max: usize) -> Option<(Vec<u8>, 
                     s.set_error(&e);
                     // What arrived stays for the next call.
                     let mut rest: VecDeque<u8> = line.into_iter().collect();
-                    rest.extend(s.ahead.drain(..));
+                    rest.append(&mut s.ahead);
                     s.ahead = rest;
                     return (Vec::new(), -1);
                 }

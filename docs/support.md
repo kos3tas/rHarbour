@@ -2,7 +2,7 @@
 
 This page answers one question: will my Clipper, Harbour or xHarbour program work? It lists what is ready, what behaves differently and what is missing. Details of the behaviour are in the other pages, linked from the tables.
 
-State of version `0.2.0-dev`, 30 December 2026.
+State of version `0.2.0`, 30 December 2026.
 
 ## At a glance
 

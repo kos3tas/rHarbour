@@ -2,6 +2,18 @@
  * hbsocket.ch – numbers of hb_socket*() functions, which are not available yet.
  * Part of rHarbour.
  */
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Parts of this file come from Harbour (include/hbsocket.ch) and were
+ * changed for rHarbour in 2026:
+ *
+ * Copyright 2009 Przemyslaw Czerpak <druzus / at / priv.onet.pl>
+ *
+ * They keep the license of Harbour: the GNU GPL version 2 or any later
+ * version, with the special exception of the Harbour Project. See the
+ * files LICENSE, LICENSE-EXCEPTION and NOTICE.md.
+ */
 
 #ifndef RH_HBSOCKET_CH
 #define RH_HBSOCKET_CH

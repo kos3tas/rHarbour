@@ -4,7 +4,7 @@
 
 rHarbour is not a mechanical port of xHarbour. Its behaviour follows the xHarbour sources and part of the library is based on them (see [NOTICE.md](NOTICE.md)), but the compiler and the runtime are written from scratch in Rust. The goal is an independent implementation that can be maintained for a long time, keeps historical compatibility and allows gradual modernisation.
 
-**Version:** `0.2.0-dev` · **Status:** development version, compiles and runs programs written for Clipper and Harbour · **Platforms:** Windows and Linux
+**Version:** `0.2.0` · **Status:** early version, compiles and runs programs written for Clipper and Harbour · **Platforms:** Windows and Linux
 
 rHarbour compiles programs written for CA-Clipper, Harbour and xHarbour into a single executable for Windows or Linux. What is ready:
 
@@ -16,6 +16,10 @@ rHarbour compiles programs written for CA-Clipper, Harbour and xHarbour into a s
 - tools: `.hbp` projects, a debugger, VS Code support, the table managers DBU and rTab.
 
 What works and what is missing for programs from Clipper, Harbour and xHarbour is listed in [What rHarbour supports](docs/support.md), details are in [compatibility](docs/compatibility.md) and in the [library documentation](docs/rtl.md).
+
+## Download
+
+Ready-made packages for Windows and Linux are on the page [Releases](https://github.com/kos3tas/rHarbour/releases). Unpack the archive and run `rharbour --help`; the help is in `help/index.html`. The first steps are in [Getting started](docs/getting-started.md).
 
 ## Goals
 

@@ -3,6 +3,18 @@
  *               of xHarbour.
  * Part of rHarbour.
  */
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Parts of this file come from xHarbour (include/hbcomprs.ch) and were
+ * changed for rHarbour in 2026:
+ *
+ * Copyright 2003 Giancarlo Niccolai <giancarlo@niccolai.ws>
+ *
+ * They keep the license of Harbour: the GNU GPL version 2 or any later
+ * version, with the special exception of the Harbour Project. See the
+ * files LICENSE, LICENSE-EXCEPTION and NOTICE.md.
+ */
 
 #ifndef RH_HBCOMPRS_CH
 #define RH_HBCOMPRS_CH

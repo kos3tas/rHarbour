@@ -2,6 +2,18 @@
  * hbsix.ch – commands of SIx Driver over the functions sx_*.
  * Part of rHarbour.
  */
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Parts of this file come from xHarbour (include/hbsix.ch) and were
+ * changed for rHarbour in 2026:
+ *
+ * Copyright 2007 Przemyslaw Czerpak <druzus / at / priv.onet.pl>
+ *
+ * They keep the license of Harbour: the GNU GPL version 2 or any later
+ * version, with the special exception of the Harbour Project. See the
+ * files LICENSE, LICENSE-EXCEPTION and NOTICE.md.
+ */
 
 #ifndef RH_HBSIX_CH
 #define RH_HBSIX_CH
