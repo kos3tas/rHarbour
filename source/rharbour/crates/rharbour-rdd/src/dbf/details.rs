@@ -3,6 +3,7 @@
 //! `hb_dbfGetValueFile()`, `hb_fptGetValueFile()` and their counterparts).
 
 use super::*;
+use std::io::{Seek, SeekFrom};
 
 #[cfg(unix)]
 fn handle_of(file: &File) -> i64 {
@@ -25,6 +26,7 @@ impl Area {
 
     /// `DBI_FILEHANDLE` and `DBI_MEMOHANDLE`: the handle of the system.
     pub fn file_handle(&self) -> i64 {
+        self.handle_given.set(true);
         handle_of(&self.file)
     }
 

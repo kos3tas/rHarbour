@@ -4,6 +4,7 @@
 //! that `?` and `Str()` print them the same way. Strings are bytes in the
 //! runtime code page (UTF-8 until code pages arrive in milestone M2).
 
+use crate::bytes::Bytes;
 use crate::heap::{ArrayRef, BlockRef, CellRef, HashRef, ObjectRef};
 use crate::pointer::Pointer;
 use crate::numfmt::{self, Num};
@@ -25,7 +26,7 @@ pub enum Value {
     },
     /// Bytes of a string; `true` marks the value of a memo field
     /// (`HB_IT_MEMO`: `ValType()` "M"), which other operations drop.
-    String(Rc<[u8]>, bool),
+    String(Bytes, bool),
     /// Date as a julian day number; 0 is the empty date.
     Date(i32),
     /// Timestamp (xHarbour `HB_IT_TIMEFLAG`): julian day and milliseconds
@@ -67,13 +68,13 @@ fn fits_i32(value: i64) -> bool {
 
 impl Value {
     pub fn string(bytes: impl AsRef<[u8]>) -> Value {
-        Value::String(Rc::from(bytes.as_ref()), false)
+        Value::String(Bytes::from(bytes.as_ref()), false)
     }
 
     /// The text of a memo field (`hb_itemSetCMemo()`): a string whose
     /// `ValType()` is "M".
     pub fn memo(bytes: impl AsRef<[u8]>) -> Value {
-        Value::String(Rc::from(bytes.as_ref()), true)
+        Value::String(Bytes::from(bytes.as_ref()), true)
     }
 
     /// Integer literal pushed by the compiler (`hb_vmCalcIntWidth`).

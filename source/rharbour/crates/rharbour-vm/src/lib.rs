@@ -24,6 +24,7 @@ pub mod debug;
 mod dll;
 mod ole;
 mod exec;
+mod fast;
 mod launch;
 mod macros;
 mod memvar;
@@ -124,6 +125,8 @@ struct Unit {
     module: Rc<Module>,
     /// Global symbol of each symbol of the module.
     symbols: Vec<u32>,
+    /// The prepared code of each function (`fast.rs`), once it has run.
+    prepared: Vec<Option<Rc<fast::Prepared>>>,
     /// The same for function calls: the module's STATIC functions have
     /// symbols of their own, which other modules and macros do not see.
     functions: Vec<u32>,
@@ -453,6 +456,7 @@ impl Vm {
     fn add_unit(&mut self, module: Module) -> u32 {
         let symbols: Vec<u32> = module.symbols.iter().map(|s| self.symbol(s)).collect();
         self.units.push(Unit {
+            prepared: vec![None; module.functions.len()],
             module: Rc::new(module),
             functions: symbols.clone(),
             symbols,
@@ -550,6 +554,7 @@ impl Vm {
             });
         }
         self.units.push(Unit {
+            prepared: vec![None; module.functions.len()],
             module: Rc::new(module),
             symbols,
             functions,
@@ -1161,6 +1166,17 @@ impl Vm {
                     Err(unwind) => unwind,
                 };
                 self.unwind(unwind, stop)?;
+                continue;
+            }
+            match self.run_fast(stop) {
+                Ok(None) => {}
+                Ok(Some(result)) => return Ok(result),
+                Err(unwind) => {
+                    self.unwind(unwind, stop)?;
+                    continue;
+                }
+            }
+            if self.overflow {
                 continue;
             }
             let frame = self.frames.last().expect("a frame is active");
@@ -1889,17 +1905,20 @@ impl Vm {
         match self.symbols[symbol as usize].target {
             Target::Function { unit, func } => self.enter(unit, func, argc)?,
             Target::Builtin(builtin) => {
-                let args = self.args(start);
-                let refs = self.stack[start..].to_vec();
+                // Only references need a copy with their values.
+                let refs = &self.stack[start..];
+                let by_ref = refs.iter().any(|v| matches!(v, Value::Ref(_)));
+                let read = by_ref.then(|| self.args(start));
+                let args = read.as_deref().unwrap_or(refs);
                 let mut ctx = Ctx {
                     settings: &mut self.settings,
                     heap: &mut self.heap,
                     out: &mut *out,
-                    refs: &refs,
+                    refs,
                     files: &mut self.files,
                     gt: &mut self.gt,
                 };
-                let result = builtin(&mut ctx, &args).map_err(|e| {
+                let result = builtin(&mut ctx, args).map_err(|e| {
                     Fault::Error(
                         Box::new(e),
                         Some(self.symbols[symbol as usize].name.clone()),

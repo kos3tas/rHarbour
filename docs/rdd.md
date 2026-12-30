@@ -80,6 +80,12 @@ Differences:
 - A number that does not fit in a field is error EG_DATAWIDTH (34) with the code EDBF DATAWIDTH; a value of a wrong type EG_DATATYPE (33).
 - Text is converted between the code page of the table (`CODEPAGE`) and the code page of the program.
 
+### Reading in blocks
+
+- A table opened exclusively for writing is read in blocks of 32 KB when the program walks it (`ReadAhead` in `dbf.rs`): the block is read when the neighbouring record is asked for, a jump by `SEEK` or `GO` reads the record alone. Writes go to the file at once and to the block as well.
+- A **shared or read-only** table is always read from the file record by record, because another program may have changed it. The same applies once the program has asked for the file handle (`DBI_FILEHANDLE`).
+- Index pages stay in memory decoded; of a shared index they are thrown away whenever its counter in the header shows a change by somebody else.
+
 ## Memos (M7b)
 
 The model is `source/rdd/dbffpt/dbffpt1.c` and the memo part of `source/rdd/dbf1.c`.

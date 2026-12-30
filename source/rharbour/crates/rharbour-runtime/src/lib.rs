@@ -1,6 +1,7 @@
 //! Runtime shared by the VM and future native code: values, operators,
 //! runtime errors, settings and the built-in function library.
 
+pub mod bytes;
 pub mod cipher;
 pub mod clock;
 pub mod codepage;

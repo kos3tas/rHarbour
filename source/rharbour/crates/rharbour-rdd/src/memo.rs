@@ -374,12 +374,12 @@ impl Memo {
     }
 
     fn write(&mut self, data: &[u8], offset: u64) -> MResult<()> {
-        write_at(&mut self.file, data, offset).map_err(|e| MemoError::io(edbf::WRITE, &e))
+        write_at(&self.file, data, offset).map_err(|e| MemoError::io(edbf::WRITE, &e))
     }
 
     /// Reads exactly `buffer.len()` bytes.
     fn read_exact(&mut self, buffer: &mut [u8], offset: u64, sub_code: u16) -> MResult<()> {
-        match read_at(&mut self.file, buffer, offset) {
+        match read_at(&self.file, buffer, offset) {
             Ok(n) if n == buffer.len() => Ok(()),
             Ok(_) => Err(MemoError::new(sub_code)),
             Err(e) => Err(MemoError::io(sub_code, &e)),
@@ -405,7 +405,7 @@ impl Memo {
             items: Vec::new(),
             header: [0; HEADER_SIZE],
         };
-        match read_at(&mut self.file, &mut gc.header, 0) {
+        match read_at(&self.file, &mut gc.header, 0) {
             Ok(n) if n >= 512 => {}
             Ok(_) => return Err(MemoError::new(edbf::READ)),
             Err(e) => return Err(MemoError::io(edbf::READ, &e)),
@@ -439,7 +439,7 @@ impl Memo {
             gc.counter = le32(&gc.header[COUNTER..]);
             if gc.dir != 0 {
                 let mut block = [0u8; 8];
-                let ok = matches!(read_at(&mut self.file, &mut block, u64::from(gc.dir)), Ok(8));
+                let ok = matches!(read_at(&self.file, &mut block, u64::from(gc.dir)), Ok(8));
                 if !ok || be32(&block) != item::FLEX_GC {
                     return Err(MemoError::new(edbf::CORRUPT));
                 }
@@ -448,7 +448,7 @@ impl Memo {
                     return Err(MemoError::new(edbf::CORRUPT));
                 }
                 let mut page = vec![0u8; gc.size as usize];
-                let ok = matches!(read_at(&mut self.file, &mut page, u64::from(gc.dir) + 8), Ok(n) if n == page.len());
+                let ok = matches!(read_at(&self.file, &mut page, u64::from(gc.dir) + 8), Ok(n) if n == page.len());
                 if !ok {
                     return Err(MemoError::new(edbf::CORRUPT));
                 }
@@ -500,7 +500,7 @@ impl Memo {
             if byte_size == 0 {
                 let mut block = [0u8; 8];
                 let at = self.offset(offset);
-                if matches!(read_at(&mut self.file, &mut block, at), Ok(8)) {
+                if matches!(read_at(&self.file, &mut block, at), Ok(8)) {
                     byte_size = be32(&block[4..]).wrapping_add(BLOCK_HEADER);
                 }
             } else {
@@ -730,11 +730,11 @@ impl Memo {
                 offset += u64::from(len);
             }
             if self.kind == DBT {
-                let _ = write_at(&mut self.file, b"\x1A\x1A", offset);
+                let _ = write_at(&self.file, b"\x1A\x1A", offset);
             } else if self.version == FLEX && (len + BLOCK_HEADER) % self.block_size.max(1) != 0 {
                 let blocks = (len + BLOCK_HEADER).div_ceil(self.block_size.max(1));
                 let at = self.offset(stored + blocks) - 1;
-                let _ = write_at(&mut self.file, b"\xAF", at);
+                let _ = write_at(&self.file, b"\xAF", at);
             }
         }
         self.write_gc(&mut gc)?;
@@ -748,7 +748,7 @@ impl Memo {
         let mut size = 0u32;
         let mut buffer = [0u8; DBT_DEFBLOCKSIZE as usize];
         loop {
-            let n = read_at(&mut self.file, &mut buffer, offset).unwrap_or(0);
+            let n = read_at(&self.file, &mut buffer, offset).unwrap_or(0);
             offset += n as u64;
             if n == 0 {
                 break;
@@ -772,7 +772,7 @@ impl Memo {
         }
         let mut header = [0u8; 8];
         let at = self.offset(block);
-        if matches!(read_at(&mut self.file, &mut header, at), Ok(8)) {
+        if matches!(read_at(&self.file, &mut header, at), Ok(8)) {
             be32(&header[4..])
         } else {
             0
@@ -816,7 +816,7 @@ impl Memo {
         }
         let mut header = [0u8; 8];
         let at = self.offset(block);
-        if !matches!(read_at(&mut self.file, &mut header, at), Ok(8)) {
+        if !matches!(read_at(&self.file, &mut header, at), Ok(8)) {
             return "U";
         }
         match be32(&header) {
@@ -1259,7 +1259,7 @@ impl Memo {
         } else {
             let mut header = [0u8; 8];
             let at = self.offset(block);
-            if matches!(read_at(&mut self.file, &mut header, at), Ok(8)) {
+            if matches!(read_at(&self.file, &mut header, at), Ok(8)) {
                 be32(&header[4..]).wrapping_add(BLOCK_HEADER)
             } else {
                 0

@@ -1,0 +1,11 @@
+
+forward    4504499    4504499.00
+backward    4504499
+deleted       1000
+packed       2000
+       1 row 1                         
+       3 row 2                         
+       5 row 4                         
+         0 .T.
+         1        0 [                              ]
+shared       3500

@@ -662,20 +662,14 @@ impl Vm {
 
     // ----- fields and aliases (hvm.c, wafunc.c) --------------------------
 
-    /// `hb_rddFieldGet()`: the field of the current area, `None` when it
-    /// has no such field or reading failed.
-    fn field_get(&mut self, name: &str, out: &mut dyn Write) -> Result<Option<Value>, Fault> {
-        let Some(number) = self.current_area() else {
-            return Ok(None);
-        };
-        let index = self
-            .areas
-            .get(number)
-            .map_or(0, |a| a.field_index(name.as_bytes()));
+    /// `hb_rddFieldGet()`: the field a symbol names in the current area,
+    /// `None` when it has no such field or reading failed.
+    fn field_get(&mut self, symbol: u32, out: &mut dyn Write) -> Result<Option<Value>, Fault> {
+        let index = self.field_of(symbol);
         if index == 0 {
             return Ok(None);
         }
-        self.get_value(number, index - 1, out)
+        self.get_value(self.areas.current_number(), index - 1, out)
     }
 
     /// `SELF_GETVALUE()`: a broken memo block number the error block
@@ -898,8 +892,7 @@ impl Vm {
     }
 
     pub(crate) fn op_load_var(&mut self, symbol: u32, out: &mut dyn Write) -> Result<(), Fault> {
-        let name = self.symbols[symbol as usize].name.clone();
-        if let Some(value) = self.field_get(&name, out)? {
+        if let Some(value) = self.field_get(symbol, out)? {
             self.stack.push(value);
             return Ok(());
         }
@@ -909,13 +902,12 @@ impl Vm {
     }
 
     pub(crate) fn op_load_field(&mut self, symbol: u32, out: &mut dyn Write) -> Result<(), Fault> {
-        let name = self.symbols[symbol as usize].name.clone();
-        match self.field_get(&name, out)? {
+        match self.field_get(symbol, out)? {
             Some(value) => {
                 self.stack.push(value);
                 Ok(())
             }
-            None => Err(retry_error(gen::NOVAR, dbcmd::NOVAR, &name).into()),
+            None => Err(retry_error(gen::NOVAR, dbcmd::NOVAR, &self.symbols[symbol as usize].name).into()),
         }
     }
 
@@ -943,7 +935,7 @@ impl Vm {
         if !self.select_symbol(&alias) {
             return Err(retry_error(gen::NOALIAS, dbcmd::NOALIAS, &alias).into());
         }
-        let value = self.field_get(&name, out);
+        let value = self.field_get(field, out);
         self.areas.set_current(previous);
         match value? {
             Some(value) => {
@@ -992,7 +984,7 @@ impl Vm {
                 let cell = self.memvar_cell(symbol)?;
                 self.heap.cell(cell).clone()
             }
-            Some(false) => match self.field_get(&name, out)? {
+            Some(false) => match self.field_get(symbol, out)? {
                 Some(value) => value,
                 None => return Err(retry_error(gen::NOVAR, dbcmd::NOVAR, &name).into()),
             },
@@ -1000,7 +992,7 @@ impl Vm {
                 let previous = self.areas.current_number();
                 let selected = self.select_value(alias, Some(&name), out);
                 let value = match selected {
-                    Ok(true) => self.field_get(&name, out),
+                    Ok(true) => self.field_get(symbol, out),
                     Ok(false) => Ok(Some(Value::Nil)),
                     Err(fault) => Err(fault),
                 };

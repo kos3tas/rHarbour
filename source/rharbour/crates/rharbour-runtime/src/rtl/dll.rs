@@ -45,7 +45,7 @@ pub const CALLS: &[(&str, Builtin)] = &[
 ];
 
 /// A string and what a called function made of it.
-pub type Change = (Rc<[u8]>, Value);
+pub type Change = (crate::bytes::Bytes, Value);
 
 thread_local! {
     static CHANGED: RefCell<Vec<Change>> = const { RefCell::new(Vec::new()) };
@@ -470,7 +470,7 @@ fn dyn_call(
         } else if let (true, Value::String(text, _)) = (flags & OPT_WRITE_BACK != 0, &passed[i]) {
             let now = &param.buffer_bytes()[..param.length];
             if now != text.as_ref() {
-                CHANGED.with_borrow_mut(|changed| changed.push((Rc::clone(text), Value::string(now))));
+                CHANGED.with_borrow_mut(|changed| changed.push((text.clone(), Value::string(now))));
             }
         }
     }

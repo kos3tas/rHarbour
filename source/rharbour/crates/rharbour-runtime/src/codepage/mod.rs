@@ -226,6 +226,12 @@ impl Codepage {
         self.raw.is_some() || self.collation.as_ref().is_some_and(|c| c.sorts)
     }
 
+    /// Whether [`Codepage::compare`] is a plain order of the bytes or of
+    /// their weights: then the beginnings of sorted strings are sorted too.
+    pub fn orders_prefixes(&self) -> bool {
+        self.raw.is_some() || !self.sorts()
+    }
+
     /// An upper-case letter of the national alphabet (it has a lower-case
     /// pair).
     pub fn is_upper(&self, byte: u8) -> bool {

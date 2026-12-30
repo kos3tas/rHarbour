@@ -406,7 +406,7 @@ fn json_decode(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let by_ref = matches!(ctx.refs.get(1), Some(Value::Ref(_)));
     let text = match args.first() {
         Some(Value::String(s, _)) => s.clone(),
-        _ => std::rc::Rc::from(&b""[..]),
+        _ => crate::bytes::Bytes::new(),
     };
     let charset = Charset::arg(args, 2);
     let mut decoder = Decoder { ctx, charset, text: &text, at: 0, depth: 0 };

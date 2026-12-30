@@ -131,8 +131,7 @@ pub trait TagTree {
         } else {
             self.top_key()?;
         }
-        let cur = self.st().cur.key.clone();
-        self.st_mut().tag_eof = self.st().cur.rec == 0 || !self.key_in_scope(&cur);
+        self.st_mut().tag_eof = self.st().cur.rec == 0 || !self.key_in_scope(&self.st().cur.key);
         self.st_mut().tag_bof = self.st().tag_eof;
         Ok(())
     }
@@ -147,8 +146,7 @@ pub trait TagTree {
         } else {
             self.bottom_key()?;
         }
-        let cur = self.st().cur.key.clone();
-        self.st_mut().tag_bof = self.st().cur.rec == 0 || !self.key_in_scope(&cur);
+        self.st_mut().tag_bof = self.st().cur.rec == 0 || !self.key_in_scope(&self.st().cur.key);
         self.st_mut().tag_eof = self.st().tag_bof;
         Ok(())
     }
@@ -156,18 +154,16 @@ pub trait TagTree {
     /// `hb_ntxTagSkipNext()`.
     fn tag_skip_next(&mut self) -> IdxResult<()> {
         self.st_mut().tag_bof = false;
-        let cur = self.st().cur.key.clone();
         if self.st().stack.is_empty() {
             self.st_mut().tag_eof = true;
-        } else if !self.in_top_scope(&cur) {
+        } else if !self.in_top_scope(&self.st().cur.key) {
             self.tag_go_top()?;
         } else if self.st().tag.reversed() {
             self.st_mut().tag_eof = !self.prev_key()?;
         } else {
             self.st_mut().tag_eof = !self.next_key()?;
         }
-        let cur = self.st().cur.key.clone();
-        if !self.st().tag_eof && !self.key_in_scope(&cur) {
+        if !self.st().tag_eof && !self.key_in_scope(&self.st().cur.key) {
             self.st_mut().tag_eof = true;
         }
         Ok(())
@@ -183,8 +179,7 @@ pub trait TagTree {
         } else {
             self.st_mut().tag_bof = !self.prev_key()?;
         }
-        let cur = self.st().cur.key.clone();
-        if !self.st().tag_bof && !self.key_in_scope(&cur) {
+        if !self.st().tag_bof && !self.key_in_scope(&self.st().cur.key) {
             self.st_mut().tag_bof = true;
         }
         Ok(())

@@ -7,7 +7,6 @@ use crate::{Fault, Vm};
 use rharbour_runtime::rtl::dll;
 use rharbour_runtime::{Builtin, Ctx, Value};
 use std::io::Write;
-use std::rc::Rc;
 
 pub(crate) const FUNCTIONS: &[(&str, DbFn)] = &[
     ("DLLCALL", |vm, _, out| vm.dll_function("DLLCALL", None, out)),
@@ -51,7 +50,7 @@ impl Vm {
         let result = self.run_builtin(*builtin, &raw, out)?;
         for (old, new) in dll::take_changed() {
             let replace = |value: &mut Value| {
-                if matches!(value, Value::String(text, _) if Rc::ptr_eq(text, &old)) {
+                if matches!(value, Value::String(text, _) if text.same(&old)) {
                     *value = new.clone();
                 }
             };

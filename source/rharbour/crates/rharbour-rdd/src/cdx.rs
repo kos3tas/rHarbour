@@ -21,10 +21,14 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io;
+use std::rc::Rc;
 use std::path::PathBuf;
 
 /// Page size (`CDX_PAGELEN`).
 pub const PAGE: usize = 512;
+/// Decoded pages kept in memory; few in the tests, so that they also meet
+/// pages that have left it.
+const NODE_CACHE: usize = if cfg!(test) { 8 } else { 4096 };
 /// Tag header size (`CDX_HEADERLEN`).
 pub const HEADER: usize = 1024;
 /// The longest key (`CDX_MAXKEY`).
@@ -352,7 +356,8 @@ pub struct CdxIndex {
     next_avail: Option<u32>,
     /// Freed pages waiting to be written with their link.
     freed: Vec<(u32, u32)>,
-    nodes: HashMap<u32, Node>,
+    /// Decoded pages; the walks share them, a change takes one out.
+    nodes: HashMap<u32, Rc<Node>>,
     /// Encoded pages waiting to be written.
     changed: BTreeMap<u32, Box<[u8; PAGE]>>,
     /// The file was written (`fChanged`).
@@ -788,6 +793,26 @@ impl CdxIndex {
         }
     }
 
+    /// The first of `len` sorted keys for which `past` holds, `len` when
+    /// there is none. The keys are bisected; a collation with digraphs or
+    /// with bytes outside of its alphabet does not order the beginnings of
+    /// keys like the whole keys, so there every key is asked.
+    fn first_index(&self, len: usize, past: impl Fn(usize) -> bool) -> usize {
+        if self.t.tag.key_type == b'C' && !self.codepage.orders_prefixes() {
+            return (0..len).find(|&i| past(i)).unwrap_or(len);
+        }
+        let (mut low, mut high) = (0, len);
+        while low < high {
+            let middle = (low + high) / 2;
+            if past(middle) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
+        }
+        low
+    }
+
     fn trail(&self) -> u8 {
         if self.t.tag.key_type == b'C' {
             b' '
@@ -799,7 +824,7 @@ impl CdxIndex {
     // ----- pages -----------------------------------------------------------------
 
     fn read_page(&mut self, at: u32, buf: &mut [u8]) -> IdxResult<()> {
-        let n = read_at(&mut self.file, buf, u64::from(at)).map_err(|e| read_error(&e))?;
+        let n = read_at(&self.file, buf, u64::from(at)).map_err(|e| read_error(&e))?;
         if n < buf.len() {
             return Err(NtxError::Corrupt);
         }
@@ -807,7 +832,7 @@ impl CdxIndex {
     }
 
     fn write_page(&mut self, at: u32, buf: &[u8]) -> IdxResult<()> {
-        write_at(&mut self.file, buf, u64::from(at)).map_err(|e| write_error(&e))?;
+        write_at(&self.file, buf, u64::from(at)).map_err(|e| write_error(&e))?;
         self.file_changed = true;
         Ok(())
     }
@@ -818,7 +843,7 @@ impl CdxIndex {
         if self.t.tag.root == 0 || self.t.tag.root == NONE {
             let mut h = [0u8; 4];
             let at = u64::from(self.t.head_block);
-            if read_at(&mut self.file, &mut h, at).is_ok_and(|n| n == 4) {
+            if read_at(&self.file, &mut h, at).is_ok_and(|n| n == 4) {
                 self.t.tag.root = le32(&h, 0);
             }
         }
@@ -834,10 +859,10 @@ impl CdxIndex {
     }
 
     /// `hb_cdxPageLoad()`: page 0 stands for the root.
-    fn node(&mut self, num: u32) -> IdxResult<Node> {
+    fn node(&mut self, num: u32) -> IdxResult<Rc<Node>> {
         let num = if num == 0 { self.root()? } else { num };
         if let Some(n) = self.nodes.get(&num) {
-            return Ok(n.clone());
+            return Ok(Rc::clone(n));
         }
         if num == NONE || num as usize % PAGE != 0 {
             return Err(NtxError::Corrupt);
@@ -867,11 +892,19 @@ impl CdxIndex {
                 n.childs.push(be32(&buf, at + key_len + 4));
             }
         }
-        if self.nodes.len() > 4096 {
-            self.nodes.clear();
+        if self.nodes.len() > NODE_CACHE {
+            // A changed page is not in the file yet.
+            let changed = &self.changed;
+            self.nodes.retain(|n, _| changed.contains_key(n));
         }
-        self.nodes.insert(num, n.clone());
+        let n = Rc::new(n);
+        self.nodes.insert(num, Rc::clone(&n));
         Ok(n)
+    }
+
+    /// A page to change; [`CdxIndex::store`] puts it back.
+    fn node_mut(&mut self, num: u32) -> IdxResult<Node> {
+        Ok(Rc::unwrap_or_clone(self.node(num)?))
     }
 
     /// Keeps a changed page for the next flush; it is encoded now, with
@@ -879,7 +912,7 @@ impl CdxIndex {
     fn store(&mut self, n: Node) -> IdxResult<()> {
         let buf = self.encode(&n)?;
         self.changed.insert(n.num, Box::new(buf));
-        self.nodes.insert(n.num, n);
+        self.nodes.insert(n.num, Rc::new(n));
         Ok(())
     }
 
@@ -1133,7 +1166,7 @@ impl CdxIndex {
     /// program changed the file.
     fn check_version(&mut self) -> IdxResult<()> {
         let mut b = [0u8; 8];
-        let n = read_at(&mut self.file, &mut b, 4).map_err(|e| read_error(&e))?;
+        let n = read_at(&self.file, &mut b, 4).map_err(|e| read_error(&e))?;
         if n < 8 {
             if self.lock_write > 0 && self.file.metadata().is_ok_and(|m| m.len() == 0) {
                 b = [0; 8];
@@ -1242,9 +1275,9 @@ impl CdxIndex {
             if self.shared {
                 self.version = self.version.wrapping_add(1);
                 b[4..8].copy_from_slice(&self.version.to_be_bytes());
-                result = write_at(&mut self.file, &b, 4).map(|_| ()).map_err(|e| write_error(&e));
+                result = write_at(&self.file, &b, 4).map(|_| ()).map_err(|e| write_error(&e));
             } else {
-                result = write_at(&mut self.file, &b[..4], 4).map(|_| ()).map_err(|e| write_error(&e));
+                result = write_at(&self.file, &b[..4], 4).map(|_| ()).map_err(|e| write_error(&e));
             }
             self.file_changed = false;
         }
@@ -1292,19 +1325,20 @@ impl CdxIndex {
     }
 
     fn set_cur(&mut self, n: &Node, i: usize) {
-        self.t.cur = if i < n.len() {
-            Key {
-                key: n.keys[i].clone(),
-                rec: n.recs[i],
-                page: n.num,
-            }
+        if i < n.len() {
+            // The buffer of the last key is used again.
+            let cur = &mut self.t.cur;
+            cur.key.clear();
+            cur.key.extend_from_slice(&n.keys[i]);
+            cur.rec = n.recs[i];
+            cur.page = n.num;
         } else {
-            self.empty_key()
-        };
+            self.t.cur = self.empty_key();
+        }
     }
 
     /// Down the first children from page `num` to a leaf.
-    fn descend_first(&mut self, mut num: u32) -> IdxResult<Node> {
+    fn descend_first(&mut self, mut num: u32) -> IdxResult<Rc<Node>> {
         loop {
             let n = self.node(num)?;
             self.t.stack.push((n.num, 0));
@@ -1318,7 +1352,7 @@ impl CdxIndex {
         }
     }
 
-    fn descend_last(&mut self, mut num: u32) -> IdxResult<Node> {
+    fn descend_last(&mut self, mut num: u32) -> IdxResult<Rc<Node>> {
         loop {
             let n = self.node(num)?;
             let last = n.len().saturating_sub(1);
@@ -1415,18 +1449,14 @@ impl CdxIndex {
         let mut num = 0;
         loop {
             let n = self.node(num)?;
-            let pos = n
-                .keys
-                .iter()
-                .position(|k| {
-                    let c = self.compare(key, k, false);
-                    if last {
-                        c < 0
-                    } else {
-                        c <= 0
-                    }
-                })
-                .unwrap_or(n.len());
+            let pos = self.first_index(n.len(), |i| {
+                let c = self.compare(key, &n.keys[i], false);
+                if last {
+                    c < 0
+                } else {
+                    c <= 0
+                }
+            });
             if n.leaf() {
                 if last {
                     self.t.stack.push((n.num, pos));
@@ -1454,8 +1484,7 @@ impl CdxIndex {
                         }
                     }
                 }
-                let cur = self.t.cur.key.clone();
-                return Ok(self.compare(key, &cur, false) == 0);
+                return Ok(self.compare(key, &self.t.cur.key, false) == 0);
             }
             let child = pos.min(n.len() - 1);
             self.t.stack.push((n.num, child));
@@ -1473,9 +1502,9 @@ impl CdxIndex {
         let mut num = 0;
         loop {
             let n = self.node(num)?;
-            let pos = (0..n.len())
-                .position(|i| self.compare_rec(key, rec, &n.keys[i], n.recs[i]) <= 0)
-                .unwrap_or(n.len());
+            let pos = self.first_index(n.len(), |i| {
+                self.compare_rec(key, rec, &n.keys[i], n.recs[i]) <= 0
+            });
             if n.leaf() {
                 self.t.stack.push((n.num, pos));
                 let found = pos < n.len() && self.compare_rec(key, rec, &n.keys[pos], n.recs[pos]) == 0;
@@ -1548,7 +1577,7 @@ impl CdxIndex {
         let Some(&(leaf_num, pos)) = path.last() else {
             return Err(NtxError::Corrupt);
         };
-        let mut n = self.node(leaf_num)?;
+        let mut n = self.node_mut(leaf_num)?;
         n.keys.insert(pos, key);
         n.recs.insert(pos, rec);
         self.fix_up(path, n)
@@ -1591,7 +1620,7 @@ impl CdxIndex {
                 return Ok(());
             }
             let (pnum, pi) = path[level - 1];
-            let mut p = self.node(pnum)?;
+            let mut p = self.node_mut(pnum)?;
             if child_empty {
                 // The page is dropped from its level.
                 self.unlink(&n)?;
@@ -1628,12 +1657,12 @@ impl CdxIndex {
     /// Removes a page from the links of its level.
     fn unlink(&mut self, n: &Node) -> IdxResult<()> {
         if n.left != NONE {
-            let mut l = self.node(n.left)?;
+            let mut l = self.node_mut(n.left)?;
             l.right = n.right;
             self.store(l)?;
         }
         if n.right != NONE {
-            let mut r = self.node(n.right)?;
+            let mut r = self.node_mut(n.right)?;
             r.left = n.left;
             self.store(r)?;
         }
@@ -1680,7 +1709,7 @@ impl CdxIndex {
         right.left = n.num;
         right.right = n.right;
         if n.right != NONE {
-            let mut r = self.node(n.right)?;
+            let mut r = self.node_mut(n.right)?;
             r.left = num;
             self.store(r)?;
         }
@@ -1706,7 +1735,7 @@ impl CdxIndex {
         }
         let path = self.t.stack.clone();
         let &(leaf_num, pos) = path.last().ok_or(NtxError::Corrupt)?;
-        let mut n = self.node(leaf_num)?;
+        let mut n = self.node_mut(leaf_num)?;
         n.keys.remove(pos);
         n.recs.remove(pos);
         self.fix_up(path, n)?;
@@ -2100,7 +2129,7 @@ mod tests {
         assert!(r.attr & node::ROOT != 0);
         let mut level = vec![root];
         loop {
-            let nodes: Vec<Node> = level.iter().map(|&n| idx.node(n).unwrap()).collect();
+            let nodes: Vec<Rc<Node>> = level.iter().map(|&n| idx.node(n).unwrap()).collect();
             for (i, n) in nodes.iter().enumerate() {
                 assert_eq!(n.left, if i == 0 { NONE } else { nodes[i - 1].num });
                 assert_eq!(n.right, if i + 1 == nodes.len() { NONE } else { nodes[i + 1].num });

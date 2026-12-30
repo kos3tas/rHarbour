@@ -12,7 +12,9 @@ use crate::db::DbFn;
 use crate::{Fault, Target, Vm};
 use rharbour_runtime::error::{gen, Class};
 use rharbour_runtime::{ObjectRef, RtError, Value};
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::io::Write;
 use std::rc::Rc;
 
@@ -109,6 +111,30 @@ impl Method {
     }
 }
 
+/// Hashes message names (FNV-1a): they are short, and a message is looked
+/// up each time it is sent.
+pub(crate) struct NameHasher(u64);
+
+type ShortHash = BuildHasherDefault<NameHasher>;
+
+impl Default for NameHasher {
+    fn default() -> Self {
+        NameHasher(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl Hasher for NameHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
 pub(crate) struct ClassDef {
     pub name: Rc<str>,
     /// Instance variables.
@@ -116,7 +142,9 @@ pub(crate) struct ClassDef {
     /// Where the instance variables of the next superclass start.
     data_first: usize,
     pub methods: Vec<Method>,
-    index: HashMap<Rc<str>, usize>,
+    index: HashMap<Rc<str>, usize, ShortHash>,
+    /// `CLASS:MESSAGE` of the methods called so far (`ProcName()`).
+    names: RefCell<HashMap<Rc<str>, Rc<str>, ShortHash>>,
     pub class_datas: Vec<Value>,
     pub inlines: Vec<Value>,
     pub on_error: Option<u32>,
@@ -137,6 +165,16 @@ pub(crate) struct ClassDef {
 impl ClassDef {
     pub fn find(&self, message: &str) -> Option<&Method> {
         self.index.get(message).map(|&i| &self.methods[i])
+    }
+
+    /// `CLASS:MESSAGE`, the name of a method in the call stack.
+    fn full_name(&self, message: &Rc<str>) -> Rc<str> {
+        if let Some(name) = self.names.borrow().get(message) {
+            return name.clone();
+        }
+        let name: Rc<str> = Rc::from(format!("{}:{message}", self.name));
+        self.names.borrow_mut().insert(message.clone(), name.clone());
+        name
     }
 
     fn values(&self) -> impl Iterator<Item = &Value> {
@@ -576,7 +614,8 @@ impl Vm {
             datas,
             data_first: 0,
             methods: Vec::new(),
-            index: HashMap::new(),
+            index: HashMap::default(),
+            names: RefCell::default(),
             class_datas: Vec::new(),
             inlines: Vec::new(),
             on_error: None,
@@ -911,8 +950,7 @@ impl Vm {
         let Some(class) = self.classes.get(lookup) else {
             return Ok(false);
         };
-        let class_name = class.name.clone();
-        let Some(method) = class.find(message).cloned() else {
+        let Some(method) = class.find(message) else {
             // The messages every object knows come before ON ERROR.
             let on_error = class.on_error;
             if self.default_message(real, &this, message, start, out)? {
@@ -924,26 +962,45 @@ impl Vm {
             if self.debug.data_only {
                 return Err(crate::debug::refused());
             }
-            let name: Rc<str> = Rc::from(format!("{class_name}:{message}"));
+            let name = self.classes.get(lookup).expect("class").full_name(message);
             self.call_method(handler, argc, this, name, message.clone(), out)?;
             return Ok(true);
         };
-        if !self.valid_scope(&this, lookup, &method) {
-            return Err(self.scope_error(&this, &method));
+        if !self.valid_scope(&this, lookup, method) {
+            return Err(self.scope_error(&this, method));
         }
         if self.debug.data_only && !method.handler.is_data() {
             return Err(crate::debug::refused());
         }
-        let name = || -> Rc<str> { Rc::from(format!("{class_name}:{message}")) };
-        let args = self.args(start);
-        let result = match method.handler.clone() {
-            Handler::Method(symbol) => {
-                self.call_method(symbol, argc, this, name(), message.clone(), out)?;
+        // The two most frequent messages copy neither the method nor the
+        // arguments: a method written in PRG and reading a variable.
+        match method.handler {
+            Handler::Method(symbol) | Handler::OnError(symbol) | Handler::Destructor(symbol) => {
+                let name = class.full_name(message);
+                self.call_method(symbol, argc, this, name, message.clone(), out)?;
                 return Ok(true);
             }
-            Handler::OnError(symbol) | Handler::Destructor(symbol) => {
-                self.call_method(symbol, argc, this, name(), message.clone(), out)?;
-                return Ok(true);
+            Handler::GetData if argc == 0 => {
+                if let Value::Object(target) = this {
+                    let value = method
+                        .data
+                        .checked_sub(1)
+                        .and_then(|slot| self.heap.object(target).fields.get(slot))
+                        .cloned()
+                        .unwrap_or(Value::Nil);
+                    self.stack.truncate(start - 1);
+                    self.stack.push(value);
+                    self.maybe_collect();
+                    return Ok(true);
+                }
+            }
+            _ => {}
+        }
+        let method = method.clone();
+        let args = self.args(start);
+        let result = match method.handler.clone() {
+            Handler::Method(_) | Handler::OnError(_) | Handler::Destructor(_) => {
+                unreachable!("called above")
             }
             Handler::GetData | Handler::SetData => {
                 let Value::Object(target) = this else {
@@ -1004,7 +1061,8 @@ impl Vm {
                     Some(Value::Block(block)) => {
                         let mut all = vec![this];
                         all.extend(args);
-                        self.call_block(Some(name()), block, &all, out)?
+                        let name = self.classes.get(lookup).map(|c| c.full_name(message));
+                        self.call_block(name, block, &all, out)?
                     }
                     _ => Value::Nil,
                 }

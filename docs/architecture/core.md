@@ -67,6 +67,8 @@ Diagnostics have a uniform shape in `rharbour-diagnostics`.
 - The VM has explicit call frames and calls built-in functions through the symbol table.
 - Errors are `Error` objects compatible with xHarbour; `ErrorBlock()`, `BEGIN SEQUENCE`, `TRY/CATCH/FINALLY` (described in [../errors-and-macros.md](../errors-and-macros.md)).
 - Code is in units: the program and the macros compiled at run time (`rharbour-compiler`); symbols of functions and memvars are global.
+- Ordinary code runs in a prepared form (`rharbour-vm/src/fast.rs`): when a function is first called, its instructions are joined with the loads of their operands, for example `n <= nLast` is one step. The prepared code only does what cannot fail and has no side effects elsewhere (numbers, strings, comparisons, array items, jumps, calls of PRG functions); before anything else it hands the instruction over to `Vm::step()`, which stays the only definition of the behaviour. Positions are those of the original bytecode, so error handlers, lines and the debugger do not know about it; with the debugger on it is not used. Whoever changes the meaning of an instruction in `step()` checks `fast.rs`, too (golden test vm_operands).
+- A string (`rharbour-runtime/src/bytes.rs`) is a shared buffer with spare room at its end: `c := c + "x"` appends in place when nobody else holds the text.
 - `rharbour-runtime` contains values, the heap, symbols and errors, so that a native backend can use it as well.
 
 ## Runtime library and databases

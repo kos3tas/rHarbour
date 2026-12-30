@@ -24,6 +24,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 use std::fs::File;
 use std::io;
+use std::rc::Rc;
 use std::path::PathBuf;
 
 /// Size of a page and of the header.
@@ -513,7 +514,8 @@ enum Find {
 #[derive(Clone)]
 struct Page {
     num: u32,
-    buf: Box<[u8; BLOCK]>,
+    /// Shared with the page in memory until one of them changes.
+    buf: Rc<[u8; BLOCK]>,
     keys: usize,
     item: usize,
 }
@@ -522,7 +524,7 @@ impl Page {
     fn new(num: u32, item: usize) -> Page {
         Page {
             num,
-            buf: Box::new([0; BLOCK]),
+            buf: Rc::new([0; BLOCK]),
             keys: 0,
             item,
         }
@@ -535,7 +537,7 @@ impl Page {
 
     fn set_off(&mut self, i: usize, v: usize) {
         let at = (2 + 2 * i).min(BLOCK - 2);
-        put16(&mut self.buf[..], at, v as u16);
+        put16(&mut Rc::make_mut(&mut self.buf)[..], at, v as u16);
     }
 
     fn child(&self, i: usize) -> u32 {
@@ -544,7 +546,7 @@ impl Page {
 
     fn set_child(&mut self, i: usize, v: u32) {
         let at = self.off(i);
-        put32(&mut self.buf[..], at, v);
+        put32(&mut Rc::make_mut(&mut self.buf)[..], at, v);
     }
 
     fn rec(&self, i: usize) -> u32 {
@@ -553,7 +555,7 @@ impl Page {
 
     fn set_rec(&mut self, i: usize, v: u32) {
         let at = self.off(i) + 4;
-        put32(&mut self.buf[..], at, v);
+        put32(&mut Rc::make_mut(&mut self.buf)[..], at, v);
     }
 
     fn key(&self, i: usize) -> &[u8] {
@@ -564,7 +566,7 @@ impl Page {
     fn set_key(&mut self, i: usize, key: &[u8]) {
         let at = self.off(i) + 8;
         let len = self.item - 8;
-        self.buf[at..at + len].copy_from_slice(&key[..len]);
+        Rc::make_mut(&mut self.buf)[at..at + len].copy_from_slice(&key[..len]);
     }
 
     /// The whole item (child, record and key).
@@ -575,7 +577,7 @@ impl Page {
 
     fn set_item(&mut self, i: usize, data: &[u8]) {
         let at = self.off(i);
-        self.buf[at..at + self.item].copy_from_slice(data);
+        Rc::make_mut(&mut self.buf)[at..at + self.item].copy_from_slice(data);
     }
 
     /// `hb_ntxPageInit()`.
@@ -837,7 +839,7 @@ impl NtxIndex {
     /// `hb_ntxIndexLoad()` into this (empty) index.
     pub fn load_tags(&mut self, name: &str) -> NtxResult<()> {
         let mut h = [0u8; BLOCK];
-        let n = read_at(&mut self.file, &mut h, 0).map_err(|e| read_error(&e))?;
+        let n = read_at(&self.file, &mut h, 0).map_err(|e| read_error(&e))?;
         if n < BLOCK {
             return Err(NtxError::Corrupt);
         }
@@ -863,7 +865,7 @@ impl NtxIndex {
                     String::from_utf8_lossy(&c_string(&item[..MAX_TAGNAME + 2])).into_owned();
                 let mut buf = [0u8; BLOCK];
                 let at = self.offset(block);
-                let n = read_at(&mut self.file, &mut buf, at).map_err(|e| read_error(&e))?;
+                let n = read_at(&self.file, &mut buf, at).map_err(|e| read_error(&e))?;
                 if n < BLOCK {
                     return Err(NtxError::Read(0));
                 }
@@ -1176,7 +1178,7 @@ impl NtxIndex {
         if self.t.tag.root == 0 && self.t.head_block != 0 {
             let mut h = [0u8; TAG_HEAD];
             let at = self.offset(self.t.head_block);
-            if read_at(&mut self.file, &mut h, at).is_ok_and(|n| n == TAG_HEAD) {
+            if read_at(&self.file, &mut h, at).is_ok_and(|n| n == TAG_HEAD) {
                 self.t.tag.signature = le16(&h, H_TYPE);
                 self.t.tag.root = le32(&h, H_ROOT);
                 self.t.tag.update_flags();
@@ -1204,7 +1206,7 @@ impl NtxIndex {
         }
         let mut page = Page::new(num, item);
         let at = self.offset(num);
-        let n = read_at(&mut self.file, &mut page.buf[..], at).map_err(|e| read_error(&e))?;
+        let n = read_at(&self.file, &mut Rc::make_mut(&mut page.buf)[..], at).map_err(|e| read_error(&e))?;
         if n < BLOCK {
             return Err(NtxError::Corrupt);
         }
@@ -1372,13 +1374,13 @@ impl NtxIndex {
         }
         for num in changed {
             if let Some(page) = self.pages.get_mut(&num) {
-                put16(&mut page.buf[..], 0, page.keys as u16);
+                put16(&mut Rc::make_mut(&mut page.buf)[..], 0, page.keys as u16);
                 let at = if self.large {
                     u64::from(num) << 10
                 } else {
                     u64::from(num)
                 };
-                write_at(&mut self.file, &page.buf[..], at).map_err(|e| write_error(&e))?;
+                write_at(&self.file, &page.buf[..], at).map_err(|e| write_error(&e))?;
             }
         }
         Ok(())
@@ -1450,7 +1452,7 @@ impl NtxIndex {
             ROOT_HEAD
         };
         let at = self.offset(state.head_block);
-        write_at(&mut self.file, &h[..size], at).map_err(|e| write_error(&e))?;
+        write_at(&self.file, &h[..size], at).map_err(|e| write_error(&e))?;
         let state = self.tag_at_mut(i);
         state.tag.signature = kind;
         state.hdr_changed = false;
@@ -1470,7 +1472,7 @@ impl NtxIndex {
             put32(&mut self.header[..], C_FREE, self.next_avail);
             put32(&mut self.header[..], C_FILESIZE, self.alloc);
             let header = self.header.clone();
-            write_at(&mut self.file, &header[..size], 0).map_err(|e| write_error(&e))?;
+            write_at(&self.file, &header[..size], 0).map_err(|e| write_error(&e))?;
         }
         self.idx_changed = false;
         self.update = false;
@@ -1481,7 +1483,7 @@ impl NtxIndex {
     /// file; then the kept pages are dropped.
     fn header_check(&mut self) -> NtxResult<()> {
         let mut h = [0u8; BLOCK];
-        let n = read_at(&mut self.file, &mut h, 0).map_err(|e| read_error(&e))?;
+        let n = read_at(&self.file, &mut h, 0).map_err(|e| read_error(&e))?;
         if n < BLOCK {
             return Err(NtxError::Read(0));
         }
@@ -1878,7 +1880,7 @@ impl NtxIndex {
                         out = true;
                         stop = false;
                     } else {
-                        stop = self.compare(key, &self.t.cur.key.clone(), false) == 0;
+                        stop = self.compare(key, &self.t.cur.key, false) == 0;
                     }
                 }
             }
@@ -1887,14 +1889,14 @@ impl NtxIndex {
                 out = true;
                 stop = false;
             } else {
-                stop = self.compare(key, &self.t.cur.key.clone(), false) == 0;
+                stop = self.compare(key, &self.t.cur.key, false) == 0;
             }
         } else if !next && !stop && self.t.cur.rec == 0 {
             if !self.next_key()? {
                 out = true;
                 stop = false;
             } else {
-                stop = self.compare(key, &self.t.cur.key.clone(), false) == 0;
+                stop = self.compare(key, &self.t.cur.key, false) == 0;
             }
         }
         self.t.tag_bof = out || self.t.cur.rec == 0;

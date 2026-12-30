@@ -13,12 +13,13 @@
 
 use crate::db::DbFn;
 use crate::{Fault, Unwind, Vm};
+use rharbour_runtime::bytes::Bytes;
 use rharbour_runtime::error::{flags, gen, Native, RtError};
 use rharbour_runtime::ole::{self, vt, Argument, Enumerator, Failure, Hresult, Item, Object, Order, Variant};
 use rharbour_runtime::pointer::Pointer;
 use rharbour_runtime::{codepage, Value};
 use std::io::Write;
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub(crate) const FUNCTIONS: &[(&str, DbFn)] = &[
@@ -174,7 +175,7 @@ pub(crate) struct State {
     null_date: bool,
     /// Arrays of bytes that `TOleAuto` returned as strings; given back
     /// unchanged they are arrays of bytes again.
-    bytes: Vec<Weak<[u8]>>,
+    bytes: Vec<Bytes>,
     /// The program has had objects.
     used: bool,
     /// Something was done with objects since the last collection.
@@ -353,8 +354,8 @@ impl Vm {
             Value::Int { value, .. } => Item::Int(value),
             Value::Double { value, .. } => Item::Double(value),
             Value::String(text, _) => {
-                let known = |b: &Weak<[u8]>| std::ptr::addr_eq(b.as_ptr(), Rc::as_ptr(&text));
-                if !harbour && self.ole.bytes.iter().any(known) {
+                self.ole.bytes.retain(Bytes::is_shared);
+                if !harbour && self.ole.bytes.iter().any(|b| b.same(&text)) {
                     Item::Bytes(text.to_vec())
                 } else {
                     Item::Text(self.wide(&text, style))
@@ -437,8 +438,8 @@ impl Vm {
             Item::Bytes(bytes) => {
                 let value = Value::string(bytes.clone());
                 if let (Style::XHarbour, Value::String(text, _)) = (style, &value) {
-                    self.ole.bytes.retain(|b| b.strong_count() > 0);
-                    self.ole.bytes.push(Rc::downgrade(text));
+                    self.ole.bytes.retain(Bytes::is_shared);
+                    self.ole.bytes.push(text.clone());
                 }
                 value
             }

@@ -16,8 +16,9 @@ use rharbour_runtime::fs::{self as rfs, fo};
 use rharbour_runtime::numfmt::{str_buf, Num};
 use rharbour_runtime::rtl::{num_round, parse_number};
 use rharbour_runtime::{date, sixcrypt, Value};
+use std::cell::Cell;
 use std::fs::{self as sfs, File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 mod details;
@@ -254,7 +255,13 @@ pub struct Area {
     record_len: u16,
     table_type: TableType,
     fields: Vec<Field>,
+    /// See [`Area::field_of_symbol`].
+    symbol_fields: Vec<Option<u16>>,
     record: Vec<u8>,
+    /// Records read ahead, see [`Area::reads_ahead`].
+    ahead: ReadAhead,
+    /// The program knows the handle of the file and may write to it.
+    handle_given: Cell<bool>,
     rec_count: u32,
     rec_no: u32,
     valid: bool,
@@ -317,6 +324,20 @@ pub struct Area {
     pub delete_on_close: bool,
 }
 
+/// Consecutive records of the file as they are in it.
+#[derive(Default)]
+struct ReadAhead {
+    bytes: Vec<u8>,
+    /// The first record and the number of records.
+    first: u32,
+    count: u32,
+    /// The record read last: a neighbour asks for a block.
+    last: u32,
+}
+
+/// Bytes of a block of [`ReadAhead`].
+const AHEAD_SIZE: usize = 32 * 1024;
+
 /// Splits a file name into its directory, base name and extension the way
 /// `hb_fsFNameSplit()` does.
 fn split_name(name: &[u8]) -> (&[u8], &[u8], Option<&[u8]>) {
@@ -374,21 +395,50 @@ fn sign24(value: u32) -> i64 {
     i64::from(((value << 8) as i32) >> 8)
 }
 
-pub(crate) fn read_at(file: &mut File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
-    file.seek(SeekFrom::Start(offset))?;
+pub(crate) fn read_at(file: &File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
     let mut total = 0;
     while total < buffer.len() {
-        match file.read(&mut buffer[total..])? {
-            0 => break,
-            n => total += n,
+        match read_once(file, &mut buffer[total..], offset + total as u64) {
+            Ok(0) => break,
+            Ok(n) => total += n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            // Windows reports the end of the file as an error here.
+            #[cfg(windows)]
+            Err(e) if e.raw_os_error() == Some(38) => break,
+            Err(e) => return Err(e),
         }
     }
     Ok(total)
 }
 
-pub(crate) fn write_at(file: &mut File, data: &[u8], offset: u64) -> io::Result<()> {
-    file.seek(SeekFrom::Start(offset))?;
-    file.write_all(data)
+/// One call of the system instead of a seek and a read.
+#[cfg(unix)]
+fn read_once(file: &File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::unix::fs::FileExt::read_at(file, buffer, offset)
+}
+
+#[cfg(windows)]
+fn read_once(file: &File, buffer: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::windows::fs::FileExt::seek_read(file, buffer, offset)
+}
+
+pub(crate) fn write_at(file: &File, data: &[u8], offset: u64) -> io::Result<()> {
+    #[cfg(unix)]
+    return std::os::unix::fs::FileExt::write_all_at(file, data, offset);
+    #[cfg(windows)]
+    {
+        let mut total = 0;
+        while total < data.len() {
+            let at = offset + total as u64;
+            match std::os::windows::fs::FileExt::seek_write(file, &data[total..], at) {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => total += n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(())
+    }
 }
 
 /// `HB_LIM_INT*`: bytes needed for an integer.
@@ -422,6 +472,20 @@ fn dec_conv(value: f64, dec: i32) -> f64 {
 
 pub(crate) fn os_error(error: &io::Error) -> u16 {
     rfs::dos_error(error)
+}
+
+impl ReadAhead {
+    fn has(&self, rec: u32) -> bool {
+        rec >= self.first && rec - self.first < self.count
+    }
+
+    /// A record written to the file.
+    fn put(&mut self, rec: u32, record: &[u8]) {
+        if self.has(rec) {
+            let at = (rec - self.first) as usize * record.len();
+            self.bytes[at..at + record.len()].copy_from_slice(record);
+        }
+    }
 }
 
 impl Area {
@@ -780,7 +844,10 @@ impl Area {
             record_len: 1,
             table_type: TableType::Std,
             fields: Vec::new(),
+            symbol_fields: Vec::new(),
             record: Vec::new(),
+            ahead: ReadAhead::default(),
+            handle_given: Cell::new(false),
             rec_count: 0,
             rec_no: 0,
             valid: false,
@@ -919,7 +986,7 @@ impl Area {
     /// `hb_dbfReadDBHeader()`.
     fn read_header(&mut self) -> Result<()> {
         let mut header = [0u8; HEADER_SIZE];
-        let read = read_at(&mut self.file, &mut header, 0);
+        let read = read_at(&self.file, &mut header, 0);
         self.has_tags = header[28] & 0x01 != 0;
         let sub_code = match read {
             Ok(HEADER_SIZE) => match header[0] {
@@ -1010,7 +1077,7 @@ impl Area {
     fn read_fields(&mut self) -> Result<()> {
         let count = usize::from(self.header_len).saturating_sub(HEADER_SIZE) / FIELD_SIZE;
         let mut buffer = vec![0u8; count * FIELD_SIZE];
-        match read_at(&mut self.file, &mut buffer, HEADER_SIZE as u64) {
+        match read_at(&self.file, &mut buffer, HEADER_SIZE as u64) {
             Ok(n) if n == buffer.len() => {}
             result => {
                 let os_code = result.as_ref().err().map_or(0, os_error);
@@ -1286,7 +1353,7 @@ impl Area {
         area.update_header = true;
         area.write_header()?;
         let file_name = area.file_name.clone();
-        write_at(&mut area.file, &descriptors, HEADER_SIZE as u64)
+        write_at(&area.file, &descriptors, HEADER_SIZE as u64)
             .map_err(|e| area.error(gen::WRITE, edbf::WRITE, Some(&file_name), os_error(&e), 0))?;
         if area.has_memo {
             area.create_memo(params.runtime)?;
@@ -1345,7 +1412,7 @@ impl Area {
                 u64::from(self.header_len) + u64::from(self.record_len) * u64::from(self.rec_count);
             let size = self.file.metadata().map_or(0, |m| m.len());
             if size > end {
-                let _ = write_at(&mut self.file, &[0x1A], end);
+                let _ = write_at(&self.file, &[0x1A], end);
                 let _ = self.file.set_len(end + 1);
             }
         }
@@ -1353,7 +1420,7 @@ impl Area {
         self.header[8..10].copy_from_slice(&self.header_len.to_le_bytes());
         self.header[10..12].copy_from_slice(&self.record_len.to_le_bytes());
         let header = self.header;
-        let result = write_at(&mut self.file, &header, 0);
+        let result = write_at(&self.file, &header, 0);
         self.update_header = false;
         if header_lock {
             self.raw_lock(RawLock::HeaderUnlock);
@@ -1387,7 +1454,7 @@ impl Area {
         }
         let offset =
             u64::from(self.header_len) + u64::from(self.rec_no - 1) * u64::from(self.record_len);
-        match read_at(&mut self.file, &mut self.record, offset) {
+        match self.fetch_record(offset) {
             Ok(n) if n == self.record.len() => {}
             result => {
                 let os_code = result.as_ref().err().map_or(0, os_error);
@@ -1405,6 +1472,44 @@ impl Area {
         }
         self.deleted = self.record[0] == b'*';
         Ok(())
+    }
+
+    /// Only the owner of an exclusive table may read ahead: nobody else can
+    /// change it. A shared record is always read from the file.
+    fn reads_ahead(&self) -> bool {
+        !self.shared && !self.readonly && !self.handle_given.get()
+    }
+
+    /// Reads the current record, at `offset` of the file; a walk through
+    /// the table reads many records at once.
+    fn fetch_record(&mut self, offset: u64) -> io::Result<usize> {
+        let len = self.record.len();
+        if !self.reads_ahead() || len == 0 {
+            return read_at(&self.file, &mut self.record, offset);
+        }
+        let rec = self.rec_no;
+        let last = std::mem::replace(&mut self.ahead.last, rec);
+        if !self.ahead.has(rec) {
+            let room = (AHEAD_SIZE / len) as u32;
+            let forward = rec == last.wrapping_add(1);
+            if room < 2 || !(forward || rec.wrapping_add(1) == last) {
+                return read_at(&self.file, &mut self.record, offset);
+            }
+            let first = if forward { rec } else { rec.saturating_sub(room - 1).max(1) };
+            let count = room.min(self.rec_count - first + 1);
+            let start = offset - u64::from(rec - first) * len as u64;
+            self.ahead.count = 0;
+            self.ahead.bytes.resize(count as usize * len, 0);
+            let read = read_at(&self.file, &mut self.ahead.bytes, start)?;
+            self.ahead.first = first;
+            self.ahead.count = (read / len) as u32;
+            if !self.ahead.has(rec) {
+                return Ok(0);
+            }
+        }
+        let at = (rec - self.ahead.first) as usize * len;
+        self.record.copy_from_slice(&self.ahead.bytes[at..at + len]);
+        Ok(len)
     }
 
     fn ensure_record(&mut self) -> Result<()> {
@@ -1427,16 +1532,16 @@ impl Area {
                 let mut record = self.record.clone();
                 record[0] = if self.deleted { b'D' } else { b'E' };
                 sixcrypt::encrypt(&mut record[1..], key);
-                write_at(&mut self.file, &record, offset)
+                self.ahead.put(self.rec_no, &record);
+                write_at(&self.file, &record, offset)
             }
             _ => {
-                let record = std::mem::take(&mut self.record);
-                let result = write_at(&mut self.file, &record, offset);
-                self.record = record;
-                result
+                self.ahead.put(self.rec_no, &self.record);
+                write_at(&self.file, &self.record, offset)
             }
         };
         result.map_err(|e| {
+            self.ahead.count = 0;
             self.error(
                 gen::WRITE,
                 edbf::WRITE,
@@ -1642,6 +1747,26 @@ impl Area {
 
     pub fn fields(&self) -> &[Field] {
         &self.fields
+    }
+
+    /// [`Area::field_index`] of the name of a symbol of the program; the
+    /// answer is remembered by the number of the symbol.
+    pub fn field_of_symbol(&mut self, symbol: u32, name: &str) -> usize {
+        let at = symbol as usize;
+        if let Some(Some(index)) = self.symbol_fields.get(at) {
+            return usize::from(*index);
+        }
+        let index = self.field_index(name.as_bytes());
+        if at >= self.symbol_fields.len() {
+            self.symbol_fields.resize(at + 1, None);
+        }
+        self.symbol_fields[at] = u16::try_from(index).ok();
+        index
+    }
+
+    /// The remembered answer of [`Area::field_of_symbol`].
+    pub fn known_field(&self, symbol: u32) -> Option<usize> {
+        self.symbol_fields.get(symbol as usize).copied().flatten().map(usize::from)
     }
 
     /// 1-based position of a field by name, 0 when there is none

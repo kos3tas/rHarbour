@@ -8,13 +8,6 @@ use crate::value::Value;
 use crate::Settings;
 use std::cmp::Ordering;
 
-fn concat(left: &[u8], right: &[u8]) -> Value {
-    let mut bytes = Vec::with_capacity(left.len() + right.len());
-    bytes.extend_from_slice(left);
-    bytes.extend_from_slice(right);
-    Value::string(bytes)
-}
-
 /// Result of an arithmetic operation on doubles (`hb_vmPushNumType`).
 fn num_type(value: f64, decimals: u16, any_double: bool, settings: &Settings) -> Value {
     if decimals > 0 || any_double {
@@ -39,7 +32,7 @@ fn both_numeric(a: &Value, b: &Value) -> Option<(f64, f64, u16, u16, bool)> {
 
 /// Single character shifted by a number: `"A" + 1` is `"B"` in xHarbour.
 fn char_shift(c: u8, delta: f64) -> Value {
-    let code = (i64::from(c) + delta as i64).rem_euclid(256) as u8;
+    let code = i64::from(c).wrapping_add(delta as i64).rem_euclid(256) as u8;
     Value::string([code])
 }
 
@@ -131,7 +124,7 @@ fn timestamp_arith(a: &Value, b: &Value, minus: bool) -> Option<Result<Value, Rt
         (Some((j, t, _)), None, true) if b.is_numeric() => {
             let negated = match b {
                 Value::Int { value, width } => Value::Int {
-                    value: -value,
+                    value: value.wrapping_neg(),
                     width: *width,
                 },
                 _ => Value::double(-b.as_f64().unwrap_or(0.0), 0),
@@ -147,11 +140,11 @@ pub fn add(a: &Value, b: &Value) -> Result<Value, RtError> {
         return result;
     }
     match (a, b) {
-        (Value::String(x, _), Value::String(y, _)) => Ok(concat(x, y)),
+        (Value::String(x, _), Value::String(y, _)) => Ok(Value::String(x.join(y), false)),
         // Adding two dates adds their day numbers, as CA-Clipper does.
         (Value::Date(x), Value::Date(y)) => Ok(date_value(i64::from(*x) + i64::from(*y))),
         (Value::Date(x), n) | (n, Value::Date(x)) if n.is_numeric() => {
-            Ok(date_value(i64::from(*x) + whole_days(n)))
+            Ok(date_value(i64::from(*x).wrapping_add(whole_days(n))))
         }
         (Value::String(x, _), n) if x.len() == 1 && n.is_numeric() => {
             Ok(char_shift(x[0], n.as_f64().unwrap()))

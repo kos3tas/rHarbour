@@ -145,7 +145,8 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 ## Speed
 
 - **Large hashes** fill slowly: 200,000 different keys in random order take about 17 s, sorting an array of the same length about 1 s. The keys are in a sorted array and inserted into its middle. That is why rTab computes duplicates and frequencies by sorting.
-- **`c += text` with a long string** copies the whole string every time, so assembling a large file in memory takes time with the square of the length (300,000 appends over a minute). That is why rTab exports write to the file in parts.
+- **Appending to a string that two variables hold** (`cOld := cText` and then `cText += "x"`) copies the whole text each time, as in Harbour. Appending to a text held by one variable is fast.
+- **Calls of functions, methods and codeblocks** take about two to three times as long as in Harbour, because each call sets up a large `Frame` (`Vm::enter()`).
 
 ## Serial port
 
