@@ -10,6 +10,7 @@ The same documents together with a list of all commands, functions and classes a
 | [command-line.md](command-line.md) | All commands and options of `rharbour`. |
 | [language.md](language.md) | Overview of the language: values, statements, functions, classes. |
 | [support.md](support.md) | What works and what is missing for programs from Clipper, Harbour and xHarbour. |
+| [changes.md](changes.md) | What is new in each version. |
 | [architecture/overview.md](architecture/overview.md) | Vision and long-term architecture of the platform (language, runtime, GUI, framework). |
 | [architecture/core.md](architecture/core.md) | Design of the new core: values, memory, variables, compilation pipeline, bytecode, VM, crates. |
 | [roadmap.md](roadmap.md) | Milestones M0–M9 and what they deliver. |

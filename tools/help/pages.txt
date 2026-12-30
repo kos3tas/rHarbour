@@ -13,6 +13,7 @@ getting-started | Getting started | docs/getting-started.md
 command-line | Command line | docs/command-line.md
 building | Building programs | docs/building.md
 support | What is supported | docs/support.md
+changes | What is new | docs/changes.md
 
 # Language
 language | Language overview | docs/language.md

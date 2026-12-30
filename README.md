@@ -4,7 +4,7 @@
 
 rHarbour is not a mechanical port of xHarbour. Its behaviour follows the xHarbour sources and part of the library is based on them (see [NOTICE.md](NOTICE.md)), but the compiler and the runtime are written from scratch in Rust. The goal is an independent implementation that can be maintained for a long time, keeps historical compatibility and allows gradual modernisation.
 
-**Version:** `0.2.0` · **Status:** early version, compiles and runs programs written for Clipper and Harbour · **Platforms:** Windows and Linux
+**Version:** `0.3.0` · **Status:** early version, compiles and runs programs written for Clipper and Harbour · **Platforms:** Windows and Linux
 
 rHarbour compiles programs written for CA-Clipper, Harbour and xHarbour into a single executable for Windows or Linux. What is ready:
 
@@ -12,6 +12,7 @@ rHarbour compiles programs written for CA-Clipper, Harbour and xHarbour into a s
 - DBF databases with DBT and FPT memos, NTX and CDX indexes, locking and relations,
 - screens and forms: `@ SAY/GET`, `READ`, `TBrowse`, `MemoEdit()`, Clipper Tools windows, mouse,
 - printing to a printer and to PDF, networking (HTTP, FTP, mail, TLS), serial ports, DLL calls and OLE,
+- threads, modules loaded at run time (`.hrb`), ZIP archives, messages in 39 languages,
 - functions of the Clipper Tools, SIx Driver, Nanforum and xhb libraries,
 - tools: `.hbp` projects, a debugger, VS Code support, the table managers DBU and rTab.
 
@@ -72,7 +73,7 @@ Compile errors go to standard error with their position in the file and the exit
 ## Documentation
 
 - [Getting started](docs/getting-started.md), [command line](docs/command-line.md), [language overview](docs/language.md)
-- [What rHarbour supports](docs/support.md)
+- [What rHarbour supports](docs/support.md), [what is new](docs/changes.md)
 - [Documentation overview](docs/README.md)
 - [Design of the new core](docs/architecture/core.md)
 - [Roadmap](docs/roadmap.md)
