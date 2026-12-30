@@ -23,26 +23,6 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("__NONOALERT", no_no_alert),
 ];
 
-/// The English national messages of Clipper (`NationMsg( 1..13 )`).
-pub(super) const NATION_MESSAGES: [&str; 13] = [
-    "Database Files    # Records    Last Update     Size",
-    "Do you want more samples?",
-    "Page No.",
-    "** Subtotal **",
-    "* Subsubtotal *",
-    "*** Total ***",
-    "Ins",
-    "   ",
-    "Invalid date",
-    "Range: ",
-    " - ",
-    "Y/N",
-    "INVALID EXPRESSION",
-];
-
-/// The message for the Y/N question.
-const YES_NO: usize = 11;
-
 /// SoundEx( cString ): the letter and three digits; letters only, the
 /// ASCII ones, as Clipper does it.
 fn soundex(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
@@ -119,40 +99,37 @@ fn fk_label(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
 
 /// NationMsg( nMessage ): the national message; "Invalid argument"
 /// without one.
-fn nation_msg(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+fn nation_msg(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let text = match args.first() {
-        None => "Invalid argument",
+        None => b"Invalid argument".to_vec(),
         Some(v) if v.is_numeric() => {
             let n = v.as_f64().map_or(0, |n| n as i64);
-            usize::try_from(n - 1)
-                .ok()
-                .and_then(|i| NATION_MESSAGES.get(i))
-                .copied()
-                .unwrap_or("")
+            ctx.settings.language.nation_message(n)
         }
-        Some(_) => "",
+        Some(_) => Vec::new(),
     };
     Ok(Value::string(text))
 }
 
-/// Whether the first character of the argument, in upper case, is the
-/// character `at` of the Y/N message.
-fn answer(args: &[Value], at: usize) -> Value {
-    let letter = NATION_MESSAGES[YES_NO].as_bytes()[at];
-    Value::Logical(matches!(
-        args.first(),
-        Some(Value::String(s, _)) if s.first().is_some_and(|c| c.to_ascii_uppercase() == letter)
-    ))
+/// Whether the argument in upper case starts with `expected`.
+fn answer(ctx: &Ctx<'_>, args: &[Value], expected: &[u8]) -> Value {
+    let page = ctx.settings.codepage;
+    Value::Logical(match args.first() {
+        Some(Value::String(s, _)) => {
+            s.len() >= expected.len() && s.iter().zip(expected).all(|(&c, &e)| page.to_upper(c) == page.to_upper(e))
+        }
+        _ => false,
+    })
 }
 
-/// IsAffirm( cAnswer ): the answer is "Y".
-fn is_affirm(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(answer(args, 0))
+/// IsAffirm( cAnswer ): the answer is yes, "Y" in English.
+fn is_affirm(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    Ok(answer(ctx, args, &ctx.settings.language.yes_no().0))
 }
 
-/// IsNegative( cAnswer ): the answer is "N".
-fn is_negative(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(answer(args, 2))
+/// IsNegative( cAnswer ): the answer is no, "N" in English.
+fn is_negative(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    Ok(answer(ctx, args, &ctx.settings.language.yes_no().1))
 }
 
 fn nat_sort_ver(_ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> {

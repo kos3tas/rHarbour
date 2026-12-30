@@ -167,7 +167,7 @@ ValType( xValue ) -> cType | Type of a value: `C`, `N`, `D`, `L`, `A`, `H`, `B`,
 # Program
 hb_Default( @xVar, xDefault ) -> NIL | Sets the variable to xDefault when its type differs (Harbour).
 hb_DefaultValue( xValue, xDefault ) -> xValue | xDefault when the type of the value differs (Harbour).
-hb_LangSelect( [cLangID] ) -> cOldLangID | Selects the language of messages (only English yet).
+hb_LangSelect( [cLangID], [cCodepage] ) -> cOldLangID | Selects the language of names of days and months, messages and errors ("cs", "CS852").
 hb_Random( [nMin], [nMax] ) -> nNumber | Random number in 0..1, 0..nMax or nMin..nMax.
 hb_RandomInt( [nMin], [nMax] ) -> nNumber | Random integer 0 or 1, 1..nMax or nMin..nMax.
 hb_RandomSeed( [nSeed] ) -> NIL | Seeds the random numbers.
@@ -1073,8 +1073,8 @@ FKMax() -> nKeys | Number of function keys (40).
 hb_eol() -> cEol | Line end of Set( _SET_EOL ).
 hb_FNameMerge( [cPath], [cName], [cExt] ) -> cFile | File name of its parts.
 hb_FNameSplit( cFile, [@cPath], [@cName], [@cExt], [@cDrive] ) -> NIL | Parts of a file name.
-IsAffirm( cAnswer ) -> lYes | The answer starts with "Y".
-IsNegative( cAnswer ) -> lNo | The answer starts with "N".
+IsAffirm( cAnswer ) -> lYes | The answer is yes in the language of messages ("Y").
+IsNegative( cAnswer ) -> lNo | The answer is no in the language of messages ("N").
 Memory( nType ) -> nKB | Free memory of a Clipper memory area (9999).
 NationMsg( nMessage ) -> cText | National message of Clipper (1 to 13).
 NetName( [nType] ) -> cName | Name of the computer; 1 the name of the user (Windows).
@@ -1515,8 +1515,8 @@ hb_keyNext( [nEventMask] ) -> nKey | Next key without taking it from the buffer.
 hb_keySetLast( nKey ) -> nOldKey | Sets LastKey().
 hb_langName( [cLangID] ) -> cName | Name of the language of messages.
 hb_langErrMsg( nGenCode ) -> cText | Text of an error code of error.ch.
-hb_langMessage( nMessage ) -> cText | Text of the language by its number (hblang.ch).
-__hb_langSelect( [cLangID] ) -> cOldLangID | hb_LangSelect().
+hb_langMessage( nMessage, [cLangID] ) -> cText | Text of a language by its number (hblang.ch).
+__hb_langSelect( [cLangID], [cCodepage] ) -> cOldLangID | hb_LangSelect().
 hb_MLEval( cText, bBlock, [nWidth], [nTab], [lWrap], [nPos], [@nRow], [@nCol] ) -> nLines | Calls the block with each line of a text.
 hb_idleReset() -> NIL | Does nothing, background tasks have no order to restart.
 hb_IsPrinter( [cPort] ) -> lReady | Whether a printer is ready.

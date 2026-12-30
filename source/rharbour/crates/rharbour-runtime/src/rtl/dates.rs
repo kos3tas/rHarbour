@@ -32,31 +32,6 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("CTOT", ctot),
 ];
 
-/// English month and day names (`source/lang/msgen.c`).
-pub(super) const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-pub(super) const DAYS: [&str; 7] = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-];
-
 use super::param_errors as first_args;
 
 /// The julian day of a date argument (also of a timestamp), or the
@@ -135,23 +110,15 @@ fn dow(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
 }
 
 /// CMonth( dDate ), error 1116.
-fn cmonth(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+fn cmonth(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let (_, m, _) = date::decode(date_arg(args, 1116, "CMONTH")?);
-    let name = usize::try_from(m - 1)
-        .ok()
-        .and_then(|i| MONTHS.get(i))
-        .map_or("", |n| n);
-    Ok(Value::string(name))
+    Ok(Value::string(ctx.settings.language.month(i64::from(m))))
 }
 
 /// CDoW( dDate ), error 1117.
-fn cdow(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+fn cdow(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let julian = date_arg(args, 1117, "CDOW")?;
-    let name = usize::try_from(date::day_of_week(julian) - 1)
-        .ok()
-        .and_then(|i| DAYS.get(i))
-        .map_or("", |n| n);
-    Ok(Value::string(name))
+    Ok(Value::string(ctx.settings.language.day(i64::from(date::day_of_week(julian)))))
 }
 
 /// Time(): `hh:mm:ss` of the local clock.

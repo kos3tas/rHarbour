@@ -2,7 +2,8 @@
 //! `source/rtl/gtfunc.c`).
 
 use crate::codepage::{self, Codepage};
-use crate::error::RtError;
+use crate::error::{gen, RtError};
+use crate::lang::Language;
 use crate::value::Value;
 use crate::{Builtin, Ctx, Display, DisplayTarget};
 
@@ -28,13 +29,15 @@ fn string_arg(args: &[Value], index: usize) -> Option<&[u8]> {
     }
 }
 
-/// hb_LangSelect( [cLangID] ): the previous language ID ("EN" at the
-/// start). rHarbour has only English messages, so the ID is just kept.
+/// hb_LangSelect( [cLangID], [cCodepage] ): the ID of the previous language
+/// ("EN" at the start). Error 1303 for an unknown one, as in Harbour.
 pub(super) fn lang_select(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    let old = Value::string(ctx.settings.language.clone());
+    let old = Value::string(ctx.settings.language.id());
     if let Some(id) = string_arg(args, 0) {
-        if !id.is_empty() {
-            ctx.settings.language = id.to_ascii_uppercase();
+        let page = string_arg(args, 1).map(String::from_utf8_lossy);
+        match Language::find(&String::from_utf8_lossy(id), page.as_deref(), ctx.settings.codepage) {
+            Some(language) => ctx.settings.language = language,
+            None => return Err(RtError::base(gen::ARG, 1303, "HB_LANGSELECT", args).with_result(old)),
         }
     }
     Ok(old)

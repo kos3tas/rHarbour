@@ -4,7 +4,7 @@
 use super::{date_of, int, logical, long, num, text, today};
 use crate::date;
 use crate::error::RtError;
-use crate::rtl::dates::{DAYS, MONTHS};
+use crate::lang::Language;
 use crate::value::Value;
 use crate::{Builtin, Ctx};
 
@@ -149,23 +149,27 @@ fn year_text(ctx: &Ctx<'_>, year: i32) -> String {
 /// Dmy( [dDate], [lPeriod] ): "1. January 2026" style text of a date.
 fn dmy(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let (y, m, d) = date::decode(date_given(args));
-    let Some(month) = usize::try_from(m - 1).ok().and_then(|i| MONTHS.get(i)) else {
+    if !(1..=12).contains(&m) {
         return Ok(Value::string(""));
-    };
+    }
+    let month = ctx.settings.language.month(i64::from(m));
     let period = if logical(args, 1) == Some(true) { "." } else { "" };
-    Ok(Value::string(format!(
-        "{d}{period} {month} {}",
-        year_text(ctx, y)
-    )))
+    let mut result = format!("{d}{period} ").into_bytes();
+    result.extend(month);
+    result.extend(format!(" {}", year_text(ctx, y)).bytes());
+    Ok(Value::string(result))
 }
 
 /// Mdy( [dDate] ): "January 1 2026" style text of a date.
 fn mdy(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let (y, m, d) = date::decode(date_given(args));
-    let Some(month) = usize::try_from(m - 1).ok().and_then(|i| MONTHS.get(i)) else {
+    if !(1..=12).contains(&m) {
         return Ok(Value::string(""));
-    };
-    Ok(Value::string(format!("{month} {d} {}", year_text(ctx, y))))
+    }
+    let month = ctx.settings.language.month(i64::from(m));
+    let mut result = month;
+    result.extend(format!(" {d} {}", year_text(ctx, y)).bytes());
+    Ok(Value::string(result))
 }
 
 /// AddMonth( [dDate], nMonths ): the same day `nMonths` later, the last
@@ -255,52 +259,44 @@ fn last_day_om(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     Ok(int(i64::from(days)))
 }
 
-fn name_of(names: &[&'static str], n: i64) -> &'static str {
-    usize::try_from(n - 1)
-        .ok()
-        .and_then(|i| names.get(i))
-        .copied()
-        .unwrap_or("")
-}
-
 /// NToCDoW( nDay ): name of the day, 1 for Sunday.
-fn ntoc_dow(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(Value::string(name_of(&DAYS, long(args, 0))))
+fn ntoc_dow(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    Ok(Value::string(ctx.settings.language.day(long(args, 0))))
 }
 
 /// NToCMonth( nMonth ).
-fn ntoc_month(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(Value::string(name_of(&MONTHS, long(args, 0))))
+fn ntoc_month(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    Ok(Value::string(ctx.settings.language.month(long(args, 0))))
 }
 
 /// Number of the name that starts with the argument (the whole name with
 /// SET EXACT), ignoring case; 0 if none.
-fn name_number(ctx: &Ctx<'_>, args: &[Value], names: &[&str]) -> Value {
+fn name_number(ctx: &Ctx<'_>, args: &[Value], count: i64, name: fn(&Language, i64) -> Vec<u8>) -> Value {
     let Some(given) = text(args, 0) else {
         return int(0);
     };
     let page = ctx.settings.codepage;
-    let given: Vec<u8> = given.iter().map(|&b| page.to_upper(b)).collect();
-    let found = names.iter().position(|name| {
-        let name = name.to_ascii_uppercase();
-        let name = name.as_bytes();
+    let upper = |text: &[u8]| -> Vec<u8> { text.iter().map(|&b| page.to_upper(b)).collect() };
+    let given = upper(given);
+    let found = (1..=count).find(|&n| {
+        let name = upper(&name(&ctx.settings.language, n));
         if ctx.settings.exact {
-            name == given.as_slice()
+            name == given
         } else {
             name.starts_with(&given)
         }
     });
-    int(found.map_or(0, |i| i as i64 + 1))
+    int(found.unwrap_or(0))
 }
 
 /// CToDoW( cDay ).
 fn ctod_dow(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(name_number(ctx, args, &DAYS))
+    Ok(name_number(ctx, args, 7, Language::day))
 }
 
 /// CToMonth( cMonth ).
 fn ctod_month(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    Ok(name_number(ctx, args, &MONTHS))
+    Ok(name_number(ctx, args, 12, Language::month))
 }
 
 /// Week( [dDate], [lSWN] ): week of the year. `lSWN` counts simple weeks

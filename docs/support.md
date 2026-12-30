@@ -43,6 +43,7 @@ Public names in the original library that rHarbour knows. It says that the funct
 | `CLASS` with inheritance, access, `ACCESS`/`ASSIGN`, operators, destructors | [Classes](classes.md) |
 | preprocessor with `#command`, `#translate`, `#define` | [Preprocessor](preprocessor.md) |
 | abbreviated keywords, sources in national code pages | [Code pages](code-pages.md) |
+| names of days and months, messages and errors in 39 languages: `hb_langSelect()` | [Languages of messages](languages.md) |
 
 ### Syntax of Harbour and xHarbour
 

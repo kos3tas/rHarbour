@@ -118,7 +118,7 @@ PROCEDURE __TypeFile( cFile, lPrint )
       oError:genCode := EG_ARG
       oError:subSystem := "BASE"
       oError:subCode := 2009
-      oError:description := "Argument error"
+      oError:description := hb_langErrMsg( EG_ARG )
       oError:operation := "__TYPEFILE"
       Eval( ErrorBlock(), oError )
       RETURN
@@ -145,7 +145,7 @@ PROCEDURE __TypeFile( cFile, lPrint )
       oError:genCode := EG_OPEN
       oError:subSystem := "BASE"
       oError:subCode := 2011
-      oError:description := "Open error"
+      oError:description := hb_langErrMsg( EG_OPEN )
       oError:filename := cFile
       oError:canDefault := .T.
       oError:canRetry := .T.

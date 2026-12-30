@@ -21,6 +21,7 @@ errors-and-macros | Errors and macros | docs/errors-and-macros.md
 classes | Classes in PRG | docs/classes.md
 preprocessor | Preprocessor | docs/preprocessor.md
 code-pages | Code pages | docs/code-pages.md
+languages | Languages of messages | docs/languages.md
 
 # Functions
 functions | All functions A–Z | =functions

@@ -1650,20 +1650,6 @@ FUNCTION __CapLength( cCaption )
 
    RETURN nLen
 
-/* The texts of the Clipper nation module, English. */
-FUNCTION NationMsg( nMsg )
-
-   STATIC s_aMsg := { "Database Files    # Records    Last Update     Size", ;
-      "Do you want more samples?", "Page No.", "** Subtotal **", ;
-      "* Subsubtotal *", "*** Total ***", "Ins", "   ", "Invalid date", ;
-      "Range: ", " - ", "Y/N", "INVALID EXPRESSION" }
-
-   IF ValType( nMsg ) == "N" .AND. nMsg >= 1 .AND. nMsg <= Len( s_aMsg )
-      RETURN s_aMsg[ nMsg ]
-   ENDIF
-
-   RETURN ""
-
 /* The n-th color pair of a color string. */
 FUNCTION GetClrPair( cColor, nPair )
 

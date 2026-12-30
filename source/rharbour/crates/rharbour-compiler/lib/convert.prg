@@ -33,7 +33,7 @@ FUNCTION CStr( xValue )
 FUNCTION CStrToVal( cText, cType )
 
    IF ! HB_ISSTRING( cText )
-      RETURN Failure( "CSTRTOVAL", 3101, "Argument error", { cText, cType } )
+      RETURN Failure( "CSTRTOVAL", 3101, hb_langErrMsg( EG_ARG ), { cText, cType } )
    ENDIF
    SWITCH cType
    CASE "C" ; RETURN cText
@@ -46,7 +46,7 @@ FUNCTION CStrToVal( cText, cType )
    CASE "U" ; RETURN NIL
    ENDSWITCH
 
-   RETURN Failure( "CSTRTOVAL", 3101, "Argument error", { cText, cType } )
+   RETURN Failure( "CSTRTOVAL", 3101, hb_langErrMsg( EG_ARG ), { cText, cType } )
 
 /* YYYYMMDD, or a date in the form of SET DATE. */
 STATIC FUNCTION TextToDate( cText )

@@ -81,6 +81,8 @@ The modules of the compiler, the runtime and the databases in Rust (`source/rhar
 
 The tables of code pages (`source/rharbour/crates/rharbour-runtime/src/codepage/data.rs`, `data_raw.rs`) are generated from the sources of xHarbour (`source/codepage`) and Harbour (`src/codepage`).
 
+The texts of the languages (`source/rharbour/crates/rharbour-runtime/src/lang/data.rs`) are generated from the language modules of Harbour (`src/lang`), written by its contributors.
+
 ## Nanforum Toolkit
 
 The functions `FT_*` follow the Nanforum Toolkit, which its authors placed in the public domain.

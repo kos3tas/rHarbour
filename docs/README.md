@@ -25,6 +25,7 @@ The same documents together with a list of all commands, functions and classes a
 | [network.md](network.md) | `hb_inet*` sockets, TLS encryption and the TIP library (mail, HTTP, FTP). |
 | [dll-ole.md](dll-ole.md) | Calling functions in DLL and `.so` libraries, OLE (Excel, Word, ADO), `FOR EACH` over objects, differences. |
 | [code-pages.md](code-pages.md) | Code pages: byte strings, `--codepage`, functions, deviations in xHarbour data. |
+| [languages.md](languages.md) | Languages of `hb_langSelect()`: names of days and months, messages, errors. |
 | [building.md](building.md) | `rharbour build`: a program as a single EXE, `.hbp` projects, `.rbl` libraries, program arguments, `hb_DirBase()`, file format. |
 | [editor.md](editor.md) | Writing in VS Code: completion, errors while typing, go to definition, `rharbour lsp` settings. |
 | [vscode.md](vscode.md) | Setting up VS Code: developing rHarbour and, separately, PRG applications; tasks, encoding. |

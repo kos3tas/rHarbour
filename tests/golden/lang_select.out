@@ -1,0 +1,39 @@
+
+EN Friday June Harbour Language: EN English (English)
+EN cs pátek červen Harbour Language: cs Czech (Česky)
+5. červen 26 červen 5 26 středa prosinec sobota
+.T. .T. .T.
+červen
+Harbour Language: cs Czech (Česky)
+9F657276656E          6          5 CS852
+CS852  cs     62FD657A656E CS852
+cswin  CS852  62F8657A656E CSWIN
+sk     CSWIN  6D61726563 CS852
+SK-sk  sk     6D61726563 CS852
+DE     sk     4D84727A DE850
+RU866  DE     8CA0E0E2 RU866
+HR646  RU866  6F60756A616B 646
+pt_BR  HR646  4D6172876F CS852
+en     pt_BR  4D61726368 CS852
+EN cs.CSWIN E8657276656E
+cs.CSWIN E8657276656E
+cs.CSWIN sk
+Chcete viac príkladov?
+Chybný dátum
+A/N .T. .F. .T. .F.
+DD.MM.YYYY červen []
+BASE/1081 Chyba argumentu: +
+BASE/1068 Chyba argumentu: přístup k poli
+BASE/1132 Chyba mezí: přístup k poli
+BASE/1001 Nedefinovaná funkce: NOSUCHFUNCTION
+DBFNTX/1001 Chyba otevření: 
+BASE/1303 Chyba argumentu: HB_LANGSELECT
+BASE/1303 Chyba argumentu: HB_LANGSELECT
+CSTRTOVAL/3101 Chyba argumentu: CSTRTOVAL
+CS852 Harbour Language: (not installed)
+Požadován výhradní přístup
+Požadováno uzamknutí
+Zápis není povolen
+Zámek při přidání záznamu selhal
+Zámek selhal
+Chyba otevření

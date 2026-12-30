@@ -79,7 +79,6 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **`Token( cText, cSeparator, -1 )`** returns the last token (Harbour), xHarbour an empty text.
 - **`SetPrec()`** does not change the precision of computations, `GetPrec()` only returns it. xHarbour does the same.
 - **`InvertAttr()`** keeps the intensity with the background colour like xHarbour (31 gives 241), Harbour returns 121.
-- **Names of days and months** (`Dmy()`, `NToCMonth()`, `CToDoW()`) are only in English; with `HB_LangSelect()` they should follow the language.
 - **`SetFAttr()` outside Windows** returns -1 like xHarbour. At least read-only could be set through file permissions.
 - **`FileSeek( cMask, nAttr )`** ignores the attribute (so does xHarbour on Windows). Harbour filters by it, for example only directories (16).
 - **`SetTime()` outside Windows** does not change the clock (xHarbour on Linux does, it needs administrator rights).

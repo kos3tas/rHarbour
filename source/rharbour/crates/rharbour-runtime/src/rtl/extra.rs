@@ -3,9 +3,9 @@
 //! StrPoke() (`strpeek.c`), SecondsSleep() (`source/vm/thread.c`) and
 //! hb_BuildDate().
 
-use super::dates::{DAYS, MONTHS};
 use super::param_errors;
-use crate::error::{description, gen, RtError};
+use crate::error::{gen, RtError};
+use crate::lang::{Language, ITEMS};
 use crate::value::Value;
 use crate::{Builtin, Ctx};
 use std::time::Duration;
@@ -29,47 +29,39 @@ fn num(args: &[Value], index: usize) -> Option<f64> {
     args.get(index).and_then(Value::param_num)
 }
 
-/// hb_langName( [cLangID] ): the language of the messages; rHarbour has
-/// only the English one.
-fn hb_lang_name(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    let english = match args.first() {
-        Some(Value::String(id, _)) => id.eq_ignore_ascii_case(b"EN"),
-        _ => true,
-    };
-    Ok(Value::string(if english {
-        "Harbour Language: EN English (English)"
-    } else {
-        "Harbour Language: (not installed)"
+/// The language of argument `index`, the selected one without it. As in
+/// Harbour, an ID without a code page gives texts in UTF-8.
+fn language(ctx: &Ctx<'_>, args: &[Value], index: usize) -> Option<Language> {
+    match args.get(index) {
+        Some(Value::String(id, _)) => {
+            Language::find(&String::from_utf8_lossy(id), None, crate::codepage::default_page())
+        }
+        _ => Some(ctx.settings.language.clone()),
+    }
+}
+
+/// hb_langName( [cLangID] ): the name of a language.
+fn hb_lang_name(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    Ok(Value::string(match language(ctx, args, 0) {
+        Some(language) => language.title(),
+        None => b"Harbour Language: (not installed)".to_vec(),
     }))
 }
 
 /// hb_langErrMsg( nGenCode ): the text of an error code of `error.ch`.
-fn hb_lang_err_msg(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+fn hb_lang_err_msg(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let code = num(args, 0).unwrap_or(0.0);
-    Ok(Value::string(description(if (0.0..65536.0).contains(&code) { code as u16 } else { 0 })))
+    let code = if (0.0..65536.0).contains(&code) { code as u16 } else { 0 };
+    Ok(Value::string(ctx.settings.language.error(code)))
 }
 
-/// hb_langMessage( nMessage ): a text of the language by the numbers of
-/// `hblang.ch`: 0 the language, 6 months, 18 days, 25 messages of
-/// NationMsg(), 38 errors, 115 the date format and the letters of a
-/// logical value. Other numbers give "".
-fn hb_lang_message(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
-    let n = num(args, 0).filter(|n| (0.0..1000.0).contains(n)).map_or(1000, |n| n as usize);
-    let text = match n {
-        0 => "EN",
-        1 | 2 => "English",
-        3 => "EN",
-        4 => "UTF8",
-        6..=17 => MONTHS[n - 6],
-        18..=24 => DAYS[n - 18],
-        25..=37 => super::clipper::NATION_MESSAGES[n - 25],
-        38..=88 => description((n - 38) as u16),
-        115 => "YYYY/MM/DD",
-        116 => "Y",
-        117 => "N",
-        _ => "",
-    };
-    Ok(Value::string(text))
+/// hb_langMessage( nMessage, [cLangID] ): a text of a language by the
+/// numbers of `hblang.ch`: 0 the language, 6 months, 18 days, 25 messages of
+/// NationMsg(), 38 errors, 89 internal errors, 115 the date format and the
+/// letters of a logical value. Other numbers give "".
+fn hb_lang_message(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    let number = num(args, 0).filter(|n| (0.0..1000.0).contains(n)).map_or(ITEMS, |n| n as usize);
+    Ok(Value::string(language(ctx, args, 1).map_or_else(Vec::new, |l| l.text(number))))
 }
 
 /// StrPeek( cText, nPos ): the code of a byte, 0 outside of the text.
@@ -161,6 +153,8 @@ fn hb_i18n_ngettext(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError>
 
 /// hb_BuildDate(): when the program file was made, "Dec 29 2026 07:41:16".
 fn hb_build_date(_ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> {
+    const MONTHS: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let made = std::env::current_exe()
         .and_then(std::fs::metadata)
         .and_then(|m| m.modified())
@@ -170,7 +164,7 @@ fn hb_build_date(_ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> 
         let (year, month, day, seconds) = crate::clock::local_time(time.as_secs() as i64);
         format!(
             "{} {day:2} {year} {:02}:{:02}:{:02}",
-            &MONTHS[(month - 1) as usize][..3],
+            MONTHS[(month - 1) as usize],
             seconds / 3600,
             seconds / 60 % 60,
             seconds % 60

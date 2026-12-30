@@ -15,6 +15,7 @@ pub mod fs;
 pub mod gt;
 pub mod hash;
 pub mod inet;
+pub mod lang;
 pub mod threads;
 pub mod tls;
 pub mod heap;
@@ -86,8 +87,8 @@ pub struct Settings {
     pub program: program::Program,
     /// State of the CT functions and of the random numbers.
     pub ct: rtl::CtState,
-    /// Language ID of `hb_LangSelect()`; the messages stay English.
-    pub language: Vec<u8>,
+    /// The language of `hb_LangSelect()`: names of days and months, messages.
+    pub language: lang::Language,
     /// The PageScript printing engine (`PS*` functions).
     pub pscript: pscript::Handle,
     /// SETs the runtime keeps but does not act on yet.
@@ -282,7 +283,7 @@ impl Default for Settings {
             term: TermSettings::default(),
             program: program::Program::default(),
             ct: rtl::CtState::default(),
-            language: b"EN".to_vec(),
+            language: lang::Language::default(),
             pscript: pscript::Handle::default(),
             more: MoreSets::default(),
             search_path: Vec::new(),

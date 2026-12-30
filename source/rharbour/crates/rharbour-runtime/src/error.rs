@@ -5,6 +5,7 @@
 //! `hb_errLaunch()` in xHarbour's `source/vm/errorapi.c` does.
 
 use crate::heap::Heap;
+use crate::lang::Language;
 use crate::value::Value;
 use std::fmt;
 
@@ -267,15 +268,16 @@ pub struct ErrorPlace {
 }
 
 /// Fills a new `Error` object from a runtime error (`hb_errRT_New()`).
-/// `args` is the array of arguments, or NIL.
-pub fn error_fields(error: &RtError, args: Value, place: &ErrorPlace) -> Vec<Value> {
+/// `args` is the array of arguments, or NIL. The standard descriptions are
+/// in the language of the program.
+pub fn error_fields(error: &RtError, args: Value, place: &ErrorPlace, language: &Language) -> Vec<Value> {
     let mut fields = new_error_fields();
     fields[field::SEVERITY] = Value::int_put(i64::from(error.severity));
     fields[field::SUBSYSTEM] = Value::string(error.subsystem.as_bytes());
     fields[field::GENCODE] = Value::int_put(i64::from(error.gen_code));
     fields[field::SUBCODE] = Value::int_put(i64::from(error.sub_code));
-    fields[field::DESCRIPTION] = Value::string(error.description.as_bytes());
-    fields[field::OPERATION] = Value::string(error.operation.as_bytes());
+    fields[field::DESCRIPTION] = Value::string(language.error_description(error.gen_code, &error.description));
+    fields[field::OPERATION] = Value::string(language.error_operation(&error.operation));
     fields[field::OSCODE] = Value::int_put(i64::from(error.os_code as i32));
     if !error.file_name.is_empty() {
         fields[field::FILENAME] = Value::string(error.file_name.as_bytes());
@@ -421,7 +423,7 @@ mod tests {
         let mut heap = Heap::new();
         let error = RtError::arg(1081, "+", &[]);
         let args = heap.array(vec![Value::int_const(1), Value::string("a"), Value::Nil]);
-        let fields = error_fields(&error, args, &ErrorPlace::default());
+        let fields = error_fields(&error, args, &ErrorPlace::default(), &Language::default());
         assert_eq!(
             String::from_utf8(default_message(&fields, &heap)).unwrap(),
             "Error BASE/1081  Argument error: + Arguments: ( [ 1] = Type: N Val:          1 [ 2] = Type: C Val: a [ 3] = Type: U)"

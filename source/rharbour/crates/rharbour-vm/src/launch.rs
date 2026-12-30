@@ -67,7 +67,7 @@ impl Vm {
                 line: l.line,
                 module: l.module.clone(),
             });
-        let mut fields = error_fields(error, args, &place);
+        let mut fields = error_fields(error, args, &place, &self.settings.language);
         fields[field::CALLSTACK] = self.call_stack_array(&levels);
         Value::Object(self.heap.new_object(Class::Error, fields))
     }

@@ -77,7 +77,7 @@ FUNCTION MethodName( nLevel )
 FUNCTION hb_FuncPtr( cName )
 
    IF ! HB_ISSTRING( cName )
-      Throw( ErrorNew( "BASE", EG_ARG, 1606, "HB_FuncPtr", "Argument error", { cName } ) )
+      Throw( ErrorNew( "BASE", EG_ARG, 1606, "HB_FuncPtr", hb_langErrMsg( EG_ARG ), { cName } ) )
    ENDIF
    IF ! hb_IsFunction( cName )
       RETURN 0
@@ -92,7 +92,7 @@ FUNCTION hb_Exec( ... )
    LOCAL pFunction
 
    IF Len( aParams ) == 0 .OR. ! HB_ISPOINTER( aParams[ 1 ] )
-      Throw( ErrorNew( "BASE", EG_ARG, 1099, "HB_Exec", "Argument error", aParams ) )
+      Throw( ErrorNew( "BASE", EG_ARG, 1099, "HB_Exec", hb_langErrMsg( EG_ARG ), aParams ) )
    ENDIF
    pFunction := aParams[ 1 ]
    IF Len( aParams ) < 3
@@ -1127,7 +1127,7 @@ PROCEDURE DBF2Text( bWhile, bFor, aFields, cDelimiter, nHandle, cSeparator, nCou
       Throw( ErrorNew( "DBCMD", EG_NOTABLE, 2001, "COPY TO", "Workarea not in use" ) )
    ENDIF
    IF ! HB_ISNUMERIC( nHandle ) .OR. nHandle == 0
-      Throw( ErrorNew( "DBCMD", EG_ARG, 2019, "DBF2TEXT", "Argument error" ) )
+      Throw( ErrorNew( "DBCMD", EG_ARG, 2019, "DBF2TEXT", hb_langErrMsg( EG_ARG ) ) )
    ENDIF
    DEFAULT cDelimiter TO '"'
    DEFAULT cSeparator TO ","

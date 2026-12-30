@@ -2,7 +2,7 @@
 //! `dates.c`, `src/common/hbdate.c`) and the small time functions that
 //! Harbour and xHarbour share (`ampm.c`, `samples.c`, `seconds.c`).
 
-use super::dates::{date_parts, timestamp_arg, DAYS};
+use super::dates::{date_parts, timestamp_arg};
 use crate::clock;
 use crate::date::{self, MILLIS_PER_DAY};
 use crate::error::RtError;
@@ -120,14 +120,11 @@ fn hb_dtoc(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
 
 /// hb_CDay( nDay ), error 1117: the name of a day of the week, 1 is
 /// Sunday.
-fn hb_cday(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+fn hb_cday(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     if !args.first().is_some_and(Value::is_numeric) {
         return Err(RtError::arg(1117, "HB_CDAY", args));
     }
-    let name = usize::try_from(number(args, 0) - 1)
-        .ok()
-        .and_then(|i| DAYS.get(i));
-    Ok(Value::string(name.map_or("", |n| n)))
+    Ok(Value::string(ctx.settings.language.day(number(args, 0))))
 }
 
 /// Year, week and day of the week (1 is Monday) of ISO 8601; zeros for

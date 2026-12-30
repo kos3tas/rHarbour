@@ -4,7 +4,7 @@
 
 use crate::launch::Outcome;
 use crate::{Fault, Vm};
-use rharbour_runtime::error::{description, field, flags, gen, set_flags};
+use rharbour_runtime::error::{field, flags, gen, set_flags};
 use rharbour_runtime::{ops, BlockCode, ObjectRef, RtError, Value};
 use std::io::Write;
 use std::rc::Rc;
@@ -246,7 +246,7 @@ impl Vm {
                 self.set_error_field(object, index, Value::int_put(number));
                 if index == field::GENCODE {
                     // _GENCODE also sets the standard description.
-                    let text = u16::try_from(number).map_or("Unknown error", description);
+                    let text = self.settings.language.error(u16::try_from(number).unwrap_or(0));
                     self.set_error_field(object, field::DESCRIPTION, Value::string(text));
                 }
                 Value::int_put(number)
