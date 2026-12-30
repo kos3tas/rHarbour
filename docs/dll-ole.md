@@ -25,7 +25,7 @@ nLength := hb_DynCall( { "GetWindowsDirectoryA", "kernel32.dll", HB_DYN_CTYPE_IN
 | `hb_DynCall( { cFunction, cLibrary \| pLibrary [, nOptions [, nType1, …] ] }, … )` | calls a function; options and types are in `hbdyn.ch` |
 | `hb_libLoad( cLibrary )`, `hb_libFree( pLibrary )` | loads and releases a library |
 | `hb_libError()` | text of the last error |
-| `hb_libGetFunSym()` | always `NIL`: libraries with Harbour functions (`.hrb`, harbour.dll) cannot be loaded |
+| `hb_libGetFunSym()` | always `NIL`: libraries with Harbour functions (harbour.dll) cannot be loaded; for `.hrb` files see [modules.md](modules.md) |
 
 ### xHarbour
 

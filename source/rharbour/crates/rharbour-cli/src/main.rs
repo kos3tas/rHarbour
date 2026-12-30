@@ -17,7 +17,8 @@ use std::process::ExitCode;
 
 const USAGE: &str = "\
 Usage:
-  rharbour run <file.prg|file.rbc> [<module.prg> ...] [options] [-- <args>]
+  rharbour run <file.prg|file.rbc|file.hrb> [<module.prg> ...] [options]
+               [-- <args>]
                                                 compile if needed, then run;
                                                 more modules are linked in,
                                                 <args> go to the program
@@ -43,6 +44,8 @@ Usage:
 Options:
   -I <dir>          also search <dir> for #include files (repeatable)
   -D <name>[=<val>] define <name> for the preprocessor (repeatable)
+  -gh               make a module `<name>.hrb` for hb_hrbLoad() of each source
+                    instead of a program (`build`); `run` starts it, too
   -b                link in the debugger (`run` and `build`): AltD() or
                     Alt+D stops the program and opens it
   --codepage <ID>   code page of the program (CSKAM, CS852, CSWIN, ...);
@@ -79,6 +82,8 @@ struct Options {
     debugger: Option<String>,
     /// The debugger in the terminal.
     cld: Cld,
+    /// `-gh`: a module for `hb_hrbLoad()` of each source, no program.
+    modules: bool,
 }
 
 /// Whether a program has the debugger in the terminal.
@@ -181,6 +186,7 @@ fn command_line() -> ExitCode {
                 Some(path) => options.output = Some(PathBuf::from(path)),
                 None => return usage_error("`-o` needs a file name"),
             },
+            "-gh" if command == "build" && !in_project => options.modules = true,
             "--" if command == "run" => options.args = iter.by_ref().map(OsString::from).collect(),
             "--gt" if command == "run" => match iter.next() {
                 Some(name) if rharbour_runtime::gt::Gt::is_driver(name) => {
@@ -360,6 +366,10 @@ fn projects(args: &[String], options: &Options, run_it: bool) -> ExitCode {
                 }
                 Kind::Container => ExitCode::SUCCESS,
                 Kind::Library => build_library(&target.sources, &settings),
+                Kind::Modules if run_it && is_last => {
+                    return usage_error("this project makes modules (-gh), not a program");
+                }
+                Kind::Modules => build_modules(&target.sources, &settings),
                 Kind::Program if run_it && is_last => {
                     let program = program_file(&settings, &target.sources[0]);
                     return run(&target.sources, &settings, &program);
@@ -400,6 +410,7 @@ fn target_options(
             include_paths: target.include_paths.clone(),
             defines: target.defines.clone(),
             headers: target.headers.clone(),
+            texts: Vec::new(),
         },
         entry: target.entry.clone(),
         default_gt: target.gt.clone(),
@@ -412,6 +423,7 @@ fn target_options(
             Cld::No if target.debugger => Cld::Linked,
             given => given,
         },
+        modules: target.kind == Kind::Modules,
     })
 }
 
@@ -520,29 +532,14 @@ fn compile(path: &Path, options: &Options) -> Result<Module, ExitCode> {
         |s| s.to_string_lossy().into_owned(),
     );
 
-    let ast = rharbour_syntax::parse(&sources, &stream, &stem, &mut diagnostics);
-    let hir = rharbour_sema::analyze(&sources, &ast, &mut diagnostics);
+    let compiled =
+        rharbour_compiler::compile_tokens(&sources, &stream, &stem, &file_name, &mut diagnostics);
     if !diagnostics.is_empty() {
         eprint!("{}", diagnostics.render(&sources));
     }
-    if diagnostics.has_errors() {
+    let Some((mut module, hir)) = compiled else {
         return Err(ExitCode::from(1));
-    }
-    let program = rharbour_ir::lower(&hir);
-    for function in &program.functions {
-        let problems = rharbour_ir::validate(function);
-        if !problems.is_empty() {
-            let mut diagnostic = Diagnostic::error(
-                "E9001",
-                format!("internal compiler error: invalid IR in {}", function.name),
-            );
-            for problem in problems {
-                diagnostic = diagnostic.with_note(problem);
-            }
-            return Err(fail(diagnostic, &sources));
-        }
-    }
-    let mut module = rharbour_bytecode::generate(&program, &file_name);
+    };
     // Literals go to the program's code page; with only a source code page
     // they get back the bytes they had in the file, as in Clipper.
     if let Some(page) = options.codepage.or(options.source_codepage) {
@@ -554,12 +551,6 @@ fn compile(path: &Path, options: &Options) -> Result<Module, ExitCode> {
         info.source_codepage = options.source_codepage.map(|page| page.id.to_string());
         module.debug = Some(Box::new(info));
     }
-    rharbour_bytecode::verify(&module).map_err(|e| {
-        fail(
-            Diagnostic::error("E9002", format!("internal compiler error: {e}")),
-            &sources,
-        )
-    })?;
     Ok(module)
 }
 
@@ -571,7 +562,12 @@ fn load_bytecode(path: &Path) -> Result<Module, ExitCode> {
             &sources,
         )
     })?;
-    let module = rharbour_bytecode::decode(&bytes).map_err(|e| {
+    let decode = if rharbour_bytecode::is_hrb(&bytes) {
+        rharbour_bytecode::decode_hrb
+    } else {
+        rharbour_bytecode::decode
+    };
+    let module = decode(&bytes).map_err(|e| {
         fail(
             Diagnostic::error("E0002", format!("{}: {e}", path.display())),
             &sources,
@@ -615,7 +611,12 @@ fn convert_literals(module: &mut Module, page: &'static rharbour_runtime::Codepa
 
 fn is_bytecode(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("rbc"))
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("rbc") || ext.eq_ignore_ascii_case("hrb"))
+}
+
+/// A file for `hb_hrbLoad()`.
+fn is_hrb(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("hrb"))
 }
 
 /// Compiles all sources, so that one run shows the errors of all.
@@ -717,7 +718,7 @@ fn load_program(sources: &[PathBuf], options: &Options) -> Result<Image, ExitCod
     if is_bytecode(&sources[0]) {
         if codepages {
             return Err(usage_error(
-                "code pages are given when compiling, not for a .rbc file",
+                "code pages are given when compiling, not for a .rbc or .hrb file",
             ));
         }
         modules.push(load_bytecode(&sources[0])?);
@@ -834,6 +835,7 @@ fn execute(
     let mut out = std::io::BufWriter::new(stdout.lock());
     let mut vm = rharbour_vm::Vm::new(&main);
     vm.set_macro_compiler(rharbour_compiler::compile_macro);
+    vm.set_module_compiler(rharbour_compiler::compile_modules);
     vm.set_stack_size(STACK_SIZE);
     for (index, module) in (1..).zip(modules) {
         if index < image.own {
@@ -930,9 +932,12 @@ fn write_output(output: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>)
 
 /// `rharbour build`: an executable file, or bytecode for `-o <out.rbc>`.
 fn build(sources: &[PathBuf], options: &Options) -> ExitCode {
+    if options.modules {
+        return build_modules(sources, options);
+    }
     let output = program_file(options, &sources[0]);
     if is_bytecode(&output) && (is_bytecode(&sources[0]) || sources.len() > 1) {
-        return usage_error("a .rbc file is made from one .prg source");
+        return usage_error("a .rbc or .hrb file is made from one .prg source");
     }
     if let Err(code) = check_output(&output, sources, options) {
         return code;
@@ -944,7 +949,13 @@ fn build(sources: &[PathBuf], options: &Options) -> ExitCode {
     if is_bytecode(&output) {
         // One module: the others may define what it calls.
         return write_output(&output, |path| {
-            std::fs::write(path, rharbour_bytecode::encode(&program.modules[0]))
+            let module = &program.modules[0];
+            let data = if is_hrb(path) {
+                rharbour_bytecode::encode_hrb(module)
+            } else {
+                rharbour_bytecode::encode(module)
+            };
+            std::fs::write(path, data)
         });
     }
     report_undefined(&program);
@@ -971,4 +982,40 @@ fn build_library(sources: &[PathBuf], options: &Options) -> ExitCode {
         }
         Err(code) => code,
     }
+}
+
+/// `-gh`: a `.hrb` file of each source. `-o` names the file of a single
+/// source, else a folder.
+fn build_modules(sources: &[PathBuf], options: &Options) -> ExitCode {
+    if sources.iter().any(|path| is_bytecode(path)) {
+        return usage_error("modules (-gh) are made from .prg sources");
+    }
+    let outputs: Vec<PathBuf> = sources
+        .iter()
+        .map(|source| match &options.output {
+            Some(folder) if sources.len() > 1 || folder.is_dir() => {
+                folder.join(source.with_extension("hrb").file_name().unwrap_or_default())
+            }
+            Some(file) if is_hrb(file) => file.clone(),
+            Some(file) => {
+                let mut name = file.clone().into_os_string();
+                name.push(".hrb");
+                name.into()
+            }
+            None => source.with_extension("hrb"),
+        })
+        .collect();
+    let modules = match compile_all(sources, options) {
+        Ok(modules) => modules,
+        Err(code) => return code,
+    };
+    for (output, module) in outputs.iter().zip(&modules) {
+        let code = write_output(output, |path| {
+            std::fs::write(path, rharbour_bytecode::encode_hrb(module))
+        });
+        if code != ExitCode::SUCCESS {
+            return code;
+        }
+    }
+    ExitCode::SUCCESS
 }

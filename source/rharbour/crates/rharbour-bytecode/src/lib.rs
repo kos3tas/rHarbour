@@ -8,7 +8,9 @@ mod verify;
 
 pub use codegen::generate;
 pub use rharbour_ir::Phase;
-pub use format::{decode, encode, FormatError, FORMAT_VERSION, MAGIC};
+pub use format::{
+    decode, decode_hrb, encode, encode_hrb, is_hrb, FormatError, FORMAT_VERSION, HRB_SIGNATURE, MAGIC,
+};
 pub use verify::{verify, VerifyError};
 
 /// One instruction. Jump targets are instruction indexes within the function.
@@ -382,6 +384,62 @@ pub enum MacroKind {
 
 /// Compiles the UTF-8 text of a macro. The error is a message for diagnostics only.
 pub type MacroCompiler = fn(text: &str, kind: MacroKind) -> Result<MacroUnit, String>;
+
+/// What `hb_compile()`, `hb_compileBuf()` and `hb_compileFromBuf()` give
+/// to the compiler.
+#[derive(Clone, Debug, Default)]
+pub struct CompileRequest {
+    /// The source text; without it the files among the arguments are
+    /// compiled.
+    pub source: Option<Vec<u8>>,
+    /// Header files kept in memory: name and text.
+    pub headers: Vec<(String, Vec<u8>)>,
+    /// The options and file names, without the name of the compiler.
+    pub arguments: Vec<String>,
+}
+
+/// An error or a warning of the compiler.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompileMessage {
+    pub is_error: bool,
+    /// The number of its code (`E2001` is 2001).
+    pub code: u16,
+    pub text: String,
+    /// The file and the line; no file for the source text of the request.
+    pub place: Option<(Option<String>, u32)>,
+}
+
+/// One compiled source.
+#[derive(Clone, Debug)]
+pub struct CompiledSource {
+    /// The file it was read from; `None` for the text of the request.
+    pub path: Option<std::path::PathBuf>,
+    /// `None` when it has errors.
+    pub module: Option<Module>,
+}
+
+/// The answer of a [`ModuleCompiler`].
+#[derive(Clone, Debug, Default)]
+pub struct Compiled {
+    pub sources: Vec<CompiledSource>,
+    pub messages: Vec<CompileMessage>,
+    /// The messages as the command line shows them.
+    pub report: Vec<u8>,
+    /// Texts of `#stdout`.
+    pub output: Vec<u8>,
+    /// `-gh`: `hb_compile()` writes modules.
+    pub writes_modules: bool,
+    /// `-s`: only the syntax is checked.
+    pub syntax_only: bool,
+    /// `-o`: the name or the folder (with a separator at the end) of the
+    /// module written.
+    pub target: Option<String>,
+    /// `-q2`: nothing is shown.
+    pub silent: bool,
+}
+
+/// Compiles the sources of modules at run time.
+pub type ModuleCompiler = fn(request: &CompileRequest) -> Compiled;
 
 impl Module {
     /// Line in effect at instruction `pc` of function `func`.

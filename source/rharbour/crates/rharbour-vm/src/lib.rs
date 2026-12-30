@@ -20,6 +20,7 @@
 mod class;
 mod db;
 mod files;
+mod hrb;
 pub mod debug;
 mod dll;
 mod ole;
@@ -90,6 +91,7 @@ fn vm_functions() -> impl Iterator<Item = &'static (&'static str, db::DbFn)> {
         .chain(class::FUNCTIONS)
         .chain(memvar::FUNCTIONS)
         .chain(files::FUNCTIONS)
+        .chain(hrb::FUNCTIONS)
         .chain(serial::FUNCTIONS)
         .chain(dll::FUNCTIONS)
         .chain(ole::FUNCTIONS)
@@ -316,6 +318,8 @@ pub struct Vm {
     /// Running FOR EACH loops, innermost last.
     enums: Vec<natives::Enumeration>,
     ole: ole::State,
+    /// Modules loaded at run time.
+    hrb: hrb::State,
     /// Work areas and their tables.
     areas: rharbour_rdd::Workareas,
     /// The database function running now, the level of the errors it
@@ -396,6 +400,7 @@ impl Vm {
             gt: rharbour_runtime::gt::Gt::default(),
             enums: Vec::new(),
             ole: ole::State::new(),
+            hrb: hrb::State::default(),
             areas: rharbour_rdd::Workareas::new(),
             db_native: None,
             db_args: (0, 0),
@@ -526,17 +531,6 @@ impl Vm {
         let statics = if unit == 0 { 0 } else { self.statics.len() };
         self.statics
             .resize(statics + module.static_count as usize, Value::Nil);
-        for (slot, name) in &module.globals {
-            let cell = match self.globals.get(name) {
-                Some(cell) => *cell,
-                None => {
-                    let cell = self.heap.new_cell(Value::Nil);
-                    self.globals.insert(name.clone(), cell);
-                    cell
-                }
-            };
-            self.statics[statics + *slot as usize] = Value::Ref(cell);
-        }
         for (index, function) in module.functions.iter().enumerate() {
             if function.is_static || function.phase != Phase::Call {
                 continue;
@@ -585,7 +579,25 @@ impl Vm {
             statics,
             is_macro: false,
         });
+        self.link_globals(unit);
         unit
+    }
+
+    /// Connects the GLOBAL variables of a unit with those of the others.
+    fn link_globals(&mut self, unit: u32) {
+        let module = Rc::clone(&self.units[unit as usize].module);
+        let statics = self.units[unit as usize].statics;
+        for (slot, name) in &module.globals {
+            let cell = match self.globals.get(name) {
+                Some(cell) => *cell,
+                None => {
+                    let cell = self.heap.new_cell(Value::Nil);
+                    self.globals.insert(name.clone(), cell);
+                    cell
+                }
+            };
+            self.statics[statics + *slot as usize] = Value::Ref(cell);
+        }
     }
 
     /// The function that starts the program: the one set by
@@ -639,7 +651,8 @@ impl Vm {
         result: Result<Value, Unwind>,
         out: &mut dyn Write,
     ) -> Result<Value, Unwind> {
-        let functions = self.phase_functions(Phase::Exit);
+        let mut functions = self.phase_functions(Phase::Exit);
+        functions.extend(self.take_loaded_exits());
         if functions.is_empty() || matches!(result, Err(Unwind::Fatal(_))) {
             return result;
         }
@@ -1206,6 +1219,12 @@ impl Vm {
             }
             if self.overflow {
                 continue;
+            }
+            if self.hrb.has_lost() {
+                if let Err(unwind) = self.unload_lost_modules(out) {
+                    self.unwind(unwind, stop)?;
+                    continue;
+                }
             }
             let frame = self.frames.last().expect("a frame is active");
             let (unit, func, pc) = (frame.unit, frame.func, frame.pc);
@@ -2018,6 +2037,11 @@ impl Vm {
                                 self.stack.push(result);
                             }
                         }
+                    }
+                    // A function runs in the place of Eval(), too.
+                    Some(Value::Func(symbol)) => {
+                        self.stack.remove(start);
+                        return self.call(symbol, argc - 1, out);
                     }
                     _ => {
                         let error = RtError::subst(gen::NOMETHOD, 1004, "EVAL", &self.args(start));

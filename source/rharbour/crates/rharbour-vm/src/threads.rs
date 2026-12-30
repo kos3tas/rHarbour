@@ -290,7 +290,7 @@ impl Threads {
     }
 
     /// Whether another thread than the running one is active.
-    fn others(&self) -> bool {
+    pub(crate) fn others(&self) -> bool {
         self.active.len() > 1
     }
 }
@@ -625,6 +625,28 @@ impl Vm {
             self.threads.initial.push(value);
         }
         self.threads.statics = statics;
+    }
+
+    /// Adds the THREAD STATIC variables of a module loaded at run time; every
+    /// thread starts with their values from now.
+    pub(crate) fn add_thread_statics(&mut self, unit: u32) {
+        let unit = &self.units[unit as usize];
+        let slots = unit.module.thread_statics.iter();
+        for at in slots.map(|slot| unit.statics + *slot as usize).collect::<Vec<_>>() {
+            let value = self.read(&self.statics[at]);
+            let value = self.clone_value(&value);
+            match self.threads.statics.iter().position(|other| *other == at) {
+                Some(index) => self.threads.initial[index] = value,
+                None => {
+                    for index in 0..self.threads.parked.len() {
+                        let own = self.clone_value(&value);
+                        self.threads.parked[index].1.statics.push(own);
+                    }
+                    self.threads.statics.push(at);
+                    self.threads.initial.push(value);
+                }
+            }
+        }
     }
 
     // ----- starting and ending -------------------------------------------

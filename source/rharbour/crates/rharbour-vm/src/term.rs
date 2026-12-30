@@ -134,6 +134,18 @@ impl Vm {
         out: &mut dyn Write,
     ) -> Result<Value, Fault> {
         let symbol = self.symbol(name);
+        self.call_symbol(symbol, args, None, out)
+    }
+
+    /// Calls the function of a symbol; `via` is the native function that
+    /// shows as its caller.
+    pub(crate) fn call_symbol(
+        &mut self,
+        symbol: u32,
+        args: &[Value],
+        via: Option<Rc<str>>,
+        out: &mut dyn Write,
+    ) -> Result<Value, Fault> {
         if let Target::Builtin(builtin) = self.symbols[symbol as usize].target {
             let values: Vec<Value> = args.iter().map(|v| self.heap.deref(v)).collect();
             let mut ctx = Ctx {
@@ -145,13 +157,16 @@ impl Vm {
                 gt: &mut self.gt,
             };
             return builtin(&mut ctx, &values)
-                .map_err(|e| Fault::Error(Box::new(e), Some(Rc::from(name))));
+                .map_err(|e| Fault::Error(Box::new(e), Some(self.symbols[symbol as usize].name.clone())));
         }
         let stop = self.frames.len();
         let height = self.stack.len();
         self.stack.extend_from_slice(args);
         self.call(symbol, args.len(), out)?;
         if self.frames.len() > stop {
+            if via.is_some() {
+                self.frames.last_mut().expect("frame").via = via;
+            }
             Ok(self.execute(out, stop)?)
         } else {
             let result = self.pop();

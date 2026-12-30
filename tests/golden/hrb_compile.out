@@ -1,0 +1,15 @@
+
+pcode.hrb          2 {SOURCE}.prg
+script.prg          2 {SOURCE}.prg
+U
+COMPILER       1001 line:2          2 .F. .F. .F.
+U
+        42
+8AFF
+from file
+         0 .T. from file
+         0 from file
+         1
+exit
+brk
+.F.          2

@@ -56,6 +56,7 @@ A sample is `samples/stock.hbp`. The code is in `crates/rharbour-cli/src/project
 | `-b` | a program with the terminal debugger ([cld.md](cld.md)), `-b-` turns it off |
 | `-gtcgi`, `-gtstd` | a program without a screen; `-gtwin` and `-gttrm` are the default drivers of the system, rHarbour has no others and warns about them |
 | `-hblib` | creates a library `<name>.rbl` instead of a program |
+| `-gh` | creates a [module](modules.md) `<name>.hrb` of each source instead of a program |
 | `-l<name>`, `-L<folder>` | attaches the library `<name>.rbl`; it is looked for in the `-L` folders, then next to the project |
 | `other.hbp` | subproject: it is built first, each one only once |
 | `-hbcontainer` | a project that only builds its subprojects |

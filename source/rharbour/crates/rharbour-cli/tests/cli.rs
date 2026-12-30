@@ -512,3 +512,50 @@ fn programs_run_beside_a_program() {
         text(&output.stderr)
     );
 }
+
+#[test]
+fn modules_are_built_run_and_loaded() {
+    let dir = temp_project(
+        "hrb",
+        &[
+            ("one.prg", "FUNCTION One( x )\n? 'one', x\nRETURN Two()\n"),
+            ("two.prg", "FUNCTION Two()\nRETURN 'two'\n"),
+            (
+                "main.prg",
+                "#include \"hbhrb.ch\"\nPROCEDURE Main( cDir )\nLOCAL pOne, pTwo\n\
+                 pOne := hb_hrbLoad( HB_HRB_BIND_LAZY, cDir + 'one' )\n\
+                 pTwo := hb_hrbLoad( cDir + 'two.hrb' )\n? hb_hrbDo( pOne, 5 )\nRETURN\n",
+            ),
+            ("both.hbp", "-gh -omods/ one.prg two.prg\n"),
+            ("alone.hbp", "-prgflag=-gh -oalone main.prg\n"),
+        ],
+    );
+    let separator = std::path::MAIN_SEPARATOR;
+    let build = |arguments: &[&str]| {
+        let output = bin().arg("build").args(arguments).current_dir(&dir).output().unwrap();
+        assert!(output.status.success(), "{}", text(&output.stderr));
+        assert_eq!(text(&output.stderr), "");
+    };
+    let run = |program: &str, argument: String| {
+        let output = bin()
+            .args(["run", program, "--gt", "CGI", "--", &argument])
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        (text(&output.stdout), text(&output.stderr))
+    };
+    build(&["both.hbp"]);
+    build(&["alone.hbp"]);
+    build(&["one.prg", "two.prg", "-gh", "-o", "out"]);
+    build(&["two.prg", "-gh"]);
+    build(&["two.prg", "-o", "other.hrb"]);
+    let expected = "\none          5\ntwo".to_string();
+    let of_project = run("alone.hrb", format!("mods{separator}"));
+    let of_files = run("main.prg", format!("out{separator}"));
+    let same = std::fs::read(dir.join("two.hrb")).unwrap()
+        == std::fs::read(dir.join("other.hrb")).unwrap();
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(of_project, (expected.clone(), String::new()));
+    assert_eq!(of_files, (expected, String::new()));
+    assert!(same);
+}

@@ -89,6 +89,10 @@ impl Vm {
                 }
                 self.call_block(None, block, &args, out)?
             }
+            (Value::Func(id), name) => match self.function_message(*id, name, start, out)? {
+                Some(value) => value,
+                None => return Err(self.no_method(&object, &message, &args)),
+            },
             (Value::Hash(h), name) => {
                 let h = *h;
                 match (name.strip_prefix('_'), args.len()) {

@@ -87,10 +87,7 @@ impl Vm {
                 Err(RtError::base(gen::NOFUNC, 1001, name, &args[1..]).into())
             }
             Some(Value::String(name, _)) => self.call_named(&upper(name), &raw[1..], out),
-            Some(Value::Func(id)) => {
-                let name = self.symbols[*id as usize].name.clone();
-                self.call_named(&name, &raw[1..], out)
-            }
+            Some(Value::Func(id)) => self.call_symbol(*id, &raw[1..], None, out),
             _ => Err(RtError::arg(3012, "DO", args).into()),
         }
     }
@@ -148,10 +145,7 @@ impl Vm {
                 }
                 self.call_named(&name, &params, out)
             }
-            [Value::Func(id)] => {
-                let name = self.symbols[*id as usize].name.clone();
-                self.call_named(&name, &params, out)
-            }
+            [Value::Func(id)] => self.call_symbol(*id, &params, None, out),
             [Value::Block(block)] => {
                 Ok(self.call_block(Some(Rc::from("EVAL")), *block, &params, out)?)
             }

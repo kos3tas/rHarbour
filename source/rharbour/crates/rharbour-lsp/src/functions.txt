@@ -1586,6 +1586,24 @@ dbRecordIn( nInfo, [nRecord], [xNew] ) -> xInfo | Another name of dbRecordInfo()
 rddRegiste( cDriver, [nType] ) -> NIL | Another name of rddRegister().
 sx_SetTrig( nAction, [cFunction], [cDriver] ) -> cOldFunction | Another name of sx_SetTrigger().
 
+# Modules loaded at run time
+hb_hrbLoad( [nMode], cFile | cModule, [xParam], ... ) -> pModule | Loads a module (.hrb file or the text of one) and runs its INIT procedures with the parameters; nMode is one of HB_HRB_BIND_* of hbhrb.ch.
+hb_hrbDo( pModule, [xParam], ... ) -> xResult | Calls the first function of a loaded module.
+hb_hrbRun( [nMode], cFile | cModule, [xParam], ... ) -> xResult | Loads a module, calls its first function and unloads it.
+hb_hrbUnload( pModule ) -> NIL | Runs the EXIT procedures of a module and removes its functions.
+hb_hrbGetFunSym( pModule, cName ) -> xFunction | A function of a module, also a STATIC one, for `:exec()`, Do() or Eval(); NIL when there is none.
+hb_hrbGetFunList( pModule, [nType] ) -> aNames | Names of the functions of a module; nType is a sum of HB_HRB_FUNC_* of hbhrb.ch.
+hb_hrbSignature() -> cSignature | The first four bytes of every module.
+hb_compileFromBuf( cSource, [lErrors], [hHeaders], cCompiler, [cOption], ... ) -> cModule | Compiles a source text to a module for hb_hrbLoad(); NIL after an error, with lErrors a run-time error.
+hb_compileBuf( [lErrors], [hHeaders], cCompiler, cFile, [cOption], ... ) -> cModule | Compiles a source file to a module for hb_hrbLoad(); NIL after an error.
+hb_compile( [lErrors], [hHeaders], cCompiler, cFile, [cOption], ... ) -> nExitCode | Compiles source files and with the option `-gh` writes their .hrb files; 0 after success.
+__hrbRun( cFile | cModule, [xParam], ... ) -> lLoaded | Loads a module, calls its first function and unloads it.
+__hrbLoad( cFile | cModule, [xParam], ... ) -> pModule | hb_hrbLoad().
+__hrbDo( pModule, [xParam], ... ) -> xResult | hb_hrbDo().
+__hrbUnload( pModule ) -> NIL | hb_hrbUnload().
+__hrbGetFu( pModule, cName ) -> xFunction | A function of a module for __hrbDoFu().
+__hrbDoFu( xFunction, [xParam], ... ) -> xResult | Calls a function given by __hrbGetFu().
+
 # Threads
 hb_threadStart( [nAttributes], xStart, [xParam], ... ) -> pThread | Starts a function (`@Name()`, a name or a codeblock) in a new thread; the attributes HB_THREAD_* of hbthread.ch say which memory variables it gets.
 hb_threadSelf() -> pThread | The running thread.

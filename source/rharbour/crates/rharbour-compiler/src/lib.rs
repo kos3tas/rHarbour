@@ -6,8 +6,12 @@
 //! STATIC variables: every name is a PRIVATE/PUBLIC variable or a
 //! function.
 
+mod dynamic;
+
+pub use dynamic::compile_modules;
+
 use rharbour_bytecode::{MacroKind, MacroUnit};
-use rharbour_diagnostics::Diagnostics;
+use rharbour_diagnostics::{Diagnostic, Diagnostics};
 use rharbour_lexer::TokenStream;
 use rharbour_source::{SourceMap, Span};
 use rharbour_syntax::ast;
@@ -234,6 +238,44 @@ fn compile_library_source(name: &str, text: &str) -> rharbour_bytecode::Module {
         panic!("library {name}: {e}");
     }
     module
+}
+
+/// Compiles preprocessed source text. `None` when there are errors, which are
+/// among the diagnostics; the second value is for [`debug_info`].
+pub fn compile_tokens(
+    sources: &SourceMap,
+    stream: &TokenStream,
+    stem: &str,
+    file_name: &str,
+    diagnostics: &mut Diagnostics,
+) -> Option<(rharbour_bytecode::Module, rharbour_sema::hir::Program)> {
+    let ast = rharbour_syntax::parse(sources, stream, stem, diagnostics);
+    let hir = rharbour_sema::analyze(sources, &ast, diagnostics);
+    if diagnostics.has_errors() {
+        return None;
+    }
+    let program = rharbour_ir::lower(&hir);
+    for function in &program.functions {
+        let problems = rharbour_ir::validate(function);
+        if !problems.is_empty() {
+            let mut diagnostic = Diagnostic::error(
+                "E9001",
+                format!("internal compiler error: invalid IR in {}", function.name),
+            );
+            for problem in problems {
+                diagnostic = diagnostic.with_note(problem);
+            }
+            diagnostics.push(diagnostic);
+            return None;
+        }
+    }
+    let module = rharbour_bytecode::generate(&program, file_name);
+    if let Err(e) = rharbour_bytecode::verify(&module) {
+        let message = format!("internal compiler error: {e}");
+        diagnostics.push(Diagnostic::error("E9002", message));
+        return None;
+    }
+    Some((module, hir))
 }
 
 /// What a debugger needs to know about a module compiled from `program`.

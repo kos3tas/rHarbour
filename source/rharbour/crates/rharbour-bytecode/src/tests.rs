@@ -104,3 +104,15 @@ fn verifier_rejects_bad_code() {
         .message
         .contains("left on the stack"));
 }
+
+#[test]
+fn hrb_modules_have_the_signature_of_harbour() {
+    let module = compile(SAMPLE);
+    let bytes = encode_hrb(&module);
+    assert!(is_hrb(&bytes) && !is_hrb(&encode(&module)));
+    assert_eq!(decode_hrb(&bytes).unwrap(), module);
+    assert_eq!(decode_hrb(&bytes[..5]), Err(FormatError::Truncated));
+    assert_eq!(decode_hrb(b"\xC0HRB\x02\x00rest"), Err(FormatError::OtherCompiler));
+    assert_eq!(decode_hrb(b"\xC0HRB\x00\x00rest"), Err(FormatError::BadMagic));
+    assert_eq!(decode_hrb(b"text"), Err(FormatError::BadMagic));
+}

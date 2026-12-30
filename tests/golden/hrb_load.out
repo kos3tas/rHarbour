@@ -1,0 +1,13 @@
+init exit init exit 
+again:          1          1
+overload: second second programinit init 
+two:          1          2          3exit 
+one:          1          2exit .F.
+library: own [ x] CENTER
+        10 TTHING private 1         16          6          5 helper! global
+        20 TTHING private 2         26          6          5 helper! global
+sum:       6000
+xHarbour: .T.         3          4
+        32       9995 Module of another compiler (Harbour or xHarbour); compile its source with rHarbour
+P
+exit once

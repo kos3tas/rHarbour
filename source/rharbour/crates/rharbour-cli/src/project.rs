@@ -34,6 +34,8 @@ pub enum Kind {
     Program,
     /// `-hblib`: compiled modules in one file for `-l<name>`.
     Library,
+    /// `-gh`: a `.hrb` module of each source.
+    Modules,
     /// `-hbcontainer`: only builds the projects it refers to.
     Container,
 }
@@ -677,7 +679,8 @@ impl Loader {
                 "is ignored: rHarbour does not have this mode of the Harbour compiler",
             ),
             b'p' | b's' | b'j' => ignored(state, "is ignored: no such output"),
-            b'g' if lower.starts_with("gh") => ignored(state, "is ignored: no such output"),
+            // As in hbmk2, whatever the project makes otherwise.
+            b'g' if lower.starts_with("gh") => state.kind = Some(Kind::Modules),
             b'b' if matches!(&option[1..], "" | "+" | "-") => state.debugger = &option[1..] != "-",
             // Warnings, line numbers, output format.
             b'b' | b'e' | b'g' | b'l' | b'm' | b'n' | b'q' | b'r' | b'w' => {}
@@ -1135,6 +1138,7 @@ fn target_type(state: &State) -> &'static str {
     match state.kind {
         None | Some(Kind::Program) => "hbexe",
         Some(Kind::Library) => "hblib",
+        Some(Kind::Modules) => "hbhrb",
         Some(Kind::Container) => "hbcontainer",
     }
 }
@@ -1244,7 +1248,8 @@ fn finish(state: State) -> Result<Target, String> {
             state.left_out.join(", ")
         ));
     }
-    let name = state.output_name.unwrap_or_else(|| {
+    let folder_only = kind == Kind::Modules && state.sources.len() > 1;
+    let name = state.output_name.filter(|_| !folder_only).unwrap_or_else(|| {
         state
             .sources
             .first()
@@ -1258,7 +1263,11 @@ fn finish(state: State) -> Result<Target, String> {
     push_new(&mut include_paths, folder.clone());
     Ok(Target {
         kind,
-        output: state.output_dir.unwrap_or_else(|| folder.clone()).join(name),
+        output: match state.output_dir.unwrap_or_else(|| folder.clone()) {
+            // More modules go to a folder under the names of their sources.
+            output if folder_only => output,
+            output => output.join(name),
+        },
         sources: state.sources,
         headers: state.headers,
         include_paths,

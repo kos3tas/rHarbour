@@ -10,6 +10,7 @@ rharbour <command> <file> [more files] [options] [-- program arguments]
 | --- | --- |
 | `rharbour run <file.prg>` | compiles the program in memory and runs it |
 | `rharbour run <file.rbc>` | runs finished bytecode |
+| `rharbour run <file.hrb>` | runs a [module](modules.md) |
 | `rharbour build <file.prg>` | creates an executable next to the source |
 | `rharbour build <project.hbp>` | builds a project of `hbmk2`, see [Building and projects](building.md) |
 | `rharbour cld <file.prg>` | runs the program in the [terminal debugger](cld.md) |
@@ -25,7 +26,8 @@ Several `.prg` files after the first one are linked to the program: `rharbour bu
 
 | Option | Meaning |
 | --- | --- |
-| `-o <file>` | name of the result of `build`; with the extension `.rbc` only bytecode is written |
+| `-o <file>` | name of the result of `build`; with the extension `.rbc` only bytecode is written, with `.hrb` a [module](modules.md) |
+| `-gh` | `build` makes a [module](modules.md) `<name>.hrb` of each source instead of a program; `-o` names the file, or the folder for several sources |
 | `-I <folder>` | also search this folder for `#include` files, may be repeated |
 | `-D <name>[=<value>]` | defines a name for the preprocessor, may be repeated |
 | `-b` | adds the terminal debugger to the program; `AltD()` or Alt+D opens it |

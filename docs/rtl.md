@@ -60,6 +60,7 @@ RTL functions live in the crate `rharbour-runtime` (`src/rtl/*.rs`); functions t
 | `rtl/zip.rs`, `rtl/digest.rs` | compression in memory (`hb_ZCompress`, `hb_ZUncompress`, `hb_gzCompress`, `HB_Compress`, `HB_Uncompress`…) and checksums (`hb_CRC16`, `hb_CRC32`, `hb_CRC`, `hb_CRCCT`, `hb_Adler32`) |
 | `rtl/system.rs` | `hb_SetEnv`, `SetEnv`, `hb_UserName`, `hb_UserLang`, `hb_osCPU`, `hb_osIsWin*`, `hb_Version`, `hb_RandStr`, `hb_RandInt`, `hb_RandNum`, `hb_CmdLine`, `hb_ACmdLine` and others |
 | `rharbour-vm/src/exec.rs` | `HB_ExecFromArray`, `hb_IsFunction`, `hb_ForNext`, `RAScan`, `hb_WAEval`, `hb_FieldGet`, `hb_FieldPut`; in `rtl/array.rs` `ASplice`, `ARemove`, `AMerge`, `HB_AIns` |
+| `rharbour-vm/src/hrb.rs` | loaded modules and the compiler at run time: `hb_hrb*`, `__hrb*`, `hb_compile`, `hb_compileBuf`, `hb_compileFromBuf`, see [modules.md](modules.md) |
 | `rharbour-compiler/lib/convert.prg` | `CStr`, `CStrToVal`, `ValToPrg`, `ValToPrgExp`, `PrgExpToVal`, `ValToArray`, `ValToBlock`, `ValToCharacter`, `ValToDate`, `ValToHash`, `ValToLogical`, `ValToNumber`, `ValToType`, `HB_DeserialNext`, `hb_Alert` |
 | `rharbour-compiler/lib/ini.prg` | INI files: `hb_iniNew`, `hb_iniRead`, `hb_iniReadStr`, `hb_iniWrite`, `hb_iniWriteStr`, `hb_iniSetComment` (Harbour), `HB_ReadIni`, `HB_WriteIni`, `HB_SetIniComment` (xHarbour) |
 | `rtl/keys.rs`, `gt/ext.rs` | Harbour keys: `hb_keyCode`, `hb_keyChar`, `hb_keyStd`, `hb_keyMod`, `hb_keyVal`, `hb_keyExt`, `hb_keyClear`, `hb_keyIns`, `hb_keyLast`, `hb_keyNext`, `hb_keySetLast`; `hb_SetKey*` is in `rharbour-vm/src/term.rs` |
@@ -330,5 +331,5 @@ Left out: XML (`TXml*`), `Win32Prn`, `Win32Bmp` and graphics, C structures, Wind
 
 - A one-character string as a number works with `+`, `++`, `--` and in function arguments. xHarbour also accepts it with `*`, `/`, `-`, `%` and `**` (`"a" * 2` = 194), where rHarbour reports an error.
 - Assignment to a character of a string, constant folding.
-- From the Harbour core: HRB, `hb_socket*()`, translations (`hb_i18n_Set()` and others), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_langNew()`, the profiler and internal functions with `__`.
+- From the Harbour core: `hb_socket*()`, translations (`hb_i18n_Set()` and others), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_langNew()`, the profiler and internal functions with `__`.
 - Only a small part of the hbwin library is available; XML and other parts listed under L16 are missing from xhb, and nothing from hbmisc and other add-ons is available.

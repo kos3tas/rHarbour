@@ -1,0 +1,97 @@
+
+C .T.          4
+--- run
+INIT 2          2 a          2
+INIT 1          2 a
+Start          2 a          2 START HB_HRBRUN MAIN        100          2
+EXIT 1          0        100
+EXIT 2
+result
+public after run: .F.
+--- load and do
+INIT 2          2 init arg          7
+INIT 1          2 init arg
+P .T. .F.
+Start          1 x NIL START HB_HRBDO MAIN        100          2
+result
+Start          2 y          5 START HB_HRBDO MAIN        100          2
+result
+       301        401
+statics        101        102
+--- lists
+all     COUNTER HB_NTOS LEN MAKEBLOCK PCOUNT PROCNAME PUB1 QOUT START STAT1 TWO VAL
+public  COUNTER MAKEBLOCK PUB1 START TWO
+static  STAT1
+local   COUNTER MAKEBLOCK PUB1 START STAT1 TWO
+extern  HB_NTOS LEN PCOUNT PROCNAME QOUT VAL
+--- symbols
+.T.       1001       1101       1201
+.T. STAT1       1000       1100       1200
+U U
+.T.
+--- unload
+       212
+EXIT 1          0        102
+EXIT 2
+.F. .F.
+BASE 1 6104 [Argument error] [HB_HRBDO] [] A .F. .F. .F.
+BASE 12 1001 [Undefined function] [PUB1] [] A .F. .F. .T.
+--- file
+INIT 2          0 NIL NIL
+INIT 1          0 NIL
+Start          0 NIL NIL START HB_HRBDO MAIN        102          2
+       101        102 result
+EXIT 1          0        102
+EXIT 2
+let go .F.
+INIT 2          1 by name NIL
+INIT 1          1 by name
+Start          1 by name NIL START HB_HRBRUN MAIN        100          2
+EXIT 1          0        100
+EXIT 2
+result
+--- binding
+mode 0 program's .T. program's program's
+public  MSG2
+static 
+program's
+no error
+.F.
+mode 1 program's .F. module's
+public 
+static  MSG2 SHARED
+program's
+no error
+.F.
+mode 3 program's .F. module's
+public 
+static  MSG2 SHARED
+program's
+no error
+.F.
+mode 2 module's .T. module's module's
+public  MSG2 SHARED
+static 
+.F.
+--- lazy
+BASE 1 6101 [Unknown or unregistered function symbol] [LAZY2] [] U .F. .F. .F.
+BASE 12 1001 [Undefined function] [LAZY2] [] A .F. .F. .T.
+        42
+--- errors
+BASE 1 9998 [Argument error] [HB_HRBLOAD] [] U .F. .F. .F.
+BASE 1 6103 [Argument error] [HB_HRBRUN] [] U .F. .F. .F.
+BASE 1 6104 [Argument error] [HB_HRBDO] [] A .F. .F. .F.
+BASE 1 6105 [Argument error] [HB_HRBUNLOAD] [] A .F. .F. .F.
+BASE 1 6106 [Argument error] [HB_HRBGETFUNSYM] [] A .F. .F. .F.
+BASE 1 6107 [Argument error] [HB_HRBGETFUNLIST] [] A .F. .F. .F.
+BASE 21 6102 [Open error] [] [missing.hrb] U .T. .T. .F.
+BASE 21 6102 [Open error] [] [missing] U .T. .T. .F.
+BASE 32 9995 [Corruption detected] [HB_HRBLOAD] [] U .F. .F. .F.
+BASE 32 9995 [Corruption detected] [HB_HRBLOAD] [] U .F. .F. .F.
+BASE 32 9997 [Corruption detected] [HB_HRBLOAD] [] U .F. .F. .F.
+--- program end
+INIT 2          0 NIL NIL
+INIT 1          0 NIL
+loaded
+EXIT 1          0        100
+EXIT 2

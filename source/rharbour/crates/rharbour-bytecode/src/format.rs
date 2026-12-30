@@ -17,6 +17,8 @@
 //!   for each function: u32 file, u8 hidden, u32 slot count, str names
 //!   u32 count of statics, then each: str name, str function (empty: none)
 //! ```
+//! A `.hrb` module is the signature `C0 "HRB"`, u16 0x4852 and then the same.
+//!
 //! `str` is a u32 length followed by UTF-8 bytes. An instruction is a one
 //! byte opcode followed by its operands.
 
@@ -25,6 +27,13 @@ use std::fmt;
 
 pub const MAGIC: &[u8; 4] = b"RHBC";
 pub const FORMAT_VERSION: u16 = 13;
+
+/// The first bytes of a module for `hb_hrbLoad()` (`hb_hrbSignature()`),
+/// the same as in Harbour.
+pub const HRB_SIGNATURE: &[u8; 4] = b"\xC0HRB";
+/// The version behind the signature. Harbour writes 2 and its own
+/// instructions, which rHarbour cannot run.
+const HRB_VERSION: u16 = 0x4852;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
@@ -35,6 +44,8 @@ pub enum FormatError {
     BadUtf8,
     BadDebugInfo,
     TrailingBytes,
+    /// A `.hrb` file with the instructions of Harbour or xHarbour.
+    OtherCompiler,
 }
 
 impl fmt::Display for FormatError {
@@ -47,6 +58,10 @@ impl fmt::Display for FormatError {
                     "unsupported bytecode format version {v} (expected {FORMAT_VERSION})"
                 )
             }
+            FormatError::OtherCompiler => write!(
+                f,
+                "module of another compiler (Harbour or xHarbour); compile its source with rHarbour"
+            ),
             FormatError::Truncated => write!(f, "bytecode file is truncated"),
             FormatError::BadOpcode { offset, opcode } => {
                 write!(f, "invalid opcode 0x{opcode:02X} at offset {offset}")
@@ -175,6 +190,33 @@ impl Writer {
 }
 
 /// Serializes a module.
+/// Whether data start like a module of `hb_hrbLoad()`.
+pub fn is_hrb(data: &[u8]) -> bool {
+    data.len() > HRB_SIGNATURE.len() && data.starts_with(HRB_SIGNATURE)
+}
+
+/// A `.hrb` file: the signature, a version and the `.rbc` format.
+pub fn encode_hrb(module: &Module) -> Vec<u8> {
+    let mut data = HRB_SIGNATURE.to_vec();
+    data.extend(HRB_VERSION.to_le_bytes());
+    data.extend(encode(module));
+    data
+}
+
+/// Reads a `.hrb` file.
+pub fn decode_hrb(data: &[u8]) -> Result<Module, FormatError> {
+    if !is_hrb(data) {
+        return Err(FormatError::BadMagic);
+    }
+    let rest = &data[HRB_SIGNATURE.len()..];
+    let version = rest.get(..2).ok_or(FormatError::Truncated)?;
+    match u16::from_le_bytes([version[0], version[1]]) {
+        HRB_VERSION => decode(&rest[2..]),
+        0 => Err(FormatError::BadMagic),
+        _ => Err(FormatError::OtherCompiler),
+    }
+}
+
 pub fn encode(module: &Module) -> Vec<u8> {
     use opcode::*;
     let mut w = Writer(Vec::new());

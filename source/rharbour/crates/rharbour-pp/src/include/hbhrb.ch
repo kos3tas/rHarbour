@@ -1,5 +1,5 @@
 /*
- * hbhrb.ch – flags of hb_hrbLoad() and hb_hrbGetFunList(). Loading modules is not available yet.
+ * hbhrb.ch – flags of hb_hrbLoad() and hb_hrbGetFunList().
  * Part of rHarbour.
  */
 

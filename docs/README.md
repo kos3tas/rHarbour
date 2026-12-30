@@ -21,6 +21,7 @@ The same documents together with a list of all commands, functions and classes a
 | [classes.md](classes.md) | Classes M9: class engine, `hbclass.ch`, the `HBClass`/`HBObject` library, differences. |
 | [rdd.md](rdd.md) | Databases M7: RDD, work areas, aliases, `FIELD`, the DBF format, errors, differences. |
 | [pscript.md](pscript.md) | Printing with the `PS*` functions (a PageScript 32 replacement): devices, PDF, units, differences. |
+| [modules.md](modules.md) | Modules loaded at run time: `.hrb` files, `hb_hrbLoad()`, `hb_compileFromBuf()`. |
 | [threads.md](threads.md) | Threads, mutexes, messages between threads, tables in threads. |
 | [network.md](network.md) | `hb_inet*` sockets, TLS encryption and the TIP library (mail, HTTP, FTP). |
 | [dll-ole.md](dll-ole.md) | Calling functions in DLL and `.so` libraries, OLE (Excel, Word, ADO), `FOR EACH` over objects, differences. |

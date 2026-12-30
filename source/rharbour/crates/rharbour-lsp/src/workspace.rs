@@ -312,11 +312,13 @@ impl Workspace {
                 include_paths: project.include_paths.clone(),
                 defines: project.defines.clone(),
                 headers: project.headers.clone(),
+                texts: Vec::new(),
             },
             None => rharbour_pp::Options {
                 include_paths: self.settings.include_paths.clone(),
                 defines: self.settings.defines.clone(),
                 headers: Vec::new(),
+                texts: Vec::new(),
             },
         }
     }

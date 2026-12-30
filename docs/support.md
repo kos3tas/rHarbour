@@ -10,7 +10,7 @@ State of version `0.2.0`, 30 December 2026.
 | --- | --- |
 | CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. The graphic mode of 5.3 is missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
 | xHarbour | The primary profile, behaviour is checked against its sources. Missing: XML and C code in PRG. |
-| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: `.hrb` modules, `hb_socket*()` and C code in PRG. |
+| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: `hb_socket*()` and C code in PRG. |
 
 A missing function is not an error: `rharbour build` lists it with the place where it is called and the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
 
@@ -44,6 +44,7 @@ Public names in the original library that rHarbour knows. It says that the funct
 | preprocessor with `#command`, `#translate`, `#define` | [Preprocessor](preprocessor.md) |
 | abbreviated keywords, sources in national code pages | [Code pages](code-pages.md) |
 | names of days and months, messages and errors in 39 languages: `hb_langSelect()` | [Languages of messages](languages.md) |
+| modules loaded at run time (`.hrb`) and the compiler inside a program: `hb_hrbLoad()`, `hb_compileFromBuf()`; files made by Harbour itself cannot be loaded | [Modules](modules.md) |
 
 ### Syntax of Harbour and xHarbour
 
@@ -89,7 +90,6 @@ What is missing from the core of Harbour and xHarbour:
 
 | Group | Names |
 | --- | --- |
-| Loading compiled modules | `hb_hrb*()`, `__hrb*()` |
 | Low-level sockets | `hb_socket*()`; `hb_inet*()` and TIP are available |
 | Virtual file system | file systems other than the disk (`mem:`, `net:`), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`; the other `hb_vf*()` are available |
 | Compressed files | `hb_gz*()` on files; compression in memory is available |

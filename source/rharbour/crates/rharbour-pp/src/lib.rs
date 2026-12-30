@@ -120,6 +120,9 @@ pub struct Options {
     /// Header files read before every source, after the built-in `std.ch`
     /// (`-u+<file>` of the Harbour compiler).
     pub headers: Vec<PathBuf>,
+    /// Headers kept in memory, name and text, used when no file of the name
+    /// is found.
+    pub texts: Vec<(String, String)>,
 }
 
 #[derive(Debug, Default)]
@@ -162,7 +165,16 @@ pub fn preprocess(
     let std_id = pp.sources.add("std.ch", STD_CH);
     pp.file(std_id);
     for path in &options.headers {
-        match pp.sources.load(path) {
+        let name = path.to_string_lossy();
+        let text = match pp.header_text(&name) {
+            Some(text) if !path.is_file() => Some(text.to_string()),
+            _ => None,
+        };
+        let loaded = match text {
+            Some(text) => Ok(pp.sources.add(&*name, text)),
+            None => pp.sources.load(path),
+        };
+        match loaded {
             Ok(id) => pp.file(id),
             Err(e) => pp.diags.push(Diagnostic::error("E0001", e.to_string())),
         }
@@ -818,6 +830,10 @@ impl Pp<'_> {
                 // Already built in; including it again changes nothing.
                 return;
             }
+            None if self.header_text(&name).is_some() => {
+                let text = self.header_text(&name).unwrap_or_default().to_string();
+                self.sources.add(&name, text)
+            }
             None => match builtin_header(&name) {
                 Some((header, text)) => self.sources.add(header, text),
                 None => {
@@ -830,6 +846,12 @@ impl Pp<'_> {
         self.depth += 1;
         self.file(new_id);
         self.depth -= 1;
+    }
+
+    /// A header kept in memory ([`Options::texts`]).
+    fn header_text(&self, name: &str) -> Option<&str> {
+        let mut texts = self.options.texts.iter();
+        texts.find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, text)| text.as_str())
     }
 
     fn find_include(&self, id: FileId, name: &str) -> Option<PathBuf> {

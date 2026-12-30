@@ -201,7 +201,7 @@ impl SourceEncoding {
         Self { high }
     }
 
-    fn decode(&self, bytes: &[u8]) -> String {
+    pub fn decode(&self, bytes: &[u8]) -> String {
         bytes
             .iter()
             .map(|&b| {
