@@ -1392,6 +1392,34 @@ hb_CompressBufLen( nLength ) -> nLength | Length of a buffer for hb_Compress().
 hb_CompressError() -> nResult | Result code of the last hb_Compress() or hb_Uncompress().
 hb_CompressErrorDesc( nResult ) -> cText | Text of a result code.
 
+# ZIP archives step by step
+hb_zipOpen( cFileName, [nMode], [@cComment] ) -> hZip | Opens a ZIP archive for writing (HB_ZIP_OPEN_* in hbmzip.ch), NIL when it fails.
+hb_zipClose( hZip, [cComment] ) -> nResult | Writes the list of files and closes the archive.
+hb_zipFileCreate( hZip, cName, dDate | tDateTime, [cTime], [nInternalAttr], [nExternalAttr], [nMethod], [nLevel], [cPassword], [nCRC32], [cComment], [lUnicode], [nSize] ) -> nResult | Starts a file in the archive.
+hb_zipFileWrite( hZip, cData, [nLength] ) -> nResult | Writes data of the started file.
+hb_zipFileClose( hZip ) -> nResult | Ends the started file.
+hb_zipStoreFile( hZip, cFileName, [cName], [cPassword], [cComment], [lUnicode] ) -> nResult | Packs a whole file.
+hb_zipStoreFileHandle( hZip, nHandle, cName, [cPassword], [cComment], [lUnicode] ) -> nResult | Packs an open file.
+hb_zipStoreFileMem( hZip, cData, cName, [cPassword], [cComment], [lUnicode] ) -> nResult | Packs a string as a file.
+hb_zipFileCRC32( cFileName ) -> nCRC | CRC-32 of a file, 0 when it cannot be read.
+hb_zipDeleteFile( cFileName, cMask ) -> nResult | Deletes files from an archive.
+hb_zipErrorStr( nResult ) -> cText | Name of a result code of hb_zip*().
+hb_unzipOpen( cFileName ) -> hUnzip | Opens a ZIP archive for reading, NIL when it is not one.
+hb_unzipClose( hUnzip ) -> nResult | Closes the archive.
+hb_unzipGlobalInfo( hUnzip, [@nFiles], [@cComment] ) -> nResult | Number of files and the comment of the archive.
+hb_unzipFileFirst( hUnzip ) -> nResult | Goes to the first file.
+hb_unzipFileNext( hUnzip ) -> nResult | Goes to the next file, UNZ_END_OF_LIST_OF_FILE after the last one.
+hb_unzipFilePos( hUnzip ) -> nPosition | Position of the file for hb_unzipFileGoto().
+hb_unzipFileGoto( hUnzip, nPosition ) -> nResult | Goes to the file at a position.
+hb_unzipFileInfo( hUnzip, [@cName], [@tDateTime], [@cTime], [@nInternalAttr], [@nExternalAttr], [@nMethod], [@nSize], [@nPackedSize], [@lCrypted], [@cComment], [@nCRC] ) -> nResult | What the archive knows about the file.
+hb_unzipFileOpen( hUnzip, [cPassword] ) -> nResult | Opens the file for reading.
+hb_unzipFileRead( hUnzip, @cBuffer, [nLength] ) -> nRead | Reads a piece of the open file, 0 at its end, a negative result code when it fails.
+hb_unzipFileClose( hUnzip ) -> nResult | Closes the file, UNZ_CRCERROR when its data are damaged.
+hb_unzipExtractCurrentFile( hUnzip, [cFileName], [cPassword] ) -> nResult | Unpacks the file with its folders, time and attributes.
+hb_unzipExtractCurrentFileToHandle( hUnzip, nHandle, [cPassword] ) -> nResult | Unpacks the file to an open file.
+hb_unzipExtractCurrentFileToMem( hUnzip, [cPassword], @cData ) -> nResult | Unpacks the file to a string.
+hb_unzipErrorStr( nResult ) -> cText | Name of a result code of hb_unzip*().
+
 # Harbour: program and system
 hb_i18n_gettext( cText, [cContext] ) -> cText | The text itself; translations are not loaded.
 hb_i18n_ngettext( nCount, aTexts, [cContext] ) -> cText | Singular or plural of a text for a number.

@@ -40,6 +40,7 @@ These files contain parts of their sources, changed for rHarbour in 2026. The na
 | `source/rharbour/crates/rharbour-compiler/lib/xhblog.prg` | xHarbour: `source/rtl/hblog.prg` |
 | `source/rharbour/crates/rharbour-compiler/lib/xhbstream.prg` | xHarbour: `source/rtl/stream.prg` |
 | `source/rharbour/crates/rharbour-compiler/lib/xhbtable.prg` | xHarbour: `source/rtl/ttable.prg` |
+| `source/rharbour/crates/rharbour-compiler/lib/ziparc.prg` | Harbour: `contrib/hbziparc/ziparc.prg` |
 | `source/rharbour/crates/rharbour-pp/src/include/button.ch` | xHarbour: `include/button.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/cgi.ch` | xHarbour: `source/cgi/include/cgi.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/color.ch` | xHarbour: `include/color.ch` |
@@ -57,6 +58,7 @@ These files contain parts of their sources, changed for rHarbour in 2026. The na
 | `source/rharbour/crates/rharbour-pp/src/include/hblang.ch` | Harbour: `include/hblang.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/hblog.ch` | xHarbour: `include/hblog.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/hblogdef.ch` | xHarbour: `include/hblogdef.ch` |
+| `source/rharbour/crates/rharbour-pp/src/include/hbmzip.ch` | Harbour: `contrib/hbmzip/hbmzip.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/hbole.ch` | Harbour: `contrib/hbwin/hbole.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/hboo.ch` | xHarbour: `include/hboo.ch` |
 | `source/rharbour/crates/rharbour-pp/src/include/hbsix.ch` | xHarbour: `include/hbsix.ch` |

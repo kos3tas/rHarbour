@@ -623,7 +623,7 @@ fn hb_fsetdatetime(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// A local date and time of day as the time of a file.
-fn file_time(julian: Option<i32>, millis: Option<i32>) -> Option<std::time::SystemTime> {
+pub(super) fn file_time(julian: Option<i32>, millis: Option<i32>) -> Option<std::time::SystemTime> {
     let (year, month, day, now) = crate::clock::local_now();
     let (year, month, day) = julian.map_or((year, month, day), |j| {
         let (y, m, d) = date::decode(j);

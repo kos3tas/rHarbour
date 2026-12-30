@@ -1,0 +1,113 @@
+
+-- hb_ZipFile
+   a.txt          1
+   b.dat          2
+.T.
+.T.          2 .F.
+        32768      80000
+        65536      80000
+        80000      80000
+            8          8
+{"a.txt", "b.dat"}
+a.txt      80000          8 .T. .T. 20260102030406000 03:04:06 0062D8D2 .F. U
+b.dat          8          8 .T. .T. 19991231235958000 23:59:58 77E21471 .F. U
+.T. {"a.txt", "b.dat", "empty.txt"}
+.T.          4
+.T. {"c.txt"}
+.F.
+-- comment
+A remark
+A remark          4
+[]          0 {}
+-- hb_UnzipFile
+   a.txt          1
+   b.dat          2
+   empty.txt          3
+   c.txt          4
+.T.
+.T. .T.
+         0 in a folder
+.T. 20260102030406000
+.T. 19991231235958000
+.T. .T. .T.
+.T. .F.
+.T. .T. .F.
+-- hb_ZipDeleteFiles
+.T. {"b.dat", "empty.txt", "c.txt"} A remark
+.F.          3
+.T. in a folder
+.T. .F.
+         0 .F. .F.
+-- passwords
+.T. .T.
+.T. .T. .T.
+-- step by step
+P .F.
+      -102       -102
+         0
+         0          0
+         0
+         0          0
+      -102
+         0
+         0          2 all
+         0
+         0
+one.txt 20261224183020000 18:30:20          1 81B60020          0         12 .T. .F. note 1288379315
+         0
+dir/two.txt 20250630120102000 12:01:02          1 81B60021          8         60 .T. .F. NIL 1287109812
+         0          0 dir/two.txt
+         0       -102       -102
+         0
+         8 [first se]
+         4 [cond]
+         0          0
+         0          3          0
+         0
+all          0          0          0
+{"one.txt", "dir/two.txt", "three.txt"} all
+         0          0 program 
+{"b.dat"} .T. .T.
+NIL NIL NIL NIL
+-- whole files
+         0          0
+         0       -200          0
+         0 .T.
+         0
+a.txt      80000 .F. .F. 20260102030406000
+sub/d.txt         11 .T. .F.          0 in a folder
+c.txt         11 .F. .F. 
+sub          0 .F. .T. 
+deep/er/b.dat          8 .F. .F. 19800101000000000         0 .T.         0 .T. .T.
+         0 {"a.txt", "sub/d.txt", "sub", "deep/er/b.dat"}
+        -1         -1
+6478034 0
+-- codes and errors
+        -7 ZIP_UNKNOWN_-7 UNZ_UNKNOWN_-7
+        -6 Z_VERSION_ERROR Z_VERSION_ERROR
+        -5 Z_BUF_ERROR Z_BUF_ERROR
+        -4 Z_MEM_ERROR Z_MEM_ERROR
+        -3 Z_DATA_ERROR Z_DATA_ERROR
+        -2 Z_STREAM_ERROR Z_STREAM_ERROR
+        -1 Z_ERRNO Z_ERRNO
+         0 ZIP_OK UNZ_OK
+         1 Z_STREAM_END Z_STREAM_END
+         2 Z_NEED_DICT Z_NEED_DICT
+         3 ZIP_UNKNOWN_3 UNZ_UNKNOWN_3
+      -106 ZIP_UNKNOWN_-106 UNZ_UNKNOWN_-106
+      -105 ZIP_UNKNOWN_-105 UNZ_CRCERROR
+      -104 ZIP_INTERNALERROR UNZ_INTERNALERROR
+      -103 ZIP_BADZIPFILE UNZ_BADZIPFILE
+      -102 ZIP_PARAMERROR UNZ_PARAMERROR
+      -101 ZIP_UNKNOWN_-101 UNZ_UNKNOWN_-101
+      -100 ZIP_UNKNOWN_-100 UNZ_END_OF_LIST_OF_FILE
+       -99 ZIP_UNKNOWN_-99 UNZ_UNKNOWN_-99
+ZIP_INVALID UNZ_INVALID
+BASE       3012 HB_ZIPCLOSE
+BASE       3012 HB_ZIPOPEN
+BASE       3012 HB_ZIPFILECLOSE
+BASE       3012 HB_UNZIPFILEFIRST
+BASE       3012 HB_ZIPFILECREATE
+BASE       3012 HB_UNZIPFILEREAD
+BASE       3012 HB_ZIPDELETEFILE
+{}          0         22

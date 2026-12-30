@@ -94,6 +94,7 @@ const BUILTIN_HEADERS: &[(&str, &str)] = &[
     ("hbsetup.ch", include_str!("include/hbsetup.ch")),
     ("hbsix.ch", include_str!("include/hbsix.ch")),
     ("hbver.ch", include_str!("include/hbver.ch")),
+    ("hbmzip.ch", include_str!("include/hbmzip.ch")),
     ("hbzlib.ch", include_str!("include/hbzlib.ch")),
     ("rddsys.ch", include_str!("include/rddsys.ch")),
 ];

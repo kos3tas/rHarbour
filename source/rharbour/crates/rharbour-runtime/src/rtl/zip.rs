@@ -1,6 +1,6 @@
 //! Compression in memory: `hb_ZCompress()` and its family of Harbour
 //! (`hbzlib.c`) and `HB_Compress()` of xHarbour (`hbcomprs.c`). The streams
-//! are zlib and gzip; the level is accepted and not used.
+//! are zlib and gzip. ZIP archives are in [`super::ziparc`].
 
 use super::hb::{int, text};
 use crate::error::RtError;
@@ -9,8 +9,8 @@ use crate::value::Value;
 use crate::{Builtin, Ctx};
 
 pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
-    ("HB_ZCOMPRESS", |ctx, args| compress(ctx, args, "HB_ZCOMPRESS", deflate::compress_zlib)),
-    ("HB_GZCOMPRESS", |ctx, args| compress(ctx, args, "HB_GZCOMPRESS", deflate::compress_gzip)),
+    ("HB_ZCOMPRESS", |ctx, args| compress(ctx, args, "HB_ZCOMPRESS", deflate::zlib)),
+    ("HB_GZCOMPRESS", |ctx, args| compress(ctx, args, "HB_GZCOMPRESS", deflate::gzip)),
     ("HB_ZUNCOMPRESS", hb_zuncompress),
     ("HB_ZUNCOMPRESSLEN", hb_zuncompresslen),
     ("HB_ZCOMPRESSBOUND", |_, args| bound(args, "HB_ZCOMPRESSBOUND", 0)),
@@ -74,7 +74,7 @@ fn compress(
     ctx: &mut Ctx<'_>,
     args: &[Value],
     name: &'static str,
-    pack: fn(&[u8]) -> Vec<u8>,
+    pack: fn(&[u8], i64) -> Vec<u8>,
 ) -> Result<Value> {
     let Some(data) = text(args, 0) else {
         return Err(RtError::arg(3012, name, args));
@@ -83,7 +83,7 @@ fn compress(
         ctx.set_ref(2, int(0));
         return Ok(Value::string(""));
     }
-    Ok(deliver(ctx, args, Ok(pack(data))))
+    Ok(deliver(ctx, args, Ok(pack(data, number(args, 3).unwrap_or(-1)))))
 }
 
 /// hb_ZUncompress( cData, [nLen | @cBuffer], [@nResult] ): a zlib or gzip
@@ -158,13 +158,14 @@ fn hb_compress(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
         return Err(RtError::arg(3012, "HB_COMPRESS", &super::param_errors(args, 1)));
     };
     let source = part(source, number(args, first + 1));
+    let level = if first == 1 { number(args, 0).unwrap_or(-1) } else { -1 };
     if args.len() != first + 4 {
         ctx.settings.compress_error = OK;
-        return Ok(Value::string(deflate::compress_zlib(source)));
+        return Ok(Value::string(deflate::zlib(source, level)));
     }
     let room = number(args, first + 3).filter(|&n| n > 0 && by_ref(ctx, first + 3)).unwrap_or(-1);
     let mut dest = buffer(ctx, args, first + 2, room, "HB_COMPRESS")?;
-    let data = deflate::compress_zlib(source);
+    let data = deflate::zlib(source, level);
     let code = if data.len() as i64 > room {
         BUF_ERROR
     } else {

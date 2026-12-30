@@ -42,13 +42,17 @@ type Result<T> = std::result::Result<T, RtError>;
 /// The file behind a pointer; the number is in the resource.
 struct Open(i64);
 
-/// `hb_fileParam()`: the file of the first argument, else error 2021.
-fn handle(args: &[Value], name: &str) -> Result<i64> {
-    match args.first() {
-        Some(Value::Pointer(p)) => p.with(|open: &Open| open.0),
+/// The number of an open file behind a pointer.
+pub(super) fn number(value: &Value) -> Option<i64> {
+    match value {
+        Value::Pointer(p) => p.with(|open: &Open| open.0),
         _ => None,
     }
-    .ok_or_else(|| RtError::arg(2021, name, args))
+}
+
+/// `hb_fileParam()`: the file of the first argument, else error 2021.
+fn handle(args: &[Value], name: &str) -> Result<i64> {
+    args.first().and_then(number).ok_or_else(|| RtError::arg(2021, name, args))
 }
 
 /// `hb_fileReturn()`.

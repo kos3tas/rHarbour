@@ -49,7 +49,8 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **INI files**: `include file` and `[section]` are recognised also in the middle of a line, and separators are regular expressions (as in Harbour). `lib/ini.prg`.
 - **`FParseLine()`**: a quote in the middle of a field replaces the character before it (as in xHarbour). `rtl/paths.rs`.
 - **`hb_ntoc( n, 0 )`** truncates the number, with any other number of decimals it rounds it.
-- **Compression** has one level; dynamic codes would give smaller data. `pscript/deflate.rs`.
+- **`hb_UnzipFile()` without `lWithPath`** leaves out files whose folder does not exist and still returns `.T.` (as in Harbour). It could return `.F.` or unpack them without the folder (as xHarbour). `lib/ziparc.prg`.
+- **ZIP archives**: reading and writing of AES encryption; `hb_ZipFile()` could replace a file of the same name instead of adding it twice. `zip/`.
 
 ## Language
 
@@ -91,7 +92,7 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **End of a job**: a raw job for Windows is sent only when the printer is closed (`SET PRINTER TO`, end of the program). `EJECT` could optionally send the page at once.
 
 - **Serial ports `COM_*`**: `COM_Read( , , lNoDelete )`, `COM_Event()`/`COM_Key()` (events and keys from a port in the background), `COM_ErrChr()`, `COM_Remote()` are missing as in Harbour. Also add Harbour functions `hb_com*()` and ports on FreeBSD.
-- **PS\* (PageScript)**: embedding TrueType fonts in PDF (now the standard PDF fonts), compression of page contents, AES encryption, a preview in its own window instead of a PDF viewer (then also `PSSetPW*()`). A frame with the colour `APS_NONE` is drawn without an outline, PageScript (according to a PDF of the trial version) draws it black. A QR code with a selectable correction level and an ECI mark for UTF-8, more bar codes (EAN-13, Code 128 sets A/C, Interleaved 2 of 5), better PDF compression (dynamic Huffman).
+- **PS\* (PageScript)**: embedding TrueType fonts in PDF (now the standard PDF fonts), compression of page contents, AES encryption, a preview in its own window instead of a PDF viewer (then also `PSSetPW*()`). A frame with the colour `APS_NONE` is drawn without an outline, PageScript (according to a PDF of the trial version) draws it black. A QR code with a selectable correction level and an ECI mark for UTF-8, more bar codes (EAN-13, Code 128 sets A/C, Interleaved 2 of 5).
 
 ## Networking
 

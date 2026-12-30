@@ -208,12 +208,40 @@ fn hb_hmac_sha512(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> 
 
 /// CRC-32 of zlib (polynomial 0xEDB88320), continuing from `crc`.
 pub(crate) fn crc32(mut crc: u32, data: &[u8]) -> u32 {
-    crc = !crc;
-    for &b in data {
-        crc ^= u32::from(b);
-        for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+    /// What a byte does to the sum when 0 to 7 bytes follow it.
+    const TABLES: [[u32; 256]; 8] = {
+        let mut tables = [[0u32; 256]; 8];
+        let mut i = 0;
+        while i < 256 {
+            let mut value = i as u32;
+            let mut bit = 0;
+            while bit < 8 {
+                value = if value & 1 != 0 { (value >> 1) ^ 0xEDB8_8320 } else { value >> 1 };
+                bit += 1;
+            }
+            tables[0][i] = value;
+            i += 1;
         }
+        i = 0;
+        while i < 256 * 7 {
+            let before = tables[i / 256][i % 256];
+            tables[i / 256 + 1][i % 256] = (before >> 8) ^ tables[0][(before & 0xFF) as usize];
+            i += 1;
+        }
+        tables
+    };
+    crc = !crc;
+    let mut words = data.chunks_exact(8);
+    for word in &mut words {
+        let start = crc.to_le_bytes();
+        crc = 0;
+        for (i, &byte) in word.iter().enumerate() {
+            let byte = if i < 4 { byte ^ start[i] } else { byte };
+            crc ^= TABLES[7 - i][usize::from(byte)];
+        }
+    }
+    for &byte in words.remainder() {
+        crc = (crc >> 8) ^ TABLES[0][usize::from(crc as u8 ^ byte)];
     }
     !crc
 }
@@ -440,5 +468,6 @@ mod tests {
     #[test]
     fn crc32_check() {
         assert_eq!(crc32(0, b"123456789"), 0xCBF4_3926);
+        assert_eq!(crc32(crc32(0, b"12345"), b"6789"), 0xCBF4_3926);
     }
 }

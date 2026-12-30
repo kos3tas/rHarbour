@@ -32,6 +32,7 @@ pub mod pscript;
 pub mod regex;
 pub mod rtl;
 pub mod value;
+pub mod zip;
 
 pub use codepage::Codepage;
 pub use error::RtError;

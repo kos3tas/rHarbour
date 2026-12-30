@@ -141,6 +141,7 @@ const LIBRARY: &[(&str, &str)] = &[
     ("guictrl.prg", include_str!("../lib/guictrl.prg")),
     ("listbox.prg", include_str!("../lib/listbox.prg")),
     ("menusys.prg", include_str!("../lib/menusys.prg")),
+    ("ziparc.prg", include_str!("../lib/ziparc.prg")),
     ("ole.prg", include_str!("../lib/ole.prg")),
     ("clip53.prg", include_str!("../lib/clip53.prg")),
     ("mvsave.prg", include_str!("../lib/mvsave.prg")),

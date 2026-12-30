@@ -65,3 +65,4 @@ Long-term ideas (in no particular order):
 - SQL RDD (access to SQL databases through commands and Db* functions).
 - XML and electronic signatures (see L5 and L6).
 - Printing to PDF.
+- AES encryption of [ZIP archives](zip.md): opening archives with a password made by 7-Zip and WinZip, and making archives whose password really protects the data (the old ZIP password is weak).

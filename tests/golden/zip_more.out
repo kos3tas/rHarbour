@@ -1,0 +1,29 @@
+
+-- folders
+.T. {"in/a.txt", "in/deep/b.txt", "c.txt"}
+.T.
+.T.
+.T. .T. .F.
+-- arguments as in xHarbour: acExclude before lFullPath
+.T. {"c.txt"}
+.T. {"a.txt"}
+-- passwords
+.T.
+.F. .F. keep me
+.T.        700
+not needed .T. text A
+-- names that leave the folder
+.F. .F. good
+UNZ_BADZIPFILE          0 evil
+-- damage
+UNZ_CRCERROR          0 .F.
+-- deleting by numbers
+.T. {"in/deep/b.txt"} .F.
+-- UTF-8 and memory
+         0          0
+.T. .F.
+.T. .T. 81B60020
+         0 memory
+         0 memory
+-- levels
+.T. .T. .T.

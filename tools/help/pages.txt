@@ -34,6 +34,7 @@ fn-program | Program, system and errors | txt:Program; txt:Harbour: program and 
 fn-objects | Objects | txt:Objects; prg:class.prg; prg:object.prg
 fn-files | Files and folders | txt:Files; txt:Harbour: paths, directories and files; prg:ini.prg
 fn-digests | Digests, encodings, compression | txt:Digests and encodings; txt:Harbour: check sums and compression
+fn-zip | ZIP archives | prg:ziparc.prg; txt:ZIP archives step by step
 fn-tables | Tables and indexes | txt:Tables; prg:dbcmds.prg; prg:dbedit.prg; prg:browse.prg; prg:frmlbl.prg
 fn-six | SIx Driver | txt:SIx Driver; prg:hbsix.prg; prg:sixmore.prg
 fn-screen | Screen | txt:Screen
@@ -55,6 +56,7 @@ rdd | Databases | docs/rdd.md
 terminal | Screen and keyboard | docs/terminal.md
 pscript | Printing and PDF | docs/pscript.md
 modules | Modules (.hrb) | docs/modules.md
+zip | ZIP archives | docs/zip.md
 threads | Threads | docs/threads.md
 network | Network, mail and HTTP | docs/network.md
 dll-ole | DLL and OLE | docs/dll-ole.md

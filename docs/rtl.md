@@ -57,6 +57,7 @@ RTL functions live in the crate `rharbour-runtime` (`src/rtl/*.rs`); functions t
 | `rtl/valexp.rs`, `rharbour-vm/src/serial.rs` | values as text: `hb_ValToExp`, `hb_StrToExp`, `hb_CStr`, `hb_ValToStr`, `hb_Serialize`, `hb_Deserialize` and their family |
 | `rtl/paths.rs` | Harbour paths, folders and files (`hb_Path*`, `hb_Dir*`, `hb_FCopy`, `hb_FGetDateTime`, `hb_FTempCreate`, `hb_FLock`, `hb_FReadLen`…) and those of xHarbour (`CurDirX`, `DefPath`, `DirectoryRecurse`, `HB_FReadLine`, `FParse`, `FParseEx`, `FParseLine`, `FWordCount`, `FLineCount`, `FCharCount`) |
 | `rtl/stringhb.rs` | `hb_StrFormat`, `hb_StrReplace`, `hb_StrShrink`, `hb_StrXor`, `hb_StrDecodEscape`, `hb_StrCDecode`, `hb_AtI`, `AtI`, `hb_RAt`, `hb_Val`, `hb_ntoc`, `hb_ascii*`, `hb_ByteSwap*`, `IsAscii`, `IsCntrl`, `IsGraph`, `IsPrint`, `IsPunct`, `IsXDigit`, `IsNull` |
+| `rtl/ziparc.rs`, `zip/` | ZIP archives step by step (`hb_zip*`, `hb_unzip*`), the deflate streams of all levels; `hb_ZipFile`, `hb_UnzipFile` and others are in `rharbour-compiler/lib/ziparc.prg`; described in [zip.md](zip.md) |
 | `rtl/zip.rs`, `rtl/digest.rs` | compression in memory (`hb_ZCompress`, `hb_ZUncompress`, `hb_gzCompress`, `HB_Compress`, `HB_Uncompress`…) and checksums (`hb_CRC16`, `hb_CRC32`, `hb_CRC`, `hb_CRCCT`, `hb_Adler32`) |
 | `rtl/system.rs` | `hb_SetEnv`, `SetEnv`, `hb_UserName`, `hb_UserLang`, `hb_osCPU`, `hb_osIsWin*`, `hb_Version`, `hb_RandStr`, `hb_RandInt`, `hb_RandNum`, `hb_CmdLine`, `hb_ACmdLine` and others |
 | `rharbour-vm/src/exec.rs` | `HB_ExecFromArray`, `hb_IsFunction`, `hb_ForNext`, `RAScan`, `hb_WAEval`, `hb_FieldGet`, `hb_FieldPut`; in `rtl/array.rs` `ASplice`, `ARemove`, `AMerge`, `HB_AIns` |
@@ -182,7 +183,7 @@ Where Harbour and xHarbour have the same function with different behaviour, xHar
 - **Regular expressions** run on our own engine (`regex.rs`) without the PCRE library. It supports groups, back references, lazy and possessive repetition, lookahead and lookbehind, the classes `\d \w \s [[:alpha:]]` and the options `(?i)`, `(?m)`, `(?s)`, `(?x)`. It does not support recursion, conditions, `\p{…}` and the verbs `(*…)`. `cText HAS cRegex` searches for the expression in the text, for `cText LIKE cRegex` the whole text must match.
 - **JSON**: `hb_jsonEncode( xValue, .T. )` writes readably on several lines. A date is the text `"YYYYMMDD"`, a block and an object are `null`.
 - **`hb_StrFormat()`** knows `%c %d %x %X %f %s`, positions (`%2$s`), the flags `- + 0` and space, width and number of decimals.
-- **Compression** is zlib and gzip. It reads data from any program and any program reads its output, but the bytes of the output differ from those of the zlib library. The compression level is accepted and not used.
+- **Compression** is zlib and gzip. It reads data from any program and any program reads its output, but the bytes of the output differ from those of the zlib library, the size is about the same. The levels are 0 (only store) to 9 (smallest), without one it is 6. For ZIP archives see [zip.md](zip.md).
 - **`hb_RandStr()`, `hb_RandInt()`, `hb_RandNum()` and `hb_Rand32()`** take randomness from the system and are also suitable for passwords and keys. `hb_Random*()` and `Random()` are fast and predictable.
 - **`HB_ExecFromArray()`** calls a function by name, `@Function()`, a block or a method of an object with arguments from an array.
 

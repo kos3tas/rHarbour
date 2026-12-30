@@ -1,105 +1,8 @@
 //! zlib streams (RFC 1950/1951) of the PageScript-compatible printing:
-//! inflating the image data of PNG files and compressing the streams of
-//! PDF documents.
+//! unpacking the image data of PNG files and compressing the streams of
+//! PDF documents. The deflate streams themselves are in [`crate::zip`].
 
-/// Bit reader of a deflate stream (least significant bit first).
-struct Bits<'a> {
-    data: &'a [u8],
-    pos: usize,
-    bit: u32,
-    count: u32,
-    /// Whether the data ended before the stream did.
-    ended: bool,
-}
-
-impl Bits<'_> {
-    fn need(&mut self, n: u32) -> Option<()> {
-        while self.count < n {
-            let Some(&byte) = self.data.get(self.pos) else {
-                self.ended = true;
-                return None;
-            };
-            self.pos += 1;
-            self.bit |= u32::from(byte) << self.count;
-            self.count += 8;
-        }
-        Some(())
-    }
-
-    fn take(&mut self, n: u32) -> Option<u32> {
-        if n == 0 {
-            return Some(0);
-        }
-        self.need(n)?;
-        let v = self.bit & ((1 << n) - 1);
-        self.bit >>= n;
-        self.count -= n;
-        Some(v)
-    }
-
-    fn align(&mut self) {
-        self.bit = 0;
-        self.count = 0;
-    }
-}
-
-/// A canonical Huffman code: counts per length and symbols by code.
-struct Huffman {
-    counts: [u16; 16],
-    symbols: Vec<u16>,
-}
-
-impl Huffman {
-    fn new(lengths: &[u8]) -> Huffman {
-        let mut counts = [0u16; 16];
-        for &l in lengths {
-            counts[l as usize] += 1;
-        }
-        counts[0] = 0;
-        let mut offsets = [0u16; 16];
-        for i in 1..16 {
-            offsets[i] = offsets[i - 1] + counts[i - 1];
-        }
-        let mut symbols = vec![0u16; lengths.len()];
-        for (s, &l) in lengths.iter().enumerate() {
-            if l != 0 {
-                symbols[offsets[l as usize] as usize] = s as u16;
-                offsets[l as usize] += 1;
-            }
-        }
-        Huffman { counts, symbols }
-    }
-
-    fn decode(&self, bits: &mut Bits<'_>) -> Option<u16> {
-        let (mut code, mut first, mut index) = (0i32, 0i32, 0i32);
-        for len in 1..16 {
-            code |= bits.take(1)? as i32;
-            let count = i32::from(self.counts[len]);
-            if code - count < first {
-                return self.symbols.get((index + code - first) as usize).copied();
-            }
-            index += count;
-            first += count;
-            first <<= 1;
-            code <<= 1;
-        }
-        None
-    }
-}
-
-const LEN_BASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-const LEN_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-const DIST_BASE: [u16; 30] = [
-    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
-];
-const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
-
-fn fixed_lengths() -> (Vec<u8>, Vec<u8>) {
-    let mut lit = vec![8u8; 288];
-    lit[144..256].fill(9);
-    lit[256..280].fill(7);
-    (lit, vec![5u8; 30])
-}
+use crate::zip::{Fault, Inflater, Packer};
 
 /// The data of a zlib stream, `None` when it is damaged.
 pub fn inflate_zlib(data: &[u8]) -> Option<Vec<u8>> {
@@ -111,7 +14,7 @@ pub fn inflate_zlib(data: &[u8]) -> Option<Vec<u8>> {
 
 /// The data of a raw deflate stream.
 pub fn inflate(data: &[u8]) -> Option<Vec<u8>> {
-    inflate_bits(&mut Bits { data, pos: 0, bit: 0, count: 0, ended: false })
+    Inflater::new(data).read_all().ok().map(|(out, _)| out)
 }
 
 /// Why a stream could not be read.
@@ -127,13 +30,14 @@ pub enum Damage {
 /// follows the stream is left alone.
 pub fn unpack(data: &[u8]) -> Result<Vec<u8>, Damage> {
     let gzip = data.starts_with(&[0x1F, 0x8B]);
-    let start = if gzip { gzip_header(data)? } else { zlib_header(data)? };
-    let mut bits = Bits { data, pos: start, bit: 0, count: 0, ended: false };
-    let Some(out) = inflate_bits(&mut bits) else {
-        return Err(if bits.ended { Damage::Truncated } else { Damage::Data });
-    };
+    let start = if gzip { gzip_header(data)? } else { zlib_header(data)? }.min(data.len());
+    let (out, spare) = Inflater::new(&data[start..]).read_all().map_err(|fault| match fault {
+        Fault::Data | Fault::File(_) => Damage::Data,
+        Fault::Truncated => Damage::Truncated,
+    })?;
+    let end = data.len() - spare;
     let size = if gzip { 8 } else { 4 };
-    let sum = data.get(bits.pos..bits.pos + size).ok_or(Damage::Truncated)?;
+    let sum = data.get(end..end + size).ok_or(Damage::Truncated)?;
     let good = if gzip {
         let crc = crate::rtl::crc32(0, &out).to_le_bytes();
         let len = (out.len() as u32).to_le_bytes();
@@ -193,212 +97,40 @@ pub fn adler32(sum: u32, data: &[u8]) -> u32 {
     b << 16 | a
 }
 
-fn inflate_bits(bits: &mut Bits<'_>) -> Option<Vec<u8>> {
-    let data = bits.data;
-    let mut out: Vec<u8> = Vec::new();
-    loop {
-        let last = bits.take(1)?;
-        match bits.take(2)? {
-            0 => {
-                bits.align();
-                let p = bits.pos;
-                let Some(head) = data.get(p..p + 4) else {
-                    bits.ended = true;
-                    return None;
-                };
-                let len = usize::from(u16::from_le_bytes([head[0], head[1]]));
-                bits.ended = p + 4 + len > data.len();
-                out.extend_from_slice(data.get(p + 4..p + 4 + len)?);
-                bits.pos = p + 4 + len;
-            }
-            kind @ (1 | 2) => {
-                let (lit, dist) = if kind == 1 {
-                    let (l, d) = fixed_lengths();
-                    (Huffman::new(&l), Huffman::new(&d))
-                } else {
-                    let hlit = bits.take(5)? as usize + 257;
-                    let hdist = bits.take(5)? as usize + 1;
-                    let hclen = bits.take(4)? as usize + 4;
-                    const ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
-                    let mut cl = [0u8; 19];
-                    for &i in ORDER.iter().take(hclen) {
-                        cl[i] = bits.take(3)? as u8;
-                    }
-                    let code = Huffman::new(&cl);
-                    let mut lengths = Vec::with_capacity(hlit + hdist);
-                    while lengths.len() < hlit + hdist {
-                        let sym = code.decode(bits)?;
-                        match sym {
-                            0..=15 => lengths.push(sym as u8),
-                            16 => {
-                                let prev = *lengths.last()?;
-                                let n = 3 + bits.take(2)?;
-                                lengths.extend(std::iter::repeat(prev).take(n as usize));
-                            }
-                            17 => {
-                                let n = 3 + bits.take(3)?;
-                                lengths.extend(std::iter::repeat(0).take(n as usize));
-                            }
-                            _ => {
-                                let n = 11 + bits.take(7)?;
-                                lengths.extend(std::iter::repeat(0).take(n as usize));
-                            }
-                        }
-                    }
-                    (Huffman::new(&lengths[..hlit]), Huffman::new(&lengths[hlit..]))
-                };
-                loop {
-                    let sym = lit.decode(bits)? as usize;
-                    if sym < 256 {
-                        out.push(sym as u8);
-                    } else if sym == 256 {
-                        break;
-                    } else {
-                        let i = sym - 257;
-                        let len = *LEN_BASE.get(i)? as usize + bits.take(u32::from(*LEN_EXTRA.get(i)?))? as usize;
-                        let d = dist.decode(bits)? as usize;
-                        let distance = *DIST_BASE.get(d)? as usize + bits.take(u32::from(*DIST_EXTRA.get(d)?))? as usize;
-                        if distance > out.len() {
-                            return None;
-                        }
-                        let start = out.len() - distance;
-                        for k in 0..len {
-                            out.push(out[start + k]);
-                        }
-                    }
-                }
-            }
-            _ => return None,
-        }
-        if last == 1 {
-            return Some(out);
-        }
-    }
-}
-
-/// Bit writer of a deflate stream.
-struct Writer {
-    out: Vec<u8>,
-    bit: u32,
-    count: u32,
-}
-
-impl Writer {
-    fn put(&mut self, value: u32, n: u32) {
-        self.bit |= value << self.count;
-        self.count += n;
-        while self.count >= 8 {
-            self.out.push(self.bit as u8);
-            self.bit >>= 8;
-            self.count -= 8;
-        }
-    }
-
-    /// A Huffman code, most significant bit first.
-    fn code(&mut self, code: u32, len: u32) {
-        let mut rev = 0;
-        for i in 0..len {
-            rev |= ((code >> i) & 1) << (len - 1 - i);
-        }
-        self.put(rev, len);
-    }
-
-    fn literal(&mut self, sym: u32) {
-        match sym {
-            0..=143 => self.code(0x30 + sym, 8),
-            144..=255 => self.code(0x190 + sym - 144, 9),
-            256..=279 => self.code(sym - 256, 7),
-            _ => self.code(0xC0 + sym - 280, 8),
-        }
-    }
-}
-
-/// A zlib stream of the data.
+/// A zlib stream of the data at the usual level.
 pub fn compress_zlib(data: &[u8]) -> Vec<u8> {
-    let mut out = vec![0x78, 0x01];
-    out.extend(deflate(data));
+    zlib(data, -1)
+}
+
+/// A zlib stream of the data; the level is 0 to 9, or -1 for the usual one.
+pub fn zlib(data: &[u8], level: i64) -> Vec<u8> {
+    let mut out = match level {
+        0 | 1 => vec![0x78, 0x01],
+        2..=5 => vec![0x78, 0x5E],
+        7..=9 => vec![0x78, 0xDA],
+        _ => vec![0x78, 0x9C],
+    };
+    out.extend(deflate(data, level));
     out.extend_from_slice(&adler32(1, data).to_be_bytes());
     out
 }
 
 /// A gzip stream of the data, without a name and time.
-pub fn compress_gzip(data: &[u8]) -> Vec<u8> {
+pub fn gzip(data: &[u8], level: i64) -> Vec<u8> {
     let mut out = vec![0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF];
-    out.extend(deflate(data));
+    out.extend(deflate(data, level));
     out.extend_from_slice(&crate::rtl::crc32(0, data).to_le_bytes());
     out.extend_from_slice(&(data.len() as u32).to_le_bytes());
     out
 }
 
-/// A raw deflate stream: the fixed codes and matches of a hash of three
-/// bytes, or stored blocks when the data do not get smaller that way.
-fn deflate(data: &[u8]) -> Vec<u8> {
-    let packed = deflate_fixed(data);
-    let blocks = data.len().div_ceil(0xFFFF).max(1);
-    if packed.len() <= data.len() + 5 * blocks {
-        return packed;
-    }
-    let mut out = Vec::with_capacity(data.len() + 5 * blocks);
-    for (i, block) in data.chunks(0xFFFF).enumerate() {
-        let len = block.len() as u16;
-        out.push(u8::from(i + 1 == blocks));
-        out.extend_from_slice(&len.to_le_bytes());
-        out.extend_from_slice(&(!len).to_le_bytes());
-        out.extend_from_slice(block);
-    }
+/// A raw deflate stream of the data.
+fn deflate(data: &[u8], level: i64) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut packer = Packer::new(level);
+    packer.write(data, &mut out);
+    packer.finish(&mut out);
     out
-}
-
-fn deflate_fixed(data: &[u8]) -> Vec<u8> {
-    let mut w = Writer { out: Vec::new(), bit: 0, count: 0 };
-    w.put(1, 1);
-    w.put(1, 2);
-    const HASH: usize = 1 << 15;
-    let mut head = vec![usize::MAX; HASH];
-    let mut i = 0;
-    let hash = |p: usize| ((usize::from(data[p]) << 10) ^ (usize::from(data[p + 1]) << 5) ^ usize::from(data[p + 2])) & (HASH - 1);
-    while i < data.len() {
-        let mut best = 0;
-        let mut best_dist = 0;
-        if i + 3 <= data.len() {
-            let h = hash(i);
-            let cand = head[h];
-            head[h] = i;
-            if cand != usize::MAX && i - cand <= 32768 {
-                let max = (data.len() - i).min(258);
-                let mut l = 0;
-                while l < max && data[cand + l] == data[i + l] {
-                    l += 1;
-                }
-                if l >= 3 {
-                    best = l;
-                    best_dist = i - cand;
-                }
-            }
-        }
-        if best >= 3 {
-            let li = LEN_BASE.iter().rposition(|&b| b as usize <= best).unwrap_or(0);
-            w.literal(257 + li as u32);
-            w.put((best - LEN_BASE[li] as usize) as u32, u32::from(LEN_EXTRA[li]));
-            let di = DIST_BASE.iter().rposition(|&b| b as usize <= best_dist).unwrap_or(0);
-            w.code(di as u32, 5);
-            w.put((best_dist - DIST_BASE[di] as usize) as u32, u32::from(DIST_EXTRA[di]));
-            for k in 1..best {
-                if i + k + 3 <= data.len() {
-                    head[hash(i + k)] = i + k;
-                }
-            }
-            i += best;
-        } else {
-            w.literal(u32::from(data[i]));
-            i += 1;
-        }
-    }
-    w.literal(256);
-    if w.count > 0 {
-        w.out.push(w.bit as u8);
-    }
-    w.out
 }
 
 #[cfg(test)]
@@ -423,7 +155,7 @@ mod tests {
     #[test]
     fn checked_streams() {
         let text = b"hello hello hello hello";
-        for z in [compress_zlib(text), compress_gzip(text)] {
+        for z in [compress_zlib(text), gzip(text, -1)] {
             assert_eq!(unpack(&z).unwrap(), text);
             assert_eq!(unpack(&z[..z.len() - 1]), Err(Damage::Truncated));
             assert_eq!(unpack(&z[..12]), Err(Damage::Truncated));

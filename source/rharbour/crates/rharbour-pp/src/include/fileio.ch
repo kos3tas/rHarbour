@@ -26,6 +26,40 @@
 #define FC_SYSTEM      4
 #define FC_TEMPORARY   8
 
+/* File attributes of hb_FGetAttr(), hb_FSetAttr() and hb_vfAttr*() */
+#define HB_FA_ALL          0x00000000
+#define HB_FA_READONLY     0x00000001
+#define HB_FA_HIDDEN       0x00000002
+#define HB_FA_SYSTEM       0x00000004
+#define HB_FA_LABEL        0x00000008
+#define HB_FA_DIRECTORY    0x00000010
+#define HB_FA_ARCHIVE      0x00000020
+#define HB_FA_DEVICE       0x00000040
+#define HB_FA_NORMAL       0x00000080
+#define HB_FA_ANY          ( HB_FA_READONLY + HB_FA_HIDDEN + HB_FA_SYSTEM + HB_FA_DIRECTORY + HB_FA_ARCHIVE )
+#define HB_FA_TEMPORARY    0x00000100
+#define HB_FA_SPARSE       0x00000200
+#define HB_FA_REPARSE      0x00000400
+#define HB_FA_COMPRESSED   0x00000800
+#define HB_FA_OFFLINE      0x00001000
+#define HB_FA_NOTINDEXED   0x00002000
+#define HB_FA_ENCRYPTED    0x00004000
+#define HB_FA_VOLCOMP      0x00008000
+
+/* Access rights of Unix in the attributes */
+#define HB_FA_SUID         0x08000000
+#define HB_FA_SGID         0x04000000
+#define HB_FA_SVTX         0x02000000
+#define HB_FA_RUSR         0x01000000
+#define HB_FA_WUSR         0x00800000
+#define HB_FA_XUSR         0x00400000
+#define HB_FA_RGRP         0x00200000
+#define HB_FA_WGRP         0x00100000
+#define HB_FA_XGRP         0x00080000
+#define HB_FA_ROTH         0x00040000
+#define HB_FA_WOTH         0x00020000
+#define HB_FA_XOTH         0x00010000
+
 /* FOpen() access modes */
 #define FO_READ        0
 #define FO_WRITE       1

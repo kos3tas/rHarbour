@@ -37,6 +37,7 @@ mod string;
 mod stringhb;
 mod system;
 mod zip;
+mod ziparc;
 mod transform;
 mod unicode;
 pub mod valexp;
@@ -116,6 +117,7 @@ pub fn builtins() -> impl Iterator<Item = (&'static str, Builtin)> {
         .chain(stringhb::FUNCTIONS)
         .chain(system::FUNCTIONS)
         .chain(zip::FUNCTIONS)
+        .chain(ziparc::FUNCTIONS)
         .chain(string::FUNCTIONS)
         .chain(transform::FUNCTIONS)
         .chain(unicode::FUNCTIONS)

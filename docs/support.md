@@ -27,6 +27,7 @@ Public names in the original library that rHarbour knows. It says that the funct
 | xHarbour in Harbour (`xhb`) | 370 of 470 | without XML, C structures and Windows services |
 | SIx Driver (`hbsix`) | `Sx_*` functions | orders, scopes, encryption, compression, triggers; the SMT memo is only [converted](smt2fpt.md) |
 | Internet (`hbtip`) | clients SMTP, POP, HTTP, FTP with TLS | without the HTML parser and the CGI class of Harbour; [details](network.md) |
+| ZIP archives (`hbziparc`, `hbmzip`; `hbzip` of xHarbour) | 41 of 41 | without AES encryption; [details](zip.md) |
 | PageScript 32 | our own replacement | `PS*` functions, printer and PDF; [details](pscript.md) |
 | Windows (`hbwin`) | OLE, raw printing, DLL calls | 27 of 421; `win_prn*`, `win_reg*` and `wapi_*` are missing, the registry is available under the names of xHarbour (`GetRegistry()`) |
 | Xbase++ (`hbxpp`) | 12 of 48 | |
@@ -92,7 +93,7 @@ What is missing from the core of Harbour and xHarbour:
 | --- | --- |
 | Low-level sockets | `hb_socket*()`; `hb_inet*()` and TIP are available |
 | Virtual file system | file systems other than the disk (`mem:`, `net:`), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`; the other `hb_vf*()` are available |
-| Compressed files | `hb_gz*()` on files; compression in memory is available |
+| Compressed files | `hb_gz*()` on files; compression in memory and [ZIP archives](zip.md) are available |
 | Translations of programs | `.hbl` files: `hb_i18n_Set()`, `hb_i18n_Check()`, `hb_i18n_RestoreTable()` and others; `hb_i18n_gettext()` returns the original text |
 | Several screens | `hb_gtCreate()`, `hb_gtSelect()`, graphics `hb_gfx*()` |
 | Printer port | `hb_lpp*()` |

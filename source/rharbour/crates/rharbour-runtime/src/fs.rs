@@ -691,12 +691,16 @@ pub fn wild_match_hidden(pattern: &[u8], name: &[u8]) -> bool {
     }
 }
 
-/// `*`, `?`, and with `posix` also `[set]` and `\` escapes.
+/// `*`, `?`, and with `posix` also `[set]` and `\` escapes; there no
+/// wildcard fits a slash.
 fn wild(pattern: &[u8], name: &[u8], posix: bool) -> bool {
     match pattern.split_first() {
         None => name.is_empty(),
-        Some((b'*', rest)) => (0..=name.len()).any(|i| wild(rest, &name[i..], posix)),
-        Some((b'?', rest)) => !name.is_empty() && wild(rest, &name[1..], posix),
+        Some((b'*', rest)) => {
+            let reach = name.iter().position(|&b| posix && b == b'/').unwrap_or(name.len());
+            (0..=reach).any(|i| wild(rest, &name[i..], posix))
+        }
+        Some((b'?', rest)) => !name.is_empty() && !(posix && name[0] == b'/') && wild(rest, &name[1..], posix),
         Some((b'[', rest)) if posix => match (bracket(rest, name.first()), name.split_first()) {
             (Some((true, after)), Some((_, tail))) => wild(after, tail, posix),
             (Some(_), _) => false,
@@ -1053,6 +1057,9 @@ mod tests {
         assert!(!wild_match(b"*", b".hidden"));
         assert!(wild_match(b".*", b".hidden"));
         assert!(wild_match(b"a?c", b"abc"));
+        assert!(!wild_match(b"a?c", b"a/c"));
+        assert!(!wild_match(b"sub*", b"sub/d.txt"));
+        assert!(wild_match(b"*/*.txt", b"sub/d.txt"));
         assert!(wild_match(b"[a-c]x", b"bx"));
         assert!(!wild_match(b"[!a-c]x", b"bx"));
         assert!(wild_match(b"\\*", b"*"));
