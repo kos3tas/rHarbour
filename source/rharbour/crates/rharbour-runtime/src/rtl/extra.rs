@@ -23,7 +23,6 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("HB_ARRAYTOPARAMS", hb_array_to_params),
     ("HB_I18N_GETTEXT", hb_i18n_gettext),
     ("HB_I18N_NGETTEXT", hb_i18n_ngettext),
-    ("HB_THREADID", hb_thread_id),
 ];
 
 fn num(args: &[Value], index: usize) -> Option<f64> {
@@ -102,7 +101,7 @@ fn str_poke(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
 fn sleep(ctx: &mut Ctx<'_>, seconds: f64) {
     let _ = ctx.out.flush();
     if seconds > 0.0 {
-        std::thread::sleep(Duration::from_secs_f64(seconds.min(1e9)));
+        crate::threads::sleep(Duration::from_secs_f64(seconds.min(1e9)));
     }
 }
 
@@ -158,11 +157,6 @@ fn hb_i18n_ngettext(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError>
         Some(text @ Value::String(..)) => Ok(text),
         _ => Err(RtError::arg(3012, "HB_I18N_NGETTEXT", &param_errors(args, 2))),
     }
-}
-
-/// hb_threadID(): the number of the only thread.
-fn hb_thread_id(_ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> {
-    Ok(Value::int_put(0))
 }
 
 /// hb_BuildDate(): when the program file was made, "Dec 29 2026 07:41:16".

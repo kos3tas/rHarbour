@@ -1,0 +1,16 @@
+
+.T.          1          1
+.T. .T.
+.T. .F.          2          2
+got one .T.
+got          2 .T.
+.F. .F.          1
+NIL .F.
+NIL .F.
+.T. .T. .T.
+.F. .F.
+.F.
+         1
+.T.
+.F. .T.
+      3012 JOINTHREAD

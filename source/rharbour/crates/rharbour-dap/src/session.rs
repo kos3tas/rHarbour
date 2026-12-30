@@ -22,8 +22,8 @@ use std::time::Duration;
 /// The first event of the program tells the adapter who connected.
 pub(crate) const HELLO: &str = "rharbour/hello";
 
-/// The only thread of a program.
-const THREAD: i64 = 1;
+/// Frame numbers of the editor: those of thread 2 start above this one.
+const FRAMES: i64 = 1_000_000;
 
 /// How long a program that should end may take to notice it.
 const END_TIME: Duration = Duration::from_secs(5);
@@ -61,6 +61,8 @@ struct Shared {
     attention: Arc<AtomicBool>,
     /// The program stands still and answers requests.
     stopped: AtomicBool,
+    /// The threads with their names at the last stop.
+    threads: Mutex<Vec<(u32, String)>>,
 }
 
 impl Shared {
@@ -93,6 +95,7 @@ pub fn connect(address: &str) -> io::Result<Link> {
             wishes: Mutex::default(),
             attention: Arc::default(),
             stopped: AtomicBool::new(false),
+            threads: Mutex::new(vec![(1, "Main".to_string())]),
         }),
         reader,
         launch: first.get("launch").clone(),
@@ -141,7 +144,7 @@ impl Link {
                 false => Step::None,
             }),
             inside: Vec::new(),
-            error_shown: false,
+            error_shown: None,
             error: None,
             invalidates: self.invalidates,
         };
@@ -238,7 +241,11 @@ impl Receiving {
                 Ok(Json::Null)
             }
             "threads" => {
-                Ok(object! { "threads": vec![object! { "id": THREAD, "name": "Main" }] })
+                let threads = shared.threads.lock().unwrap_or_else(|e| e.into_inner());
+                let list = threads.iter().map(|(id, name)| {
+                    object! { "id": i64::from(*id), "name": name.as_str() }
+                });
+                Ok(object! { "threads": list.collect::<Vec<Json>>() })
             }
             "pause" => {
                 shared.wishes().pause = !shared.stopped.load(Ordering::SeqCst);
@@ -378,9 +385,9 @@ struct Session {
     wishes: Wishes,
     steps: Steps,
     /// What the `variablesReference` numbers of this stop mean.
-    inside: Vec<Container>,
-    /// The current error has stopped the program already.
-    error_shown: bool,
+    inside: Vec<(u32, Container)>,
+    /// The thread whose current error has stopped the program already.
+    error_shown: Option<u32>,
     /// Message of the error the program stands at and whether it is
     /// unhandled.
     error: Option<(String, bool)>,
@@ -522,15 +529,18 @@ impl Session {
 
     /// Holds the program and answers requests until it goes on.
     fn stop(&mut self, stop: Stop, vm: &mut Vm, out: &mut dyn Write) -> Flow {
-        self.steps.step = Step::None;
+        let thread = vm.debug_thread();
+        self.steps.go(Step::None, thread);
         self.inside.clear();
+        let threads = vm.debug_threads(out);
+        *self.shared.threads.lock().unwrap_or_else(|e| e.into_inner()) = threads;
         vm.debug_show_screen(out);
         self.shared.stopped.store(true, Ordering::SeqCst);
         let ids: Vec<Json> = stop.breakpoints.into_iter().map(Json::from).collect();
         let mut body = object! {
             "reason": stop.reason,
             "description": stop.description,
-            "threadId": THREAD,
+            "threadId": i64::from(thread),
             "allThreadsStopped": true,
         };
         if let Some(text) = stop.text {
@@ -547,7 +557,9 @@ impl Session {
             if self.shared.wishes().quit {
                 return Flow::Quit;
             }
-            let depth = vm.debug_depth();
+            // The thread the request is about.
+            let about = self.thread_of(&request).unwrap_or(thread);
+            let depth = vm.debug_in_thread(about, out, |vm, _| vm.debug_depth()).unwrap_or(0);
             let step = match request.get("command").str().unwrap_or("") {
                 "continue" => Some(Step::None),
                 "next" => Some(Step::Over(depth)),
@@ -556,17 +568,31 @@ impl Session {
                 _ => None,
             };
             if let Some(step) = step {
-                self.steps.step = step;
+                self.steps.go(step, about);
                 self.error = None;
                 let body = object! { "allThreadsContinued": true };
                 self.shared.sender.respond(&request, Ok(body));
                 return Flow::Continue;
             }
-            let answer = self.answer(&request, vm, out);
+            let answer = vm.debug_in_thread(about, out, |vm, out| self.answer(&request, vm, out));
+            let answer = answer.unwrap_or_else(|| Err("the thread has ended".to_string()));
             self.shared.sender.respond(&request, answer);
             // An evaluated function may have drawn something.
             vm.debug_show_screen(out);
         }
+    }
+
+    fn thread_of(&self, request: &Json) -> Option<u32> {
+        let arguments = request.get("arguments");
+        let number = |name: &str| arguments.get(name).int().filter(|id| *id > 0);
+        if let Some(frame) = number("frameId") {
+            return u32::try_from((frame - 1) / FRAMES + 1).ok();
+        }
+        if let Some(reference) = number("variablesReference") {
+            let index = usize::try_from(reference - 1).ok()?;
+            return self.inside.get(index).map(|(thread, _)| *thread);
+        }
+        number("threadId").and_then(|id| u32::try_from(id).ok())
     }
 
     fn answer(
@@ -579,7 +605,7 @@ impl Session {
         // Frame numbers start at 1: 0 may mean none.
         let frame_of = |json: &Json| {
             let id = json.get("frameId").int()?;
-            usize::try_from(id - 1).ok()
+            usize::try_from((id - 1) % FRAMES).ok()
         };
         match request.get("command").str().unwrap_or("") {
             "stackTrace" => Ok(stack_trace(vm, arguments)),
@@ -598,7 +624,7 @@ impl Session {
                     _ => vm.debug_inside(&container, start, count, out),
                 };
                 let list = list.into_iter().map(|v| {
-                    let mut json = self.value(&v, "value");
+                    let mut json = self.value(&v, "value", vm);
                     json.set("name", v.name);
                     json.set("evaluateName", v.expression);
                     json
@@ -614,7 +640,7 @@ impl Session {
                     _ => None,
                 };
                 let value = vm.debug_assign(&container, name, frame, text, out)?;
-                Ok(self.value(&value, "value"))
+                Ok(self.value(&value, "value", vm))
             }
             "evaluate" | "setExpression" => {
                 let mut text = arguments.get("expression").str().unwrap_or("").trim().to_string();
@@ -633,11 +659,12 @@ impl Session {
                 let value = vm.debug_evaluate(frame, text, context == "hover", full, out)?;
                 if self.invalidates && context == "repl" {
                     let areas = vec![Json::from("variables")];
-                    let body = object! { "areas": areas, "threadId": THREAD };
+                    let thread = i64::from(vm.debug_thread());
+                    let body = object! { "areas": areas, "threadId": thread };
                     self.shared.sender.event("invalidated", body);
                 }
                 let name = if setting.is_some() { "value" } else { "result" };
-                Ok(self.value(&value, name))
+                Ok(self.value(&value, name, vm))
             }
             "exceptionInfo" => {
                 let (text, unhandled) = self.error.clone().ok_or("there is no error")?;
@@ -659,19 +686,19 @@ impl Session {
         usize::try_from(number - 1)
             .ok()
             .and_then(|i| self.inside.get(i))
-            .cloned()
+            .map(|(_, container)| container.clone())
             .ok_or_else(|| "the value is not available any more".to_string())
     }
 
-    fn reference(&mut self, container: Container) -> usize {
-        self.inside.push(container);
+    fn reference(&mut self, container: Container, vm: &Vm) -> usize {
+        self.inside.push((vm.debug_thread(), container));
         self.inside.len()
     }
 
     /// A value for the editor with its text in member `name`.
-    fn value(&mut self, variable: &Variable, name: &str) -> Json {
+    fn value(&mut self, variable: &Variable, name: &str, vm: &Vm) -> Json {
         let reference = match &variable.inside {
-            Some(container) => self.reference(container.clone()),
+            Some(container) => self.reference(container.clone(), vm),
             None => 0,
         };
         let mut json = object! {
@@ -690,7 +717,7 @@ impl Session {
             let expensive = matches!(container, Container::Publics | Container::Areas);
             let mut scope = object! {
                 "name": name, "expensive": expensive,
-                "variablesReference": session.reference(container),
+                "variablesReference": session.reference(container, vm),
             };
             if !hint.is_empty() {
                 scope.set("presentationHint", hint);
@@ -721,9 +748,10 @@ fn stack_trace(vm: &Vm, arguments: &Json) -> Json {
         n if n > 0 => n as usize,
         _ => usize::MAX,
     };
+    let first = i64::from(vm.debug_thread() - 1) * FRAMES + 1;
     let shown = frames.iter().skip(start).take(levels).map(|frame| {
         let mut json = object! {
-            "id": frame.index + 1, "name": frame.name.as_str(),
+            "id": first + frame.index as i64, "name": frame.name.as_str(),
             "line": frame.line, "column": 1,
         };
         match &frame.path {
@@ -745,7 +773,9 @@ impl Debugger for Session {
         if self.wishes.quit {
             return Flow::Quit;
         }
-        self.error_shown = false;
+        if self.error_shown == Some(at.thread) {
+            self.error_shown = None;
+        }
         let Arrival { same, stepped } = self.steps.arrive(vm, at);
         let breakpoints = match same {
             true => Vec::new(),
@@ -776,13 +806,13 @@ impl Debugger for Session {
             return Flow::Quit;
         }
         let wanted = match unhandled {
-            true => self.wishes.on_unhandled && !self.error_shown,
+            true => self.wishes.on_unhandled && self.error_shown != Some(vm.debug_thread()),
             false => self.wishes.on_error,
         };
         if !wanted {
             return Flow::Continue;
         }
-        self.error_shown = true;
+        self.error_shown = Some(vm.debug_thread());
         self.error = Some((message.to_string(), unhandled));
         let what = if unhandled { "Unhandled error" } else { "Runtime error" };
         let stop = Stop {

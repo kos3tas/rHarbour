@@ -12,6 +12,8 @@ pub struct Program {
     pub static_count: u32,
     /// Static slot and upper-case name of each GLOBAL variable.
     pub globals: Vec<(u32, String)>,
+    /// The `THREAD STATIC` variables.
+    pub thread_statics: Vec<u32>,
     /// Upper-case name of each STATIC variable and the function that
     /// declares it (`None`: file-wide).
     pub statics: Vec<(String, Option<String>)>,

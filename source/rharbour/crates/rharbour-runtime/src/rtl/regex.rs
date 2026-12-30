@@ -65,9 +65,8 @@ fn number(args: &[Value], index: usize) -> i64 {
 
 type Cache = HashMap<(Vec<u8>, Flags), Option<Rc<Regex>>>;
 
-thread_local! {
-    static COMPILED: RefCell<Cache> = RefCell::new(HashMap::new());
-}
+static COMPILED: crate::threads::Table<RefCell<Cache>> =
+    crate::threads::Table::new("regex", RefCell::default);
 
 fn compile(pattern: &[u8], flags: Flags) -> Option<Rc<Regex>> {
     COMPILED.with(|cache| {

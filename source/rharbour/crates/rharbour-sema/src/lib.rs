@@ -40,6 +40,7 @@ pub fn analyze(
         blocks: Vec::new(),
         statics: Vec::new(),
         globals: Vec::new(),
+        thread_statics: Vec::new(),
         init_body: Vec::new(),
         init_span: None,
         file_names: HashMap::new(),
@@ -90,6 +91,7 @@ pub fn analyze(
         static_count: analyzer.statics.len() as u32,
         statics: analyzer.statics,
         globals: analyzer.globals,
+        thread_statics: analyzer.thread_statics,
         init,
     }
 }
@@ -101,6 +103,7 @@ fn has_code(body: &[ast::Stmt]) -> bool {
             !matches!(
                 s.kind,
                 ast::StmtKind::Static(_)
+                    | ast::StmtKind::ThreadStatic(_)
                     | ast::StmtKind::Global(_)
                     | ast::StmtKind::GlobalExternal(_)
                     | ast::StmtKind::Memvar(_)
@@ -170,6 +173,7 @@ struct Analyzer<'a> {
     statics: Vec<(String, Option<String>)>,
     /// Static slot and name of each GLOBAL variable.
     globals: Vec<(u32, String)>,
+    thread_statics: Vec<u32>,
     init_body: Vec<Stmt>,
     /// Span of the first STATIC; set when an init function is needed.
     init_span: Option<Span>,
@@ -200,7 +204,10 @@ impl Analyzer<'_> {
     fn file_declarations(&mut self, function: &ast::Function) {
         for stmt in &function.body {
             match &stmt.kind {
-                ast::StmtKind::Static(decls) | ast::StmtKind::Global(decls) => {
+                ast::StmtKind::Static(decls)
+                | ast::StmtKind::ThreadStatic(decls)
+                | ast::StmtKind::Global(decls) => {
+                    let of_thread = matches!(stmt.kind, ast::StmtKind::ThreadStatic(_));
                     let global = matches!(stmt.kind, ast::StmtKind::Global(_));
                     for decl in decls {
                         let init = decl.init.as_ref().map(|e| {
@@ -219,6 +226,9 @@ impl Analyzer<'_> {
                         let index = self.new_static(&decl.name, None);
                         if global {
                             self.globals.push((index, key.clone()));
+                        }
+                        if of_thread {
+                            self.thread_statics.push(index);
                         }
                         self.file_names.insert(key, Binding::Static(index));
                         self.push_init(index, init, decl.name.span);
@@ -837,7 +847,15 @@ impl<'r, 'a> Resolver<'r, 'a> {
         for param in &function.params {
             self.declare(param);
         }
-        let body = self.block(&function.body);
+        let mut body = Vec::new();
+        if let (true, Some(first)) = (function.critical, function.body.first()) {
+            // The lock comes before the declarations.
+            self.stmt(first, &mut body);
+            self.seen_executable = false;
+            body.extend(self.block(&function.body[1..]));
+        } else {
+            body = self.block(&function.body);
+        }
         let scope = self.scopes.pop().expect("function scope");
         Function {
             name: function.name.key(),
@@ -924,7 +942,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 }
                 return;
             }
-            ast::StmtKind::Static(decls) => {
+            ast::StmtKind::Static(decls) | ast::StmtKind::ThreadStatic(decls) => {
                 self.declaration_order("STATIC", stmt.span);
                 if self.implicit {
                     // Declared file-wide by `Analyzer::file_declarations`.
@@ -933,6 +951,9 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 for decl in decls {
                     let init = decl.init.as_ref().map(|e| self.static_init(&decl.name, e));
                     let index = self.an.new_static(&decl.name, Some(&self.function_name));
+                    if matches!(stmt.kind, ast::StmtKind::ThreadStatic(_)) {
+                        self.an.thread_statics.push(index);
+                    }
                     self.bind(&decl.name, Binding::Static(index));
                     self.an.push_init(index, init, decl.name.span);
                 }
@@ -1001,6 +1022,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
         let kind = match &stmt.kind {
             ast::StmtKind::Local(_)
             | ast::StmtKind::Static(_)
+            | ast::StmtKind::ThreadStatic(_)
             | ast::StmtKind::Global(_)
             | ast::StmtKind::GlobalExternal(_)
             | ast::StmtKind::WithObject { .. }

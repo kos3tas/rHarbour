@@ -35,7 +35,7 @@ What larger Clipper and Harbour applications need, in the order in which it was 
 | L13 the rest | functions of Clipper 5.3, the rest of `Sx_*`, `hb_com*`, `hb_process*`, `hb_key*`, `hb_SetKey()`, ciphers, `hb_dbExists()`, short function names; described in [rtl.md](rtl.md) | done |
 | L14 DLL and OLE | calling library functions (`hb_DynCall()`, `DllCall()`, `hbdll.ch`), OLE (`win_oleCreateObject()`, `CreateObject()`), `FOR EACH` over objects; described in [dll-ole.md](dll-ole.md) | done |
 | L15 Nanforum | the whole `FT_*` library (dates, arrays, texts, text files, screen, menus, viewers, mouse, calculator) except functions for DOS and Novell, header `ftmenuto.ch`; described in [rtl.md](rtl.md) | to be reviewed |
-| L16 xhb | the `xhb` library as real functions: values and texts, log, background tasks, streams, `HBTable` tables, HTML and CGI, registry, printers, clipboard, `Inet*`, headers `html.ch`, `hblog.ch`, `ttable.ch` and others; without XML and threads; described in [rtl.md](rtl.md) | to be reviewed |
+| L16 xhb | the `xhb` library as real functions: values and texts, log, background tasks, streams, `HBTable` tables, HTML and CGI, registry, printers, clipboard, `Inet*`, headers `html.ch`, `hblog.ch`, `ttable.ch` and others; without XML; described in [rtl.md](rtl.md) | to be reviewed |
 
 After M9 come the native backend, GUI, MVC and web according to [architecture/overview.md](architecture/overview.md).
 
@@ -65,4 +65,3 @@ Long-term ideas (in no particular order):
 - SQL RDD (access to SQL databases through commands and Db* functions).
 - XML and electronic signatures (see L5 and L6).
 - Printing to PDF.
-- Threads.

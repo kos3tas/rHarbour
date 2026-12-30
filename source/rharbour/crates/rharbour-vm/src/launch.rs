@@ -150,6 +150,8 @@ impl Vm {
                 Value::Logical(true) if flags & flags::CAN_RETRY != 0 => {
                     let tries = number_field(fields, field::TRIES);
                     self.heap.object_mut(error).fields[field::TRIES] = Value::int_put(tries + 1);
+                    // Another thread may have to release what is locked.
+                    self.pass();
                     return Ok(Outcome::Retry);
                 }
                 Value::Logical(false) if flags & flags::CAN_DEFAULT != 0 => {

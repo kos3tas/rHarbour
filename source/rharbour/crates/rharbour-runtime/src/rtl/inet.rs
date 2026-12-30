@@ -491,7 +491,8 @@ fn inet_tlsconnect(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError>
         Some(h) if !h.is_empty() => String::from_utf8_lossy(h).into_owned(),
         _ => inet::remote(id).flatten().map(|a| a.ip().to_string()).unwrap_or_default(),
     };
-    Ok(Value::Logical(inet::secure(id, |stream| crate::tls::client(stream, &host)).unwrap_or(false)))
+    let verify = crate::tls::set_verify(None);
+    Ok(Value::Logical(inet::secure(id, |stream| crate::tls::client(stream, &host, verify)).unwrap_or(false)))
 }
 
 /// `hb_inetIsTLS(sock)` (rHarbour).

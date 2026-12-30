@@ -170,7 +170,7 @@ fn recv(ctx: &mut Ctx<'_>, args: &[Value]) -> Outcome {
             com::set_error(port, com::ERR_TIMEOUT, 0);
             return int(-1);
         }
-        std::thread::sleep(Duration::from_millis(5));
+        crate::threads::sleep(Duration::from_millis(5));
     };
     let mut buffer = buffer.to_vec();
     buffer[..data.len()].copy_from_slice(&data);

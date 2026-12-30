@@ -464,7 +464,7 @@ fn wait_period(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
 fn millisec(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let millis = num(args, 0).unwrap_or(0.0);
     if millis > 0.0 {
-        std::thread::sleep(std::time::Duration::from_secs_f64(millis / 1000.0));
+        crate::threads::sleep(std::time::Duration::from_secs_f64(millis / 1000.0));
     }
     Ok(Value::string(""))
 }

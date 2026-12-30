@@ -9,8 +9,8 @@ State of version `0.2.0`, 30 December 2026.
 | Coming from | What to expect |
 | --- | --- |
 | CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. The graphic mode of 5.3 is missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
-| xHarbour | The primary profile, behaviour is checked against its sources. Missing: threads, XML and C code in PRG. |
-| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()` and C code in PRG. |
+| xHarbour | The primary profile, behaviour is checked against its sources. Missing: XML and C code in PRG. |
+| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: `.hrb` modules, `hb_socket*()` and C code in PRG. |
 
 A missing function is not an error: `rharbour build` lists it with the place where it is called and the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
 
@@ -24,7 +24,7 @@ Public names in the original library that rHarbour knows. It says that the funct
 | Harbour core | 1027 of 1287 (80 %) | the rest is listed [below](#functions) |
 | Clipper Tools (`hbct`) | 387 of 387 | complete, including windows; [details](rtl.md) |
 | Nanforum (`hbnf`) | 195 of 216 | without DOS interrupts and Novell NetWare |
-| xHarbour in Harbour (`xhb`) | 370 of 470 | without XML, threads, C structures and Windows services |
+| xHarbour in Harbour (`xhb`) | 370 of 470 | without XML, C structures and Windows services |
 | SIx Driver (`hbsix`) | `Sx_*` functions | orders, scopes, encryption, compression, triggers; the SMT memo is only [converted](smt2fpt.md) |
 | Internet (`hbtip`) | clients SMTP, POP, HTTP, FTP with TLS | without the HTML parser and the CGI class of Harbour; [details](network.md) |
 | PageScript 32 | our own replacement | `PS*` functions, printer and PDF; [details](pscript.md) |
@@ -59,7 +59,7 @@ All of this works in one program, whichever compiler it comes from:
 | `BEGIN SEQUENCE … ALWAYS` | Harbour | [Language](language.md#errors) |
 | literals `0d20261231`, `d"2026-12-31"`, `t"2026-12-31 14:30"`, `e"…\n"` | Harbour, `e"…"` also xHarbour | [Language](language.md#values) |
 | macros in an alias `&cAlias->field`, `alias->&cField`, as a message `o:&cName` and as a list `f( &cList )` | Clipper, Harbour, xHarbour | [Errors and macros](errors-and-macros.md#macros) |
-| `GLOBAL`, `GLOBAL EXTERNAL`; `THREAD STATIC` is an ordinary `STATIC` | xHarbour, Harbour | [Language](language.md#variables) |
+| `GLOBAL`, `GLOBAL EXTERNAL`, `THREAD STATIC` | xHarbour, Harbour | [Language](language.md#variables) |
 | `FRIEND CLASS`, `FRIEND FUNCTION`, `METHOD PROCEDURE` | Harbour, xHarbour | [Classes](classes.md) |
 | operators `&`, `\|`, `^^`, `<<`, `>>` on bits; `$` and `IN` with an array or a hash | xHarbour | [Language](language.md#operators) |
 | binary numbers `0b1010`, `CASE hb_keyCode( "+" )` | Harbour | [Language](language.md#values) |
@@ -88,7 +88,6 @@ What is missing from the core of Harbour and xHarbour:
 
 | Group | Names |
 | --- | --- |
-| Threads | `hb_threadStart()`, `hb_threadJoin()`, `hb_mutexNotify()`, `StartThread()` and others; `hb_threadOnce()`, `hb_mutexLock()` and `hb_mutexUnlock()` work in the only thread |
 | Loading compiled modules | `hb_hrb*()`, `__hrb*()` |
 | Low-level sockets | `hb_socket*()`; `hb_inet*()` and TIP are available |
 | Virtual file system | file systems other than the disk (`mem:`, `net:`), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`; the other `hb_vf*()` are available |

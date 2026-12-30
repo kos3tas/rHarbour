@@ -38,6 +38,10 @@ use crate::codepage::Codepage;
 use crate::Display;
 use std::io::{self, Write};
 
+/// How long, in milliseconds, a wait for a key lets the other threads run
+/// before it looks at the keyboard again.
+const KEY_SLICE: u64 = 10;
+
 /// Cursor shapes (`setcurs.ch`).
 pub const SC_NONE: i32 = 0;
 pub const SC_NORMAL: i32 = 1;
@@ -1549,7 +1553,20 @@ impl Gt {
                         None => Some(100),
                     }
                 };
-                self.poll(out, wait_ms);
+                if wait_ms.is_some() && crate::threads::threaded() {
+                    // Other threads run while this one waits for a key.
+                    if crate::threads::interrupted() {
+                        return 0;
+                    }
+                    if !self.poll(out, None) && matches!(self.backend, Backend::Device(_)) {
+                        let slice = KEY_SLICE.min(wait_ms.unwrap_or(KEY_SLICE));
+                        crate::threads::allow_with(self, || {
+                            std::thread::sleep(std::time::Duration::from_millis(slice));
+                        });
+                    }
+                } else {
+                    self.poll(out, wait_ms);
+                }
             }
             match self.keys.check(mask) {
                 keys::Check::Key(key) => {

@@ -82,9 +82,9 @@ struct State {
     new_line: Option<Vec<u8>>,
 }
 
-thread_local! {
-    static STATE: RefCell<State> = RefCell::new(State { buffer: 4096, ..State::default() });
-}
+static STATE: crate::threads::Table<RefCell<State>> = crate::threads::Table::new("nanforum", || {
+    RefCell::new(State { buffer: 4096, ..State::default() })
+});
 
 /// Runs `f` with the state; `f` must not run code of the program.
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {

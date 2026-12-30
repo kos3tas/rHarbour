@@ -9,6 +9,7 @@ fn module(functions: Vec<Function>, symbols: &[&str]) -> Module {
         symbols: symbols.iter().map(|s| s.to_string()).collect(),
         static_count: 0,
         globals: Vec::new(),
+        thread_statics: Vec::new(),
         init: None,
         functions,
         debug: None,

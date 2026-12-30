@@ -13,7 +13,7 @@
 use crate::class::Handler;
 use crate::db::DbFn;
 use crate::send::{class_name, ERROR_FIELDS};
-use crate::{Fault, HandlerKind, Unwind, Vm};
+use crate::{Fault, Unwind, Vm};
 use rharbour_bytecode::Op;
 use rharbour_rdd::FieldCtx;
 use rharbour_runtime::error::{default_message, gen, Class};
@@ -51,6 +51,8 @@ pub struct Position {
     pub pc: usize,
     /// Number of calls below, the running function included.
     pub depth: usize,
+    /// Number of the running thread, 1 for the main one.
+    pub thread: u32,
 }
 
 /// How far the program runs before it stops again.
@@ -71,8 +73,10 @@ pub enum Step {
 /// Follows the lines of the program to tell when a step is done.
 pub struct Steps {
     pub step: Step,
-    /// The last line of each level of the call stack.
-    visited: Vec<Option<Position>>,
+    /// The thread that makes the step.
+    thread: u32,
+    /// The last line of each level of the call stack of each thread.
+    visited: HashMap<u32, Vec<Option<Position>>>,
 }
 
 /// What [`Steps::arrive`] found out about a line.
@@ -88,14 +92,23 @@ impl Steps {
     pub fn new(step: Step) -> Self {
         Self {
             step,
-            visited: Vec::new(),
+            thread: 1,
+            visited: HashMap::new(),
         }
+    }
+
+    /// The next step, made by a thread; the others only stop at
+    /// breakpoints meanwhile.
+    pub fn go(&mut self, step: Step, thread: u32) {
+        self.step = step;
+        self.thread = thread;
     }
 
     /// The program reached a line.
     pub fn arrive(&mut self, vm: &Vm, at: Position) -> Arrival {
-        self.visited.resize(at.depth, None);
-        let last = self.visited[at.depth - 1].replace(at);
+        let visited = self.visited.entry(at.thread).or_default();
+        visited.resize(at.depth, None);
+        let last = visited[at.depth - 1].replace(at);
         // A loop that comes back to the line goes back in the code.
         let same = last.is_some_and(|last| {
             (last.unit, last.func, last.line) == (at.unit, at.func, at.line) && at.pc > last.pc
@@ -103,6 +116,7 @@ impl Steps {
         let stepped = match self.step {
             Step::None => false,
             Step::Entry => true,
+            _ if at.thread != self.thread => false,
             Step::In => !same,
             Step::Over(depth) => at.depth < depth || (at.depth == depth && !same),
             Step::Out(depth) => at.depth < depth,
@@ -346,7 +360,10 @@ impl Vm {
         let Some(mut debugger) = self.debug.debugger.take() else {
             return Ok(());
         };
+        // The other threads stand still, too.
+        let hold = rharbour_runtime::threads::Hold::new();
         let flow = call(&mut *debugger, self, out);
+        drop(hold);
         self.debug.debugger = Some(debugger);
         self.debug.roots.clear();
         match flow {
@@ -373,6 +390,7 @@ impl Vm {
             func: frame.func,
             pc: frame.pc,
             depth: self.frames.len(),
+            thread: self.debug_thread(),
         };
         let requested = std::mem::take(&mut self.debug.requested)
             | std::mem::take(&mut self.gt.debug_request);
@@ -1144,9 +1162,8 @@ impl Vm {
             self.drop_frames(frames);
             self.release_privates(privates);
             self.stack.truncate(height);
-            while self.handlers.len() > handlers {
-                let handler = self.handlers.pop().map(|h| h.kind);
-                debug_assert!(!matches!(handler, Some(HandlerKind::Guard { finally: 0 })));
+            if self.handlers.len() > handlers {
+                self.pop_handlers(handlers);
             }
             self.pending.truncate(pending);
             self.enums.truncate(enums);

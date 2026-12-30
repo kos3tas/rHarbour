@@ -49,6 +49,7 @@ pub fn generate(program: &ir::Program, source_name: &str) -> Module {
         symbols: pools.symbols,
         static_count: program.static_count,
         globals: program.globals.clone(),
+        thread_statics: program.thread_statics.clone(),
         init: program.init,
         functions,
         debug: None,
@@ -261,9 +262,9 @@ fn function(f: &ir::Function, pools: &mut Pools) -> Function {
                     code.push(Op::Jump(body.0));
                 }
             }
-            Terminator::GuardBegin { body, finally } => {
+            Terminator::GuardBegin { body, finally, always } => {
                 patches.push(code.len());
-                code.push(Op::GuardBegin(finally.0));
+                code.push(Op::GuardBegin { finally: finally.0, always: *always });
                 if body.0 != next {
                     patches.push(code.len());
                     code.push(Op::Jump(body.0));
@@ -278,7 +279,7 @@ fn function(f: &ir::Function, pools: &mut Pools) -> Function {
             | Op::SeqBegin {
                 recover: target, ..
             }
-            | Op::GuardBegin(target) => *target = starts[*target as usize],
+            | Op::GuardBegin { finally: target, .. } => *target = starts[*target as usize],
             _ => unreachable!(),
         }
     }

@@ -526,9 +526,8 @@ mod imp {
     const KEY_QUERY_VALUE: u32 = 1;
     const KEY_SET_VALUE: u32 = 2;
 
-    thread_local! {
-        static LOG: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
-    }
+    static LOG: crate::threads::Table<Cell<*mut c_void>> =
+        crate::threads::Table::new("event log", || Cell::new(std::ptr::null_mut()));
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -677,11 +676,11 @@ mod imp {
         Number(i64),
     }
 
-    thread_local! {
-        static LOG: RefCell<Option<String>> = const { RefCell::new(None) };
-        /// A terminal has no clipboard to read, this one is of the program.
-        static CLIPBOARD: RefCell<String> = const { RefCell::new(String::new()) };
-    }
+    static LOG: crate::threads::Table<RefCell<Option<String>>> =
+        crate::threads::Table::new("event log", RefCell::default);
+    /// A terminal has no clipboard to read, this one is of the program.
+    static CLIPBOARD: crate::threads::Table<RefCell<String>> =
+        crate::threads::Table::new("clipboard", RefCell::default);
 
     pub fn is_user_an_admin() -> bool {
         false

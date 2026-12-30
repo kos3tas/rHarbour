@@ -510,9 +510,11 @@ impl Vm {
                             self.ret = Value::Nil;
                         }
                         self.enter(unit, func, usize::from(argc))?;
-                        if self.overflow {
+                        // Recursion without a loop lets other threads run.
+                        if self.overflow || self.polls <= 1 {
                             return Ok(None);
                         }
+                        self.polls -= 1;
                         continue 'frame;
                     }
                     Step::Return => {

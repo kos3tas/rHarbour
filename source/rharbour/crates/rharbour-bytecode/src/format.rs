@@ -24,7 +24,7 @@ use crate::{DebugInfo, Function, FunctionDebug, Module, Op, Phase, StaticDebug};
 use std::fmt;
 
 pub const MAGIC: &[u8; 4] = b"RHBC";
-pub const FORMAT_VERSION: u16 = 12;
+pub const FORMAT_VERSION: u16 = 13;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
@@ -134,6 +134,7 @@ mod opcode {
     pub const TRY_BEGIN: u8 = 0x61;
     pub const SEQ_END: u8 = 0x62;
     pub const GUARD_BEGIN: u8 = 0x63;
+    pub const GUARD_ALWAYS: u8 = 0x99;
     pub const GUARD_END: u8 = 0x64;
     pub const END_FINALLY: u8 = 0x65;
     pub const MACRO_PUSH: u8 = 0x70;
@@ -195,6 +196,10 @@ pub fn encode(module: &Module) -> Vec<u8> {
     for (slot, name) in &module.globals {
         w.u32(*slot);
         w.bytes(name.as_bytes());
+    }
+    w.u32(module.thread_statics.len() as u32);
+    for slot in &module.thread_statics {
+        w.u32(*slot);
     }
     w.u32(module.functions.len() as u32);
     for f in &module.functions {
@@ -421,9 +426,9 @@ pub fn encode(module: &Module) -> Vec<u8> {
                     w.u32(*recover);
                 }
                 Op::SeqEnd => w.u8(SEQ_END),
-                Op::GuardBegin(t) => {
-                    w.u8(GUARD_BEGIN);
-                    w.u32(*t);
+                Op::GuardBegin { finally, always } => {
+                    w.u8(if *always { GUARD_ALWAYS } else { GUARD_BEGIN });
+                    w.u32(*finally);
                 }
                 Op::GuardEnd => w.u8(GUARD_END),
                 Op::EndFinally => w.u8(END_FINALLY),
@@ -520,6 +525,7 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
     let globals = (0..r.count()?)
         .map(|_| Ok((r.u32()?, r.string()?)))
         .collect::<Result<_, _>>()?;
+    let thread_statics = (0..r.count()?).map(|_| r.u32()).collect::<Result<_, _>>()?;
     let mut functions = Vec::new();
     for _ in 0..r.count()? {
         let name = r.string()?;
@@ -651,7 +657,8 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
                     is_try: true,
                 },
                 SEQ_END => Op::SeqEnd,
-                GUARD_BEGIN => Op::GuardBegin(r.u32()?),
+                GUARD_BEGIN => Op::GuardBegin { finally: r.u32()?, always: false },
+                GUARD_ALWAYS => Op::GuardBegin { finally: r.u32()?, always: true },
                 GUARD_END => Op::GuardEnd,
                 END_FINALLY => Op::EndFinally,
                 MACRO_PUSH => Op::MacroPush,
@@ -690,6 +697,7 @@ pub fn decode(data: &[u8]) -> Result<Module, FormatError> {
         symbols,
         static_count,
         globals,
+        thread_statics,
         init,
         functions,
         debug,

@@ -71,6 +71,14 @@ Diagnostics have a uniform shape in `rharbour-diagnostics`.
 - A string (`rharbour-runtime/src/bytes.rs`) is a shared buffer with spare room at its end: `c := c + "x"` appends in place when nobody else holds the text.
 - `rharbour-runtime` contains values, the heap, symbols and errors, so that a native backend can use it as well.
 
+## Threads
+
+Every PRG thread runs on a thread of the operating system with its own native stack, but the program lock (`rharbour_runtime::threads::Scheduler`) lets only one of them touch the VM, so values stay without atomic counters. There is one `Vm`; what belongs to a thread (`ThreadState` in `rharbour-vm/src/threads.rs`: stack, frames, memvars, settings, work areas) is exchanged when *another* thread gets the lock. A program without threads never takes the lock and never switches; the interpreter only counts loops and calls (`polls`), as it did for Alt+C.
+
+- A native function that waits calls `threads::allow()`, `sleep()` or `block()`; it must not hold a borrow of a shared table meanwhile, and a function that keeps `&mut Vm` uses `allow_with()`.
+- Tables of the program (sockets, ports, child programs, OLE) are `threads::Table`, not `thread_local!`, because native threads change.
+- The garbage collector sees the states of all threads, the queues of the mutexes and the detached work areas (`Threads::values()`).
+
 ## Runtime library and databases
 
 - Function signature: `fn(&mut Ctx, &[Value]) -> Result<Value, RtError>`. Every function has tests and a link to the reference.

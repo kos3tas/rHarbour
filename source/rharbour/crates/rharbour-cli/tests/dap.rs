@@ -29,6 +29,8 @@ struct Editor {
     program: PathBuf,
     /// Programs started for `runInTerminal`.
     terminal: Option<Child>,
+    /// The thread that stopped last.
+    thread: i64,
     /// The last request, for the message of a stalled session.
     last: String,
     /// Kept until the session has ended.
@@ -65,6 +67,7 @@ impl Editor {
             output: String::new(),
             program,
             terminal: None,
+            thread: 1,
             last: String::new(),
             _turn: turn,
         };
@@ -167,7 +170,8 @@ impl Editor {
     /// Waits for a stop; its reason, function and line.
     fn stopped(&mut self) -> (String, String, i64) {
         let body = self.wait("stopped");
-        let trace = self.ask("stackTrace", object! { "threadId": 1 });
+        self.thread = body.get("threadId").int().unwrap();
+        let trace = self.ask("stackTrace", object! { "threadId": self.thread });
         let top = &trace.get("stackFrames").items()[0];
         (
             body.get("reason").str().unwrap().to_string(),
@@ -177,12 +181,12 @@ impl Editor {
     }
 
     fn go(&mut self, command: &str) -> (String, String, i64) {
-        self.ask(command, object! { "threadId": 1 });
+        self.ask(command, object! { "threadId": self.thread });
         self.stopped()
     }
 
     fn frame(&mut self, level: usize) -> i64 {
-        let trace = self.ask("stackTrace", object! { "threadId": 1 });
+        let trace = self.ask("stackTrace", object! { "threadId": self.thread });
         trace.get("stackFrames").items()[level].get("id").int().unwrap()
     }
 
@@ -561,6 +565,64 @@ impl Editor {
         let answer = self.try_ask("evaluate", object! { "expression": "1", "context": "repl" });
         answer.is_err()
     }
+}
+
+#[test]
+fn threads() {
+    let text = "\
+PROCEDURE Main()
+   LOCAL nMain := 7, pThread, hMutex := hb_mutexCreate()
+   PRIVATE cWho := \"main\"
+   pThread := hb_threadStart( @Work(), hMutex, 5 )
+   hb_mutexSubscribe( hMutex )
+   hb_mutexNotify( hMutex, 1 )
+   hb_threadJoin( pThread )
+   ? nMain
+   RETURN
+
+PROCEDURE Work( hMutex, nWork )
+   PRIVATE cWho := \"work\"
+   hb_mutexNotify( hMutex, 1 )
+   nWork++
+   nWork := Twice( nWork )
+   ? nWork
+   RETURN
+
+FUNCTION Twice( n )
+   RETURN n * 2
+";
+    let mut editor = Editor::new("threads", text);
+    editor.launch("internalConsole", vec![line(14)]);
+    assert_eq!(editor.stopped(), at("breakpoint", "WORK", 14));
+    assert_eq!(editor.thread, 2);
+    let list = editor.ask("threads", object! {});
+    let list = list.get("threads").items();
+    let names: Vec<&str> = list.iter().map(|t| t.get("name").str().unwrap()).collect();
+    assert_eq!(names, ["Main", "Thread 2 WORK"]);
+    assert_eq!(editor.eval("cWho").unwrap(), "\"work\"");
+
+    // The main thread waits; its variables can be read and changed.
+    editor.thread = 1;
+    assert_eq!(editor.eval("cWho + hb_ntos( nMain )").unwrap(), "\"main7\"");
+    let locals = editor.scope(0, "Locals");
+    assert_eq!(editor.names(locals)[0], "NMAIN=7");
+    editor.ask(
+        "setVariable",
+        object! { "variablesReference": locals, "name": "NMAIN", "value": "nMain + 1" },
+    );
+    editor.thread = 2;
+    assert_eq!(editor.eval("nWork").unwrap(), "5");
+
+    // Steps stay in the thread.
+    assert_eq!(editor.go("next"), at("step", "WORK", 15));
+    assert_eq!(editor.go("stepIn"), at("step", "TWICE", 20));
+    assert_eq!(editor.go("stepOut"), at("step", "WORK", 16));
+    assert_eq!(editor.thread, 2);
+    editor.break_at(vec![line(8)]);
+    assert_eq!(editor.go("continue"), at("breakpoint", "MAIN", 8));
+    assert_eq!(editor.thread, 1);
+    let (code, output) = editor.finish();
+    assert_eq!((code, output.as_str()), (0, "\n        12\n         8"));
 }
 
 #[test]

@@ -199,6 +199,8 @@ impl Vm {
             }
         }
         let _ = self.gt.out_err(out, text.as_bytes());
+        // Alt+C ends the program, not the thread.
+        self.quit_all();
         Unwind::Quit(self.error_level)
     }
 
@@ -237,6 +239,11 @@ impl Vm {
                 self.gt.inkey(out, wait, seconds, mask)
             };
             self.check_cancel(Some("INKEY"), out)?;
+            if key == 0 && rharbour_runtime::threads::interrupted() {
+                if let Some(unwind) = self.poll(out) {
+                    return Err(unwind.into());
+                }
+            }
             let Value::Block(after) = self.term.after else {
                 return Ok(key);
             };
@@ -364,10 +371,14 @@ impl Vm {
             loop {
                 self.run_idle(out)?;
                 let left = end.saturating_duration_since(std::time::Instant::now());
-                if left.is_zero() || self.gt.cancel_request {
+                if left.is_zero()
+                    || self.gt.cancel_request
+                    || rharbour_runtime::threads::interrupted()
+                {
                     break;
                 }
-                std::thread::sleep(left.min(std::time::Duration::from_millis(100)));
+                let left = left.min(std::time::Duration::from_millis(100));
+                rharbour_runtime::threads::allow_with(self, || std::thread::sleep(left));
             }
         }
         Ok(Value::Nil)

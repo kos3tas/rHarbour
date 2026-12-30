@@ -7,6 +7,7 @@ pub fn lower(program: &hir::Program) -> Program {
         functions: program.functions.iter().map(lower_function).collect(),
         static_count: program.static_count,
         globals: program.globals.clone(),
+        thread_statics: program.thread_statics.clone(),
         init: program.init,
     }
 }
@@ -318,6 +319,7 @@ impl Builder {
                     self.terminate(Terminator::GuardBegin {
                         body: guarded,
                         finally: finally_block,
+                        always: !*is_try,
                     });
                     self.switch_to(guarded);
                     finally_block
@@ -813,6 +815,7 @@ mod tests {
             }],
             static_count: 0,
             globals: Vec::new(),
+            thread_statics: Vec::new(),
             init: None,
         };
         let ir = lower(&program);

@@ -20,7 +20,7 @@ pub use dbf::{
 };
 pub use memo::{FieldCtx, MemoConfig};
 pub use ntx::{KeyScope, NtxIndex, Tag, TagState};
-pub use workareas::{DriverMemo, NtxConfig, Workareas, DRIVERS, MAX_AREA, TEXT_DRIVERS};
+pub use workareas::{area_values, DriverMemo, NtxConfig, Workareas, DRIVERS, MAX_AREA, TEXT_DRIVERS};
 
 use rharbour_runtime::error::{description, flags, severity, RtError};
 

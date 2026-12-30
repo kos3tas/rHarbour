@@ -658,7 +658,11 @@ impl<'a> Ui<'a> {
 
     fn draw_calls(&mut self, rect: Rect) {
         let items: Vec<String> = self.frames.iter().map(|frame| frame.name.clone()).collect();
-        self.calls_at = self.draw_list(Win::Calls, rect, "Calls", &items, self.calls_at);
+        let title = match self.vm.debug_thread() {
+            1 => "Calls".to_string(),
+            thread => format!("Calls {thread}"),
+        };
+        self.calls_at = self.draw_list(Win::Calls, rect, &title, &items, self.calls_at);
     }
 
     fn draw_command(&mut self, rect: Rect) {

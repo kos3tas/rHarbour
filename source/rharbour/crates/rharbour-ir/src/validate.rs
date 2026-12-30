@@ -48,7 +48,7 @@ pub fn validate(function: &Function) -> Vec<String> {
             } => (1, vec![(*then_block, 0), (*else_block, 0)]),
             Terminator::Return => (1, vec![]),
             Terminator::SeqBegin { body, recover, .. } => (0, vec![(*body, 0), (*recover, 1)]),
-            Terminator::GuardBegin { body, finally } => (0, vec![(*body, 0), (*finally, 0)]),
+            Terminator::GuardBegin { body, finally, .. } => (0, vec![(*body, 0), (*finally, 0)]),
         };
         if depth < pop {
             errors.push(format!(

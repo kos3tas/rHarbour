@@ -164,3 +164,9 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **The character set of the page** according to the code page of the program when the program does not give one (`CHARSET`).
 - **Modern HTML**: browsers accept the tags `<FONT>`, `<MARQUEE>` and `<CENTER>` only because of old pages.
 - **Classes of basic types** (`ENABLE TYPE CLASS`, `EXTEND CLASS CHARACTER WITH METHOD …`) of xHarbour are missing.
+
+## Threads
+
+- **PRG code on several processors at once.** Threads now take turns ([threads.md](threads.md)); values are counted without atomic operations and share one memory, which keeps programs without threads fast. Real parallel work would need separate memories that exchange copies.
+- **Long native operations** (`INDEX ON`, `PACK`, `ASort()`) could let the other threads run now and then.
+- **A console for each thread** (`hb_gtReload()`).

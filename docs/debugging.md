@@ -68,6 +68,7 @@ Sources in CP852 need `sourceCodepage`, otherwise accented texts are printed wro
 - **A breakpoint on a line without a statement** (an empty line, a comment, `NEXT`) moves to the next statement.
 - **Run-time errors**: by default the program stops at an error that would end it. The option "All runtime errors" also stops at errors that the program handles itself (`TRY`, `BEGIN SEQUENCE`).
 - **Pausing** also works while the program waits for a key (`READ`, `Inkey()`, `MemoEdit()`). Library functions without a source file are then at the top of the stack. Your own code is below them.
+- **Threads**: a breakpoint stops the whole program in the thread that reaches it, steps stay in that thread. The list of threads shows the calls and variables of each one.
 - **`AltD()`** in the program stops on the next line. `AltD( 0 )` and `AltD( 1 )` turn this off and on. Alt+D has the same effect while the program waits for a key. Without a debugger `AltD()` does nothing, as in xHarbour without the debugger linked in.
 - A change of the source takes effect only after a new start.
 - While `rharbour.exe` is running from debugging, `cargo build` cannot overwrite it on Windows. End debugging first.

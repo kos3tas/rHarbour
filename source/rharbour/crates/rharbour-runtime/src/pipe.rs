@@ -21,7 +21,7 @@ pub fn wait_data(file: &File, timeout: i64) -> Waiting {
     loop {
         match sys::data(file) {
             Waiting::Nothing if timeout < 0 || start.elapsed() < Duration::from_millis(timeout as u64) => {
-                std::thread::sleep(Duration::from_millis(2));
+                crate::threads::sleep(Duration::from_millis(2));
             }
             state => return state,
         }

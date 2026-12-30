@@ -184,8 +184,8 @@ pub(crate) struct Cld {
     started: bool,
     /// A step under way that has not shown the program's screen yet.
     step_since: Option<Instant>,
-    /// The current error has stopped the program already.
-    error_shown: bool,
+    /// The thread whose current error has stopped the program already.
+    error_shown: Option<u32>,
 }
 
 /// Why the program stops.
@@ -220,7 +220,7 @@ impl Cld {
             stop_at_start,
             started: false,
             step_since: None,
-            error_shown: false,
+            error_shown: None,
         }
     }
 
@@ -284,7 +284,7 @@ impl Cld {
         let Some(step) = step else {
             return Flow::Quit;
         };
-        self.steps.step = step;
+        self.steps.go(step, vm.debug_thread());
         if matches!(step, Step::In | Step::Over(_)) {
             // A short step does not change the screens; a wait for a key
             // or a long step shows the program's.
@@ -310,7 +310,9 @@ impl Debugger for Cld {
         if !self.started {
             self.start(vm, out);
         }
-        self.error_shown = false;
+        if self.error_shown == Some(at.thread) {
+            self.error_shown = None;
+        }
         let arrival = self.steps.arrive(vm, at);
         let traced = match self.watches.is_empty() {
             true => None,
@@ -339,7 +341,7 @@ impl Debugger for Cld {
 
     fn error(&mut self, vm: &mut Vm, message: &str, unhandled: bool, out: &mut dyn Write) -> Flow {
         // The program handles the other ones itself.
-        if !unhandled || std::mem::replace(&mut self.error_shown, true) {
+        if !unhandled || self.error_shown.replace(vm.debug_thread()) == Some(vm.debug_thread()) {
             return Flow::Continue;
         }
         self.stop(vm, Why::Error(message), out)

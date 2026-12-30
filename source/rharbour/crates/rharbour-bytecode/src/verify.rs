@@ -40,6 +40,13 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
             message: format!("static {slot} of GLOBAL {name} out of range"),
         });
     }
+    if let Some(slot) = module.thread_statics.iter().find(|s| **s >= module.static_count) {
+        return Err(VerifyError {
+            function: String::new(),
+            pc: 0,
+            message: format!("thread static {slot} out of range"),
+        });
+    }
     for function in &module.functions {
         let fail = |pc: usize, message: String| VerifyError {
             function: function.name.clone(),
@@ -129,7 +136,7 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
                 Op::Jump(t)
                 | Op::JumpFalse(t)
                 | Op::SeqBegin { recover: t, .. }
-                | Op::GuardBegin(t)
+                | Op::GuardBegin { finally: t, .. }
                     if *t as usize >= code.len() =>
                 {
                     return Err(fail(pc, format!("jump target {t} out of range")))
@@ -151,7 +158,7 @@ pub fn verify(module: &Module) -> Result<(), VerifyError> {
                     }
                 }
                 Op::Jump(t) => work.push((*t as usize, after)),
-                Op::JumpFalse(t) | Op::GuardBegin(t) => {
+                Op::JumpFalse(t) | Op::GuardBegin { finally: t, .. } => {
                     work.push((*t as usize, after));
                     work.push((pc + 1, after));
                 }

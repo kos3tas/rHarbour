@@ -130,16 +130,17 @@ extern "system" {
     fn MessageBoxW(window: usize, text: *const u16, title: *const u16, style: u32) -> i32;
 }
 
+/// Objects, enumerators and variants held by the program.
+static LIVE: crate::threads::Table<Cell<usize>> = crate::threads::Table::new("ole", Cell::default);
+
 thread_local! {
-    /// Objects, enumerators and variants held by the program.
-    static LIVE: Cell<usize> = const { Cell::new(0) };
     static STARTED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// How many objects the program holds; its garbage is collected sooner
 /// then, so that the servers can end.
 pub fn live() -> usize {
-    LIVE.get()
+    LIVE.with(Cell::get)
 }
 
 /// Starts OLE on this thread, once.
@@ -169,7 +170,7 @@ impl Interface {
         if ptr.is_null() {
             return None;
         }
-        LIVE.set(LIVE.get() + 1);
+        LIVE.with(|live| live.set(live.get() + 1));
         Some(Interface(ptr))
     }
 
@@ -208,7 +209,7 @@ impl Clone for Interface {
 
 impl Drop for Interface {
     fn drop(&mut self) {
-        LIVE.set(LIVE.get() - 1);
+        LIVE.with(|live| live.set(live.get() - 1));
         unsafe {
             let release: unsafe extern "system" fn(Ptr) -> u32 = method(self.0, 2);
             release(self.0);
@@ -254,7 +255,7 @@ impl Object {
     /// The address of the object with a reference the caller now owns.
     pub fn into_address(self) -> usize {
         let object = std::mem::ManuallyDrop::new(self);
-        LIVE.set(LIVE.get() - 1);
+        LIVE.with(|live| live.set(live.get() - 1));
         object.address()
     }
 

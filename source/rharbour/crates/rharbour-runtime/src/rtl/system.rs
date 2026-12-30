@@ -198,7 +198,7 @@ fn hb_randint(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
 
 /// hb_ReleaseCPU(): lets other programs run for a moment.
 fn hb_releasecpu(_ctx: &mut Ctx<'_>, _: &[Value]) -> Result<Value> {
-    std::thread::sleep(std::time::Duration::from_millis(1));
+    crate::threads::sleep(std::time::Duration::from_millis(1));
     Ok(Value::Nil)
 }
 

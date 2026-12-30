@@ -1393,12 +1393,6 @@ hb_CompressError() -> nResult | Result code of the last hb_Compress() or hb_Unco
 hb_CompressErrorDesc( nResult ) -> cText | Text of a result code.
 
 # Harbour: program and system
-hb_mtvm() -> lYes | Whether a program can have more threads; always .F.
-hb_threadID() -> nThread | Number of the thread; always 0.
-hb_threadOnce( @xOnce, [bAction] ) -> lFirst | Evaluates a codeblock only the first time.
-hb_mutexCreate() -> pMutex | A mutex; there is one thread, so locking always succeeds.
-hb_mutexLock( pMutex, [nTimeout] ) -> lDone | Locks a mutex.
-hb_mutexUnlock( pMutex ) -> lDone | Unlocks a mutex.
 hb_i18n_gettext( cText, [cContext] ) -> cText | The text itself; translations are not loaded.
 hb_i18n_ngettext( nCount, aTexts, [cContext] ) -> cText | Singular or plural of a text for a number.
 hb_ACmdLine() -> aArgs | Arguments of the program.
@@ -1591,6 +1585,66 @@ dbFieldInf( nInfo, nField, [xNew] ) -> xInfo | Another name of dbFieldInfo().
 dbRecordIn( nInfo, [nRecord], [xNew] ) -> xInfo | Another name of dbRecordInfo().
 rddRegiste( cDriver, [nType] ) -> NIL | Another name of rddRegister().
 sx_SetTrig( nAction, [cFunction], [cDriver] ) -> cOldFunction | Another name of sx_SetTrigger().
+
+# Threads
+hb_threadStart( [nAttributes], xStart, [xParam], ... ) -> pThread | Starts a function (`@Name()`, a name or a codeblock) in a new thread; the attributes HB_THREAD_* of hbthread.ch say which memory variables it gets.
+hb_threadSelf() -> pThread | The running thread.
+hb_threadID( [pThread] ) -> nThread | Number of a thread, 1 for the main one.
+hb_threadIsMain( [pThread] ) -> lMain | Whether it is the main thread.
+hb_threadJoin( pThread, [@xResult] ) -> lDone | Waits for the end of a thread and takes what its function returned.
+hb_threadDetach( pThread ) -> lDone | Nobody will join the thread; it still ends with the program.
+hb_threadQuitRequest( pThread ) -> lAsked | Asks a thread to end as QUIT does; false when it has ended.
+hb_threadTerminateAll() -> NIL | The main thread asks all others to end and waits for them.
+hb_threadWaitForAll() -> NIL | The main thread waits for the end of all others.
+hb_threadWait( pThread, [nTimeout], [lAll] ) -> nThread | Waits for one thread of an array, or for all of them; the position of the ended thread or their number, 0 after the timeout in seconds.
+hb_threadOnce( @xOnce, [bAction] ) -> lFirst | Evaluates a codeblock only the first time; other threads wait for its end.
+hb_threadOnceInit( @xItem, xValue ) -> lFirst | Gives a variable its first value only once.
+hb_mtvm() -> lYes | Whether a program can have more threads; always .T.
+hb_MultiThread() -> lYes | Whether a program can have more threads (xHarbour); always .T.
+hb_mt() -> NIL | Does nothing; in xHarbour it links the machine with threads.
+__vmCountThreads() -> nThreads | Number of the threads that have not ended.
+__Critical() -> NIL | Used by the compiler for CRITICAL functions, which one thread at a time runs.
+# Threads: mutexes and messages
+hb_mutexCreate() -> pMutex | A mutex, which is also a queue of messages between threads.
+hb_mutexExists( pMutex ) -> lExists | Whether the value is a mutex.
+hb_mutexLock( pMutex, [nTimeout] ) -> lDone | Locks a mutex, waiting for it at most some seconds.
+hb_mutexTryLock( pMutex ) -> lDone | Locks a mutex when it is free, without waiting.
+hb_mutexTimeOutLock( pMutex, nTimeout ) -> lDone | Locks a mutex, waiting for it at most some milliseconds (xHarbour).
+hb_mutexUnlock( pMutex ) -> lDone | Unlocks a mutex.
+hb_mutexEval( pMutex, xAction, [xParam], ... ) -> xResult | Calls a codeblock or `@Function()` with the mutex locked.
+hb_mutexNotify( pMutex, [xValue] ) -> NIL | Sends a message to one thread that waits or will wait for it.
+hb_mutexNotifyAll( pMutex, [xValue] ) -> NIL | Sends a message to all threads that wait now.
+hb_mutexSubscribe( pMutex, [nTimeout], [@xValue] ) -> lDone | Waits for a message, at most some seconds.
+hb_mutexSubscribeNow( pMutex, [nTimeout], [@xValue] ) -> lDone | Waits for a message; those sent before are thrown away.
+hb_mutexQueueInfo( pMutex, [@nWaiters], [@nEvents] ) -> lDone | Numbers of the waiting threads and of the messages.
+# Threads: work areas
+hb_dbDetach( [xArea], [xCargo] ) -> lDone | Takes a work area (number or alias) away from the thread, so that another one can request it.
+hb_dbRequest( [cAlias], [lNewArea], [@xCargo], [xWait] ) -> lDone | Opens a detached work area in this thread; waits for it some seconds or, with .T., for ever.
+hb_dbDetachedList() -> aAliases | Aliases of the detached work areas.
+# Threads: names of xHarbour
+StartThread( xStart, [xParam], ... ) -> pThread | Starts a function, a codeblock or a method (object and its name) in a new thread.
+JoinThread( pThread, [@xResult] ) -> lDone | Waits for the end of a thread.
+StopThread( pThread ) -> NIL | Asks a thread to end and waits for it.
+KillThread( pThread ) -> NIL | Asks a thread to end.
+KillAllThreads() -> NIL | The main thread asks all others to end and waits for them.
+WaitForThreads() -> NIL | The main thread waits for the end of all others.
+GetCurrentThread() -> pThread | The running thread.
+GetThreadId( [pThread] ) -> nThread | Number of a thread, 1 for the main one.
+GetSystemThreadId( [pThread] ) -> nThread | Number of a thread in the operating system.
+ThreadGetCurrent() -> nThread | Number of the running thread in the operating system.
+ThreadGetCurrentInternal() -> nThread | Number of the running thread, 1 for the main one.
+IsSameThread( pThread1, [pThread2] ) -> lSame | Whether both are the same thread; the second one is the running thread by default.
+IsValidThread( xValue ) -> lValid | Whether it is a thread that has not ended.
+hb_threadCountStacks() -> nThreads | Number of the threads that have not ended.
+ThreadInspect() -> NIL | The other threads stand still.
+ThreadInspectEnd() -> NIL | The other threads go on after ThreadInspect().
+ThreadIsInspector() -> lYes | Whether the other threads stand still.
+ThreadIdleFence( [lNew] ) -> lOld | Kept for xHarbour programs; the value has no effect.
+Notify( pMutex, [xValue] ) -> NIL | Sends a message to one thread that waits or will wait for it.
+NotifyAll( pMutex, [xValue] ) -> NIL | Sends a message to all threads that wait now.
+Subscribe( pMutex, [nTimeout], [@lDone] ) -> xValue | Waits for a message and gives its value; the timeout is in milliseconds.
+SubscribeNow( pMutex, [nTimeout], [@lDone] ) -> xValue | The same without the messages sent before.
+DestroyMutex( pMutex ) -> NIL | Does nothing; a mutex ends with its last use.
 
 # Functions of dynamic libraries
 hb_libLoad( cLibrary ) -> pLibrary | Loads a dynamic library; a null pointer or NIL when it cannot.

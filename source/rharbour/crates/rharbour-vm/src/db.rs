@@ -22,12 +22,14 @@ use std::io::Write;
 use std::rc::Rc;
 
 mod aliases;
+mod detach;
 mod details;
 mod ord;
 mod ordcdx;
 mod relation;
 mod transfer;
 pub(crate) use aliases::ALIASES;
+pub(crate) use detach::{Detached, DETACH_FUNCTIONS};
 pub(crate) use transfer::TRANSFER_FUNCTIONS;
 pub(crate) use details::{OpeningTrigger, DETAIL_FUNCTIONS};
 use details::event;
@@ -1150,6 +1152,16 @@ impl Vm {
         alias: &[u8],
         out: &mut dyn Write,
     ) -> Result<bool, Fault> {
+        let Some(text) = self.checked_alias(alias, out)? else {
+            return Ok(false);
+        };
+        area.alias = text;
+        Ok(true)
+    }
+
+    /// An alias in upper case for a new area of the thread; `None` after
+    /// the error of a wrong one or of one in use.
+    fn checked_alias(&mut self, alias: &[u8], out: &mut dyn Write) -> Result<Option<String>, Fault> {
         let text = String::from_utf8_lossy(alias.trim_ascii_end()).to_ascii_uppercase();
         let error = if !valid_alias(alias) {
             Some(dbcmd_error_ext(
@@ -1171,10 +1183,9 @@ impl Vm {
         if let Some(error) = error {
             let level = self.db_native.clone();
             self.launch_rdd(error, level, out)?;
-            return Ok(false);
+            return Ok(None);
         }
-        area.alias = text;
-        Ok(true)
+        Ok(Some(text))
     }
 
     /// `hb_rddOpenTable()` through `DbUseArea( [lNew], [cDriver], cName,
@@ -1228,7 +1239,7 @@ impl Vm {
             self.settings.codepage,
         ));
         let mut area = loop {
-            let opened = if self.areas.in_use(&path, !shared) {
+            let opened = if self.table_in_use(&path, !shared) {
                 Err(driver_error(
                     driver,
                     gen::OPEN,
@@ -1422,7 +1433,7 @@ impl Vm {
         ));
         let text = self.text_params(args.get(5));
         let created = loop {
-            let result = if self.areas.in_use(&path, true) {
+            let result = if self.table_in_use(&path, true) {
                 Err(driver_error(
                     driver,
                     gen::CREATE,

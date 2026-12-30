@@ -51,6 +51,9 @@ pub struct Function {
     pub params: Vec<Ident>,
     /// The parameters end with `...`.
     pub variadic: bool,
+    /// `CRITICAL` (xHarbour): one thread at a time runs it. The first
+    /// statement takes the lock.
+    pub critical: bool,
     pub body: Vec<Stmt>,
     pub span: Span,
 }
@@ -73,6 +76,8 @@ pub enum StmtKind {
     /// `STATIC` variables: inside a function, or file-wide before the first
     /// function.
     Static(Vec<LocalDecl>),
+    /// `THREAD STATIC` (Harbour): every thread has its own.
+    ThreadStatic(Vec<LocalDecl>),
     /// `GLOBAL` variables (xHarbour), shared by the modules of the program.
     Global(Vec<LocalDecl>),
     /// `GLOBAL EXTERNAL`: GLOBAL variables of another module.

@@ -856,7 +856,7 @@ fn accept(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
         };
         match key {
             // Alt+C: the program ends.
-            _ if ctx.gt.cancel_request => break,
+            _ if ctx.gt.cancel_request || crate::threads::interrupted() => break,
             gt::key::ENTER => break,
             gt::key::BS | gt::key::LEFT => {
                 if input.pop().is_some() {
@@ -898,7 +898,7 @@ fn hb_eol(ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> {
 fn tone(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     if let Some(ticks) = args.get(1).and_then(Value::as_f64) {
         if ticks > 0.0 {
-            std::thread::sleep(std::time::Duration::from_secs_f64(ticks / 18.2));
+            crate::threads::sleep(std::time::Duration::from_secs_f64(ticks / 18.2));
         }
     }
     Ok(Value::Nil)

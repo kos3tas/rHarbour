@@ -15,6 +15,7 @@ pub mod fs;
 pub mod gt;
 pub mod hash;
 pub mod inet;
+pub mod threads;
 pub mod tls;
 pub mod heap;
 pub mod lzss;

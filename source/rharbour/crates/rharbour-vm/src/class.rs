@@ -45,6 +45,7 @@ pub(crate) mod scope {
     pub const READONLY: u16 = 32;
     pub const SHARED: u16 = 64;
     pub const SUPER: u16 = 256;
+    pub const SYNC: u16 = 1024;
 }
 
 /// A function of a code unit: (unit, function index).
@@ -751,7 +752,7 @@ impl Vm {
 
     /// Arrays and hashes copied for a new owner (`hb_arrayClone()`,
     /// `hb_hashClone()`); other values as they are.
-    fn clone_value(&mut self, value: &Value) -> Value {
+    pub(crate) fn clone_value(&mut self, value: &Value) -> Value {
         match value {
             Value::Array(a) => Value::Array(self.heap.clone_array(*a)),
             Value::Hash(h) => {
@@ -1018,7 +1019,12 @@ impl Vm {
         match method.handler {
             Handler::Method(symbol) | Handler::OnError(symbol) | Handler::Destructor(symbol) => {
                 let name = class.full_name(message);
+                let sync = (method.scope & scope::SYNC != 0).then_some(method.class);
+                let depth = self.frames.len();
                 self.call_method(symbol, argc, this, name, message.clone(), out)?;
+                if let Some(class) = sync.filter(|_| self.frames.len() > depth) {
+                    self.enter_sync(class, out);
+                }
                 return Ok(true);
             }
             Handler::GetData if argc == 0 && lookup == real => {
@@ -1116,7 +1122,11 @@ impl Vm {
                         let mut all = vec![this];
                         all.extend(args);
                         let name = self.classes.get(lookup).map(|c| c.full_name(message));
-                        self.call_block(name, block, &all, out)?
+                        if method.scope & scope::SYNC != 0 {
+                            self.sync_block(method.class, name, block, &all, out)?
+                        } else {
+                            self.call_block(name, block, &all, out)?
+                        }
                     }
                     _ => Value::Nil,
                 }

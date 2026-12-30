@@ -127,6 +127,22 @@ impl Workareas {
         }
     }
 
+    /// No areas, with the settings of these, for a new thread.
+    pub fn for_new_thread(&self) -> Self {
+        Workareas {
+            areas: BTreeMap::new(),
+            current: 1,
+            net_err: false,
+            memo: self.memo.clone(),
+            password: self.password.clone(),
+            pending_password: Default::default(),
+            trigger: self.trigger.clone(),
+            pending_trigger: Default::default(),
+            last_relation: 0,
+            ..*self
+        }
+    }
+
     /// The driver with this name (case-insensitive, trailing spaces
     /// ignored).
     pub fn find_driver(name: &[u8]) -> Option<&'static str> {
@@ -281,6 +297,11 @@ impl Workareas {
         self.areas.insert(area.number, area);
     }
 
+    /// Takes an area out of the table.
+    pub fn take(&mut self, number: u16) -> Option<Area> {
+        self.areas.remove(&number)
+    }
+
     /// Takes the current area out of the table (`hb_rddReleaseCurrentArea()`
     /// before the close); the number stays selected.
     pub fn take_current(&mut self) -> Option<Area> {
@@ -354,27 +375,32 @@ impl Workareas {
     pub fn values(&self) -> Vec<Value> {
         let mut values = Vec::new();
         for area in self.areas.values() {
-            if let Some((block, _)) = &area.filter {
-                values.push(block.clone());
-            }
-            values.extend(area.relations.iter().map(|r| r.block.clone()));
-            let scope = &area.locate;
-            values.extend(scope.for_block.iter().cloned());
-            values.extend(scope.while_block.iter().cloned());
-            values.extend(scope.record.iter().cloned());
-            for bag in area.bags() {
-                for t in 0..bag.tag_count() {
-                    let state = bag.tag_at(t);
-                    values.push(state.key_block.clone());
-                    values.extend(state.for_block.iter().cloned());
-                    values.extend(state.scope_top.item.iter().cloned());
-                    values.extend(state.scope_bottom.item.iter().cloned());
-                }
-            }
-            if let Some(cond) = &area.ord_cond {
-                values.extend(cond.values().cloned());
-            }
+            area_values(area, &mut values);
         }
         values
+    }
+}
+
+/// The values one area holds.
+pub fn area_values(area: &Area, values: &mut Vec<Value>) {
+    if let Some((block, _)) = &area.filter {
+        values.push(block.clone());
+    }
+    values.extend(area.relations.iter().map(|r| r.block.clone()));
+    let scope = &area.locate;
+    values.extend(scope.for_block.iter().cloned());
+    values.extend(scope.while_block.iter().cloned());
+    values.extend(scope.record.iter().cloned());
+    for bag in area.bags() {
+        for t in 0..bag.tag_count() {
+            let state = bag.tag_at(t);
+            values.push(state.key_block.clone());
+            values.extend(state.for_block.iter().cloned());
+            values.extend(state.scope_top.item.iter().cloned());
+            values.extend(state.scope_bottom.item.iter().cloned());
+        }
+    }
+    if let Some(cond) = &area.ord_cond {
+        values.extend(cond.values().cloned());
     }
 }

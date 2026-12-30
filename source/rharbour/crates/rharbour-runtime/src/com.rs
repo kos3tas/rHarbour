@@ -75,9 +75,7 @@ struct Ports {
     errors: HashMap<i64, (i64, i64)>,
 }
 
-thread_local! {
-    static PORTS: RefCell<Ports> = RefCell::new(Ports::default());
-}
+static PORTS: crate::threads::Table<RefCell<Ports>> = crate::threads::Table::new("com", RefCell::default);
 
 fn valid(port: i64) -> bool {
     (1..=PORT_MAX).contains(&port)

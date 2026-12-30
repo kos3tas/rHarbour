@@ -3,11 +3,12 @@
 //! for ever). A socket is a number (Harbour: a pointer) that stays valid
 //! after `hb_inetClose()`.
 
+use crate::threads;
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// `HB_INET_ERR_*`.
 pub const ERR_OK: i64 = 0;
@@ -21,6 +22,8 @@ pub const ERR_WRONGADDR: i64 = -5;
 /// An encrypted connection over a TCP stream (see `tls`).
 pub trait Secure: Read + Write {
     fn tcp(&self) -> &TcpStream;
+    /// Whether data was received and decrypted that is not read yet.
+    fn pending(&mut self) -> bool;
 }
 
 enum Conn {
@@ -110,14 +113,28 @@ impl Socket {
         }
     }
 
-    fn write_some(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let d = Self::duration(self.timeout);
+    fn write_some(&mut self, buf: &[u8], timeout: i64) -> io::Result<usize> {
+        let d = Self::duration(timeout);
         match &mut self.conn {
+            // The socket is ready. A timeout in the middle would not tell
+            // on Windows how much was sent.
+            Conn::Tcp(s) if timeout == 0 && threads::threaded() => {
+                s.set_nonblocking(true)?;
+                let sent = s.write(buf);
+                s.set_nonblocking(false)?;
+                sent
+            }
             Conn::Tcp(s) => {
                 s.set_write_timeout(d)?;
                 s.write(buf)
             }
             Conn::Secure(s) => {
+                // What was encrypted has to leave whole; a small part goes at
+                // once when the socket takes anything.
+                let (d, buf) = match timeout {
+                    0 => (Self::duration(self.timeout), &buf[..buf.len().min(4096)]),
+                    _ => (d, buf),
+                };
                 s.tcp().set_write_timeout(d)?;
                 let n = s.write(buf)?;
                 s.flush()?;
@@ -135,8 +152,44 @@ struct Table {
     sockets: HashMap<i64, Socket>,
 }
 
-thread_local! {
-    static TABLE: RefCell<Table> = RefCell::new(Table::default());
+static TABLE: threads::Table<RefCell<Table>> = threads::Table::new("inet", RefCell::default);
+
+/// Runs a call of the system on a socket that may wait. While the program
+/// has threads, the socket is asked first whether the call can go on and
+/// the other threads run until it can; `io` then gets the shortest
+/// timeout. None when the number is no socket.
+fn waiting<T>(
+    id: i64,
+    write: bool,
+    timeout: i64,
+    mut io: impl FnMut(&mut Socket, i64) -> io::Result<T>,
+) -> Option<io::Result<T>> {
+    if !threads::threaded() {
+        return with(id, |s| io(s, timeout));
+    }
+    let deadline = Socket::duration(timeout).map(|d| Instant::now() + d);
+    loop {
+        let (fd, result) = with(id, |s| {
+            let decrypted = match &mut s.conn {
+                Conn::Secure(c) => !write && c.pending(),
+                _ => false,
+            };
+            let buffered = decrypted || (!write && !s.ahead.is_empty());
+            let fd = conn_fd(&s.conn);
+            let ready = fd < 0 || buffered || sockopt::wait(fd, write, Duration::ZERO);
+            (fd, ready.then(|| io(s, 0)))
+        })?;
+        match result {
+            Some(Err(e)) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
+            Some(result) => return Some(result),
+            None => {}
+        }
+        let left = deadline.map_or(threads::SLICE, |end| end.saturating_duration_since(Instant::now()));
+        if left.is_zero() || threads::interrupted() {
+            return Some(Err(io::ErrorKind::TimedOut.into()));
+        }
+        threads::allow(|| sockopt::wait(fd, write, left.min(threads::SLICE)));
+    }
 }
 
 fn insert(socket: Socket) -> i64 {
@@ -223,7 +276,7 @@ pub fn remote(id: i64) -> Option<Option<SocketAddr>> {
 /// IPv4 addresses of a host name.
 pub fn hosts(name: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    if let Ok(addrs) = (name, 0).to_socket_addrs() {
+    if let Ok(addrs) = threads::allow(|| (name, 0).to_socket_addrs()) {
         for a in addrs {
             if let IpAddr::V4(ip) = a.ip() {
                 let s = ip.to_string();
@@ -256,14 +309,14 @@ pub fn connect(host: &str, port: u16, into: Option<i64>, resolve_name: bool) -> 
     })
     .unwrap_or(-1);
     let addrs = if resolve_name {
-        resolve(host, port)
+        threads::allow(|| resolve(host, port))
     } else {
         host.parse::<Ipv4Addr>()
             .map(|ip| vec![SocketAddr::new(IpAddr::V4(ip), port)])
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "wrong address"))
     };
     let resolved = addrs.is_ok();
-    let result = addrs.and_then(|addrs| {
+    let result = threads::allow(|| addrs.and_then(|addrs| {
         let mut last = io::Error::new(io::ErrorKind::NotFound, "host not found");
         for a in addrs {
             let r = match Socket::duration(timeout) {
@@ -276,7 +329,7 @@ pub fn connect(host: &str, port: u16, into: Option<i64>, resolve_name: bool) -> 
             }
         }
         Err(last)
-    });
+    }));
     with(id, |s| match result {
         Ok((stream, addr)) => {
             let _ = stream.set_nodelay(true);
@@ -317,39 +370,42 @@ pub fn server(port: u16, into: Option<i64>, address: Option<&str>, _backlog: i64
 /// `hb_inetAccept()`: the socket of a new connection, None after the
 /// timeout or an error.
 pub fn accept(id: i64) -> Option<i64> {
-    let accepted = with(id, |s| {
-        let Conn::Listen(l) = &s.conn else {
-            s.error = ERR_CLOSEDSOCKET;
+    let timeout = with(id, |s| s.timeout)?;
+    let blocking = timeout < 0 && !threads::threaded();
+    let start = Instant::now();
+    let result = loop {
+        let result = with(id, |s| {
+            let Conn::Listen(l) = &s.conn else {
+                return None;
+            };
+            let _ = l.set_nonblocking(!blocking);
+            Some((l.accept(), conn_fd(&s.conn)))
+        })?;
+        let Some((result, fd)) = result else {
+            with(id, |s| s.error = ERR_CLOSEDSOCKET);
             return None;
         };
-        let result = if s.timeout < 0 {
-            let _ = l.set_nonblocking(false);
-            l.accept()
-        } else {
-            let _ = l.set_nonblocking(true);
-            let start = std::time::Instant::now();
-            loop {
-                match l.accept() {
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock && start.elapsed().as_millis() < s.timeout as u128 => {
-                        std::thread::sleep(Duration::from_millis(5));
-                    }
-                    other => break other,
-                }
-            }
-        };
+        let expired = timeout >= 0 && start.elapsed().as_millis() >= timeout as u128;
         match result {
-            Ok((stream, addr)) => {
-                let _ = stream.set_nonblocking(false);
-                s.error = ERR_OK;
-                Some((stream, addr, s.timeout))
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock && !expired && !threads::interrupted() => {
+                let left = Duration::from_millis(timeout.max(0) as u64).saturating_sub(start.elapsed());
+                let left = if timeout < 0 { threads::SLICE } else { left.min(threads::SLICE) };
+                threads::allow(|| sockopt::wait(fd, false, left));
             }
-            Err(e) => {
-                s.set_error(&e);
-                None
-            }
+            other => break other,
+        }
+    };
+    let (stream, addr) = with(id, |s| match result {
+        Ok((stream, addr)) => {
+            let _ = stream.set_nonblocking(false);
+            s.error = ERR_OK;
+            Some((stream, addr))
+        }
+        Err(e) => {
+            s.set_error(&e);
+            None
         }
     })??;
-    let (stream, addr, _timeout) = accepted;
     let mut socket = Socket::new(-1);
     socket.conn = Conn::Tcp(stream);
     socket.remote = Some(addr);
@@ -381,12 +437,13 @@ pub fn dgram(port: Option<u16>, address: Option<&str>, broadcast: bool, multicas
 
 /// `hb_inetDGramSend()`: bytes sent or -1.
 pub fn dgram_send(id: i64, host: &str, port: u16, data: &[u8]) -> Option<i64> {
+    let to = threads::allow(|| resolve(host, port));
     with(id, |s| {
         let Conn::Udp(u) = &s.conn else {
             s.error = ERR_CLOSEDSOCKET;
             return -1;
         };
-        let r = resolve(host, port).and_then(|a| u.send_to(data, a[0]));
+        let r = to.and_then(|a| u.send_to(data, a[0]));
         match r {
             Ok(n) => {
                 s.error = ERR_OK;
@@ -404,14 +461,21 @@ pub fn dgram_send(id: i64, host: &str, port: u16, data: &[u8]) -> Option<i64> {
 /// `hb_inetDGramRecv()`: a datagram of at most `max` bytes; the sender
 /// becomes the remote address.
 pub fn dgram_recv(id: i64, max: usize) -> Option<Result<Vec<u8>, ()>> {
+    let timeout = with(id, |s| s.timeout)?;
+    let mut buf = vec![0u8; max];
+    let received = waiting(id, false, timeout, |s, timeout| match &s.conn {
+        Conn::Udp(u) => {
+            u.set_read_timeout(Socket::duration(timeout))?;
+            u.recv_from(&mut buf)
+        }
+        _ => Err(io::ErrorKind::NotConnected.into()),
+    })?;
     with(id, |s| {
-        let Conn::Udp(u) = &s.conn else {
+        if !matches!(s.conn, Conn::Udp(_)) {
             s.error = ERR_CLOSEDSOCKET;
             return Err(());
-        };
-        let _ = u.set_read_timeout(Socket::duration(s.timeout));
-        let mut buf = vec![0u8; max];
-        match u.recv_from(&mut buf) {
+        }
+        match received {
             Ok((n, from)) => {
                 buf.truncate(n);
                 s.remote = Some(from);
@@ -430,45 +494,51 @@ pub fn dgram_recv(id: i64, max: usize) -> Option<Result<Vec<u8>, ()>> {
 /// `hb_inetRecv()` (`all` false: what arrives first) and
 /// `hb_inetRecvAll()`: the bytes, or the error result -1 (0: closed).
 pub fn recv(id: i64, max: usize, all: bool) -> Option<Result<Vec<u8>, i64>> {
-    with(id, |s| {
-        if !s.is_open() {
-            s.error = ERR_CLOSEDSOCKET;
-            return Err(-1);
-        }
-        s.error = ERR_OK;
-        let mut out = vec![0u8; max];
-        let mut got = 0;
-        let mut last = 1i64;
-        while got < max {
-            let timeout = if got > 0 && !all { 0 } else { s.timeout };
-            match s.read_some(&mut out[got..], timeout) {
-                Ok(0) => {
-                    last = 0;
-                    break;
-                }
-                Ok(n) => {
-                    got += n;
-                    if !all {
-                        break;
-                    }
-                }
-                Err(e) => {
-                    s.set_error(&e);
-                    last = -1;
+    let Some(timeout) = started(id)? else {
+        return Some(Err(-1));
+    };
+    let mut out = vec![0u8; max];
+    let mut got = 0;
+    let mut last = 1i64;
+    while got < max {
+        match waiting(id, false, timeout, |s, timeout| s.read_some(&mut out[got..], timeout))? {
+            Ok(0) => {
+                last = 0;
+                break;
+            }
+            Ok(n) => {
+                got += n;
+                if !all {
                     break;
                 }
             }
+            Err(e) => {
+                with(id, |s| s.set_error(&e));
+                last = -1;
+                break;
+            }
         }
+    }
+    with(id, |s| {
         s.count = got as i64;
         if last == 0 {
             s.error = ERR_CLOSEDCONN;
         }
-        out.truncate(got);
-        if got > 0 || max == 0 {
-            Ok(out)
-        } else {
-            Err(last)
+    });
+    out.truncate(got);
+    Some(if got > 0 || max == 0 { Ok(out) } else { Err(last) })
+}
+
+/// The timeout of an open socket, whose error is cleared; None when it is
+/// closed.
+fn started(id: i64) -> Option<Option<i64>> {
+    with(id, |s| {
+        if !s.is_open() {
+            s.error = ERR_CLOSEDSOCKET;
+            return None;
         }
+        s.error = ERR_OK;
+        Some(s.timeout)
     })
 }
 
@@ -476,134 +546,133 @@ pub fn recv(id: i64, max: usize, all: bool) -> Option<Result<Vec<u8>, i64>> {
 /// first of the endings (without it) and the count with it, or an empty
 /// text and -1 (error, buffer overrun with `max`) or 0 (closed).
 pub fn recv_until(id: i64, endings: &[Vec<u8>], max: usize) -> Option<(Vec<u8>, i64)> {
-    with(id, |s| {
-        if !s.is_open() {
-            s.error = ERR_CLOSEDSOCKET;
-            return (Vec::new(), -1);
-        }
-        s.error = ERR_OK;
-        let mut line = Vec::new();
-        let mut chunk = [0u8; 512];
-        loop {
-            // The bytes read ahead first.
+    let Some(timeout) = started(id)? else {
+        return Some((Vec::new(), -1));
+    };
+    let mut line = Vec::new();
+    let mut chunk = [0u8; 512];
+    loop {
+        // The bytes read ahead first.
+        let done = with(id, |s| {
             while let Some(b) = s.ahead.pop_front() {
                 line.push(b);
                 if let Some(e) = endings.iter().find(|e| !e.is_empty() && line.ends_with(e)) {
                     let n = line.len();
                     line.truncate(n - e.len());
                     s.count = n as i64;
-                    return (line, n as i64);
+                    return Some((std::mem::take(&mut line), n as i64));
                 }
                 if max > 0 && line.len() >= max {
                     s.error = ERR_BUFFOVERRUN;
-                    return (Vec::new(), -1);
+                    return Some((Vec::new(), -1));
                 }
             }
-            let timeout = s.timeout;
-            match s.read_some(&mut chunk, timeout) {
-                Ok(0) => {
-                    s.error = ERR_CLOSEDCONN;
-                    return (Vec::new(), 0);
-                }
-                Ok(n) => s.ahead.extend(&chunk[..n]),
-                Err(e) => {
-                    s.set_error(&e);
-                    // What arrived stays for the next call.
-                    let mut rest: VecDeque<u8> = line.into_iter().collect();
-                    rest.append(&mut s.ahead);
-                    s.ahead = rest;
-                    return (Vec::new(), -1);
-                }
-            }
+            None
+        })?;
+        if done.is_some() {
+            return done;
         }
-    })
+        let read = waiting(id, false, timeout, |s, timeout| s.read_some(&mut chunk, timeout))?;
+        let failed = with(id, |s| match read {
+            Ok(0) => {
+                s.error = ERR_CLOSEDCONN;
+                Some((Vec::new(), 0))
+            }
+            Ok(n) => {
+                s.ahead.extend(&chunk[..n]);
+                None
+            }
+            Err(e) => {
+                s.set_error(&e);
+                // What arrived stays for the next call.
+                let mut rest: VecDeque<u8> = std::mem::take(&mut line).into();
+                rest.append(&mut s.ahead);
+                s.ahead = rest;
+                Some((Vec::new(), -1))
+            }
+        })?;
+        if failed.is_some() {
+            return failed;
+        }
+    }
 }
 
 /// `hb_inetDataReady()`: 1 when something can be read, 0 after the
 /// timeout, -1 on an error.
 pub fn data_ready(id: i64, timeout: i64) -> Option<i64> {
-    with(id, |s| {
-        if !s.is_open() {
-            s.error = ERR_CLOSEDSOCKET;
-            return -1;
+    if started(id)?.is_none() {
+        return Some(-1);
+    }
+    if with(id, |s| !s.ahead.is_empty())? {
+        return Some(1);
+    }
+    let mut b = [0u8; 1];
+    let read = waiting(id, false, timeout.max(0), |s, timeout| s.read_some(&mut b, timeout))?;
+    with(id, |s| match read {
+        Ok(1) => {
+            s.ahead.push_back(b[0]);
+            1
         }
-        s.error = ERR_OK;
-        if !s.ahead.is_empty() {
-            return 1;
-        }
-        let mut b = [0u8; 1];
-        match s.read_some(&mut b, timeout.max(0)) {
-            Ok(1) => {
-                s.ahead.push_back(b[0]);
-                1
-            }
-            // Closed by the other side: reading tells it at once.
-            Ok(_) => 1,
-            Err(e) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => 0,
-            Err(e) => {
-                s.set_error(&e);
-                -1
-            }
+        // Closed by the other side: reading tells it at once.
+        Ok(_) => 1,
+        Err(e) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => 0,
+        Err(e) => {
+            s.set_error(&e);
+            -1
         }
     })
 }
 
 /// `hb_inetSend()` (`all` false: one write) and `hb_inetSendAll()`.
 pub fn send(id: i64, data: &[u8], all: bool) -> Option<i64> {
-    with(id, |s| {
-        if !s.is_open() {
-            s.error = ERR_CLOSEDSOCKET;
-            return -1;
-        }
-        s.error = ERR_OK;
-        let mut sent = 0;
-        let mut last = 0i64;
-        while sent < data.len() {
-            match s.write_some(&data[sent..]) {
-                Ok(0) => {
-                    last = 0;
-                    break;
-                }
-                Ok(n) => {
-                    sent += n;
-                    if !all {
-                        break;
-                    }
-                }
-                Err(e) => {
-                    s.set_error(&e);
-                    last = -1;
+    let Some(timeout) = started(id)? else {
+        return Some(-1);
+    };
+    let mut sent = 0;
+    let mut last = 0i64;
+    while sent < data.len() {
+        match waiting(id, true, timeout, |s, timeout| s.write_some(&data[sent..], timeout))? {
+            Ok(0) => break,
+            Ok(n) => {
+                sent += n;
+                if !all {
                     break;
                 }
             }
+            Err(e) => {
+                with(id, |s| s.set_error(&e));
+                last = -1;
+                break;
+            }
         }
-        s.count = sent as i64;
-        if sent > 0 || data.is_empty() {
-            sent as i64
-        } else {
-            last
-        }
-    })
+    }
+    with(id, |s| s.count = sent as i64);
+    Some(if sent > 0 || data.is_empty() { sent as i64 } else { last })
 }
 
 /// Starts an encrypted connection over the TCP connection of a socket.
 pub fn secure(id: i64, wrap: impl FnOnce(TcpStream) -> io::Result<Box<dyn Secure>>) -> Option<bool> {
-    with(id, |s| {
+    let stream = with(id, |s| {
         let Conn::Tcp(stream) = std::mem::replace(&mut s.conn, Conn::Closed) else {
             s.error = ERR_CLOSEDSOCKET;
-            return false;
+            return None;
         };
         let _ = stream.set_read_timeout(Socket::duration(if s.timeout < 0 { 30000 } else { s.timeout }));
-        match wrap(stream) {
-            Ok(secure) => {
-                s.conn = Conn::Secure(secure);
-                s.error = ERR_OK;
-                true
-            }
-            Err(e) => {
-                s.set_error(&e);
-                false
-            }
+        Some(stream)
+    })?;
+    let Some(stream) = stream else {
+        return Some(false);
+    };
+    let wrapped = threads::allow(|| wrap(stream));
+    with(id, |s| match wrapped {
+        Ok(secure) => {
+            s.conn = Conn::Secure(secure);
+            s.error = ERR_OK;
+            true
+        }
+        Err(e) => {
+            s.set_error(&e);
+            false
         }
     })
 }
@@ -655,7 +724,38 @@ fn conn_fd(_conn: &Conn) -> i64 {
 
 #[cfg(unix)]
 mod sockopt {
-    use std::ffi::{c_int, c_void};
+    use std::ffi::{c_int, c_short, c_void};
+
+    #[repr(C)]
+    struct PollFd {
+        fd: c_int,
+        events: c_short,
+        revents: c_short,
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    type Count = std::ffi::c_ulong;
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    type Count = std::ffi::c_uint;
+
+    extern "C" {
+        fn poll(fds: *mut PollFd, count: Count, timeout: c_int) -> c_int;
+    }
+
+    /// Waits until the socket can be read or written, or has an error.
+    pub fn wait(fd: i64, write: bool, time: std::time::Duration) -> bool {
+        const POLLIN: c_short = 1;
+        const POLLOUT: c_short = 4;
+        let events = if write { POLLOUT } else { POLLIN };
+        let mut fd = PollFd { fd: fd as c_int, events, revents: 0 };
+        // SAFETY: one valid pollfd.
+        unsafe { poll(&mut fd, 1, millis(time)) != 0 }
+    }
+
+    /// Rounded up, so that a wait does not end too soon.
+    fn millis(time: std::time::Duration) -> c_int {
+        time.as_micros().div_ceil(1000) as c_int
+    }
 
     #[cfg(any(target_os = "linux", target_os = "android"))]
     const SOL_SOCKET: c_int = 1;
@@ -699,6 +799,28 @@ mod sockopt {
 mod sockopt {
     use std::ffi::c_void;
 
+    #[repr(C)]
+    struct PollFd {
+        fd: usize,
+        events: i16,
+        revents: i16,
+    }
+
+    #[link(name = "ws2_32")]
+    extern "system" {
+        fn WSAPoll(fds: *mut PollFd, count: u32, timeout: i32) -> i32;
+    }
+
+    /// Waits until the socket can be read or written, or has an error.
+    pub fn wait(fd: i64, write: bool, time: std::time::Duration) -> bool {
+        const POLLRDNORM: i16 = 0x100;
+        const POLLWRNORM: i16 = 0x10;
+        let events = if write { POLLWRNORM } else { POLLRDNORM };
+        let mut fd = PollFd { fd: fd as usize, events, revents: 0 };
+        // SAFETY: one valid WSAPOLLFD.
+        unsafe { WSAPoll(&mut fd, 1, time.as_micros().div_ceil(1000) as i32) != 0 }
+    }
+
     #[link(name = "ws2_32")]
     extern "system" {
         fn getsockopt(s: usize, level: i32, name: i32, value: *mut c_void, len: *mut i32) -> i32;
@@ -727,6 +849,11 @@ mod sockopt {
 
 #[cfg(not(any(unix, windows)))]
 mod sockopt {
+    pub fn wait(_fd: i64, _write: bool, time: std::time::Duration) -> bool {
+        std::thread::sleep(time.min(std::time::Duration::from_millis(5)));
+        true
+    }
+
     pub fn size(_fd: i64, _send: bool, _value: Option<i64>) -> i64 {
         -1
     }

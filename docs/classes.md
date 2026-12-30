@@ -89,6 +89,8 @@ In `object.prg`, written according to the description and behaviour of `objfunc.
 
 ## Verification
 
+A method declared `SYNC` runs in one [thread](threads.md) at a time; the lock is of the class that declares it.
+
 The golden tests `class_basic`, `class_multi`, `class_decl`, `class_api`, `class_object`, `class_scope` and `class_friend` (with modules in `tests/golden/modules/`), `class_operators`, `class_destructor`, `class_ctor`, `class_objfunc` and `varparams` have the outputs of a real xHarbour (`xhbmk -gtcgi`).
 
 ## Differences from xHarbour

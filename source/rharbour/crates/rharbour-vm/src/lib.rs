@@ -32,6 +32,7 @@ mod natives;
 mod send;
 mod serial;
 mod term;
+mod threads;
 
 use natives::Native;
 use rharbour_bytecode::{MacroCompiler, MacroKind, Module, Op, Phase};
@@ -84,6 +85,7 @@ fn vm_functions() -> impl Iterator<Item = &'static (&'static str, db::DbFn)> {
         .chain(db::DETAIL_FUNCTIONS)
         .chain(db::RELATION_FUNCTIONS)
         .chain(db::TRANSFER_FUNCTIONS)
+        .chain(db::DETACH_FUNCTIONS)
         .chain(term::FUNCTIONS)
         .chain(class::FUNCTIONS)
         .chain(memvar::FUNCTIONS)
@@ -92,6 +94,7 @@ fn vm_functions() -> impl Iterator<Item = &'static (&'static str, db::DbFn)> {
         .chain(dll::FUNCTIONS)
         .chain(ole::FUNCTIONS)
         .chain(exec::FUNCTIONS)
+        .chain(threads::FUNCTIONS)
         .chain(debug::FUNCTIONS)
 }
 
@@ -121,6 +124,8 @@ struct Symbol {
     target: Target,
     /// Visible cell of the memvar is the last one.
     memvar: Vec<CellRef>,
+    /// The symbol is in the list of memvars of the running thread.
+    named: bool,
 }
 
 struct Unit {
@@ -184,8 +189,12 @@ enum HandlerKind {
         recover: usize,
         saved_block: Option<Value>,
     },
-    /// Code protected by a FINALLY section.
-    Guard { finally: usize },
+    /// Code protected by a FINALLY section. ALWAYS of Harbour runs after
+    /// QUIT, too.
+    Guard { finally: usize, always: bool },
+    /// A lock held until the function ends: a CRITICAL function or a SYNC
+    /// method, whose lock belongs to the class.
+    Sync { lock: Rc<threads::Mutex>, class: bool },
 }
 
 struct Handler {
@@ -200,6 +209,7 @@ enum Action {
     Continue,
     Break(Value),
     Return(Value),
+    Quit(i32),
 }
 
 struct Pending {
@@ -265,8 +275,8 @@ pub struct Vm {
     /// The GLOBAL variables, shared by the modules that name them.
     globals: HashMap<String, CellRef>,
     macro_compiler: Option<MacroCompiler>,
-    /// Locks of each mutex (`hb_mutexCreate()`).
-    mutexes: Vec<u32>,
+    /// The threads and the state of those that are not running.
+    threads: threads::Threads,
     stack: Vec<Value>,
     frames: Vec<Frame>,
     statics: Vec<Value>,
@@ -359,7 +369,7 @@ impl Vm {
             macro_units: HashMap::new(),
             globals: HashMap::new(),
             macro_compiler: None,
-            mutexes: Vec::new(),
+            threads: threads::Threads::new(),
             stack: Vec::new(),
             frames: Vec::new(),
             statics: Vec::new(),
@@ -460,6 +470,7 @@ impl Vm {
             name: name.clone(),
             target,
             memvar: Vec::new(),
+            named: false,
         });
         self.symbol_ids.insert(name, id);
         id
@@ -652,11 +663,7 @@ impl Vm {
         self.stack.clear();
         self.frames.clear();
         if self.stack_size > 0 {
-            let left = |part| stack_address().saturating_sub(self.stack_size - self.stack_size / part);
-            self.stack_end = StackEnd {
-                soft: left(4),
-                hard: left(16),
-            };
+            self.set_stack_end(self.stack_size);
         }
         self.public_getlist();
         let result = (|| {
@@ -668,6 +675,7 @@ impl Vm {
             if let Some(init) = self.module(0).init {
                 self.call_function(0, init, 0, out)?;
             }
+            self.keep_thread_statics();
             self.start_error_system(out)?;
             let (unit, entry) = self.entry().map_err(Unwind::Fatal)?;
             // The command line gives its parameters, without `//` switches.
@@ -685,12 +693,19 @@ impl Vm {
             self.stack.extend(parameters);
             self.call_function(unit, entry, argc, out)
         })();
-        let result = self.run_exit_procedures(result, out);
+        self.end_threads(out);
+        let result = match self.threads.fatal.take() {
+            Some(message) => Err(Unwind::Fatal(message)),
+            None => self.run_exit_procedures(result, out),
+        };
+        // An EXIT procedure may have started some.
+        self.end_threads(out);
         if matches!(result, Ok(_) | Err(Unwind::Quit(_) | Unwind::Break(_))) {
             self.destroy_all(out);
         }
         self.close_ole();
         self.close_databases();
+        self.close_detached();
         self.gt.exit(out);
         match result {
             // BREAK outside of any SEQUENCE ends the program quietly.
@@ -938,8 +953,9 @@ impl Vm {
             let start = std::time::Instant::now();
             let pending = self.pending.iter().filter_map(|p| match &p.action {
                 Action::Break(v) | Action::Return(v) => Some(v),
-                Action::Continue => None,
+                Action::Continue | Action::Quit(_) => None,
             });
+            let threads = self.threads.values();
             let saved = self.handlers.iter().filter_map(|h| match &h.kind {
                 HandlerKind::Seq {
                     saved_block: Some(v),
@@ -965,7 +981,8 @@ impl Vm {
                 .chain(self.enums.iter().flat_map(|e| e.values()))
                 .chain(area_values.iter())
                 .chain(self.term.values())
-                .chain(self.classes.values());
+                .chain(self.classes.values())
+                .chain(threads.iter());
             let cells = self.symbols.iter().flat_map(|s| s.memvar.iter().copied());
             let finalize: Vec<Value> = self.finalize.iter().map(|o| Value::Object(*o)).collect();
             let destructors = self.classes.destructors();
@@ -1051,7 +1068,7 @@ impl Vm {
     }
 
     fn push_private(&mut self, symbol: u32, cell: CellRef) {
-        self.symbols[symbol as usize].memvar.push(cell);
+        self.name_memvar(symbol).push(cell);
         self.privates.push(symbol);
     }
 
@@ -1082,7 +1099,7 @@ impl Vm {
         if self.symbols[symbol as usize].memvar.is_empty() {
             let list = self.heap.array(Vec::new());
             let cell = self.heap.new_cell(list);
-            self.symbols[symbol as usize].memvar.push(cell);
+            self.name_memvar(symbol).push(cell);
         }
     }
 
@@ -1095,9 +1112,12 @@ impl Vm {
         let Target::Function { unit, func } = self.symbols[symbol].target else {
             return Ok(());
         };
+        // No other thread may run without the debugger.
+        let hold = self.debug.is_active().then(rharbour_runtime::threads::Hold::new);
         let debugger = self.debug.debugger.take();
         let result = self.call_function(unit, func, 0, out);
         self.debug.debugger = debugger;
+        drop(hold);
         result.map(|_| ())
     }
 
@@ -1109,7 +1129,7 @@ impl Vm {
                 let name = &self.symbols[symbol as usize].name;
                 let value = Value::Logical(matches!(&**name, "HARBOUR" | "CLIPPER"));
                 let cell = self.heap.new_cell(value);
-                self.symbols[symbol as usize].memvar.push(cell);
+                self.name_memvar(symbol).push(cell);
                 self.maybe_collect();
             }
         } else {
@@ -1152,15 +1172,10 @@ impl Vm {
     fn execute(&mut self, out: &mut dyn Write, stop: usize) -> Result<Value, Unwind> {
         loop {
             // Now and then the keyboard is read so that Alt+C can end the
-            // program (`hb_inkeyPoll()` in hb_vmExecute()).
+            // program, and the other threads get their turn.
             self.polls = self.polls.wrapping_sub(1);
-            if self.polls == 0 && self.settings.term.cancel {
-                if self.settings.term.typeahead != 0 {
-                    self.gt.cancel = true;
-                    self.gt.poll_device(out);
-                }
-                if self.gt.cancel_request {
-                    let unwind = self.cancel(None, out);
+            if self.polls == 0 {
+                if let Some(unwind) = self.poll(out) {
                     self.unwind(unwind, stop)?;
                     continue;
                 }
@@ -1236,15 +1251,26 @@ impl Vm {
     /// Continues at the handler of a BREAK when it belongs to the frames
     /// of this `execute`; otherwise passes the unwinding on.
     fn unwind(&mut self, unwind: Unwind, stop: usize) -> Result<(), Unwind> {
-        let Unwind::Break(value) = unwind else {
-            return Err(unwind);
+        let value = match unwind {
+            Unwind::Break(value) => value,
+            Unwind::Quit(code) => return self.unwind_quit(code, stop),
+            other => return Err(other),
         };
-        let Some(index) = self.handlers.len().checked_sub(1) else {
+        let catches = |h: &Handler| !matches!(h.kind, HandlerKind::Sync { .. });
+        let Some(index) = self.handlers.iter().rposition(catches) else {
             return Err(Unwind::Break(value));
         };
         let handler = &self.handlers[index];
         if handler.depth <= stop {
             return Err(Unwind::Break(value));
+        }
+        // BREAK does not leave an ALWAYS section that runs after QUIT.
+        let quit = self.pending.iter().find_map(|p| match p.action {
+            Action::Quit(code) if p.handlers > index => Some(code),
+            _ => None,
+        });
+        if let Some(code) = quit {
+            return self.unwind_quit(code, stop);
         }
         let (depth, height) = (handler.depth, handler.stack);
         self.drop_frames(depth);
@@ -1256,7 +1282,7 @@ impl Vm {
                 frame.pc = recover;
                 self.stack.push(value);
             }
-            HandlerKind::Guard { finally } => {
+            HandlerKind::Guard { finally, .. } => {
                 frame.pc = finally;
                 self.pending.push(Pending {
                     depth: self.frames.len(),
@@ -1264,7 +1290,32 @@ impl Vm {
                     action: Action::Break(value),
                 });
             }
+            HandlerKind::Sync { .. } => unreachable!("not a handler of BREAK"),
         }
+        Ok(())
+    }
+
+    /// QUIT runs the ALWAYS sections of the frames of this `execute`
+    /// before it goes on (Harbour).
+    fn unwind_quit(&mut self, code: i32, stop: usize) -> Result<(), Unwind> {
+        let index = self
+            .handlers
+            .iter()
+            .rposition(|h| h.depth > stop && matches!(h.kind, HandlerKind::Guard { always: true, .. }));
+        let Some(index) = index else {
+            return Err(Unwind::Quit(code));
+        };
+        let (depth, height) = (self.handlers[index].depth, self.handlers[index].stack);
+        self.drop_frames(depth);
+        self.stack.truncate(height);
+        if let HandlerKind::Guard { finally, .. } = self.pop_handlers(index) {
+            self.frames.last_mut().expect("frame").pc = finally;
+        }
+        self.pending.push(Pending {
+            depth: self.frames.len(),
+            handlers: index,
+            action: Action::Quit(code),
+        });
         Ok(())
     }
 
@@ -1292,6 +1343,9 @@ impl Vm {
             {
                 self.error_block = block.clone();
             }
+            if let HandlerKind::Sync { lock, .. } = &handler.kind {
+                self.release_mutex(lock);
+            }
             last = Some(handler.kind);
         }
         last.expect("a handler at the index")
@@ -1307,7 +1361,7 @@ impl Vm {
         if let Some(index) = guard {
             let height = self.handlers[index].stack;
             self.stack.truncate(height);
-            if let HandlerKind::Guard { finally } = self.pop_handlers(index) {
+            if let HandlerKind::Guard { finally, .. } = self.pop_handlers(index) {
                 self.frames.last_mut().expect("frame").pc = finally;
             }
             self.pending.push(Pending {
@@ -1813,11 +1867,12 @@ impl Vm {
                     });
                 }
             }
-            Op::GuardBegin(finally) => self.handlers.push(Handler {
+            Op::GuardBegin { finally, always } => self.handlers.push(Handler {
                 depth: self.frames.len(),
                 stack: self.stack.len(),
                 kind: HandlerKind::Guard {
                     finally: *finally as usize,
+                    always: *always,
                 },
             }),
             Op::EndFinally => {
@@ -1826,6 +1881,7 @@ impl Vm {
                     Action::Continue => {}
                     Action::Break(value) => return Err(Unwind::Break(value).into()),
                     Action::Return(value) => return Ok(self.do_return(value, stop)),
+                    Action::Quit(code) => return Err(Unwind::Quit(code).into()),
                 }
             }
             Op::MacroPush => self.macro_push(MacroKind::Value)?,

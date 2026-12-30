@@ -71,6 +71,7 @@ pub fn compile_macro(text: &str, kind: MacroKind) -> Result<MacroUnit, String> {
             is_static: true,
             phase: ast::Phase::Call,
             variadic: false,
+            critical: false,
             name: ident(MACRO_FUNCTION),
             params,
             body: vec![ast::Stmt {

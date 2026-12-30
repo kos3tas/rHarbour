@@ -131,25 +131,29 @@
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
       [<sync: SYNC>] [<per: PERSISTENT, PROPERTY>] => ;
    s_oClass:AddInline( __CLS_STR__( <m> ), {|Self [, <v>]| Self, <code> }, ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ), <.per.> )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ), <.per.> )
 
 #xcommand METHOD <m>( [<p,...>] ) [ AS <type> ] INLINE [Local <v>,] <code,...> [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
       [<sync: SYNC>] [<per: PERSISTENT, PROPERTY>] => ;
    s_oClass:AddInline( <"m">, {|Self [, <p>] [, <v>]| Self, <code> }, ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ), <.per.> )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ), <.per.> )
 
 #xcommand METHOD <m> [ AS <type> ] BLOCK <block> [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
       [<sync: SYNC>] [<per: PERSISTENT, PROPERTY>] => ;
    s_oClass:AddInline( __CLS_STR__( <m> ), <block>, ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ), <.per.> )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ), <.per.> )
 
 #xcommand METHOD <m> [ AS <type> ] EXTERN <f> [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
       [<sync: SYNC>] [<per: PERSISTENT, PROPERTY>] => ;
    s_oClass:AddMethod( __CLS_STR__( <m> ), @__CLS_ID__( <f> )(), ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ), <.per.> )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ), <.per.> )
 
 #xcommand METHOD <m> [ AS <type> ] [<ctor: CONSTRUCTOR>] <v: VIRTUAL, DEFERRED, DYNAMIC> => ;
    s_oClass:AddVirtual( __CLS_STR__( <m> ) )
@@ -178,7 +182,8 @@
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] ;
       [<sync: SYNC>] [<per: PERSISTENT, PROPERTY>] _CLASS_DECLARATION_ => ;
    s_oClass:AddMethod( __CLS_STR__( <m> ), __CLS_FUNC__ _CLASS_NAME_ __CLS_ID__( <m> ), ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ), <.per.> )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ), <.per.> )
 
 /* After ENDCLASS a method without CLASS belongs to the last class. */
 #xcommand METHOD <m> _CLASS_IMPLEMENTATION_ => METHOD <m> CLASS _CLASS_NAME_
@@ -195,7 +200,8 @@
 #xcommand MESSAGE <msg> [ AS <type> ] METHOD <m> [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] [<sync: SYNC>] => ;
    s_oClass:AddMethod( __CLS_STR__( <msg> ), __CLS_FUNC__ _CLASS_NAME_ __CLS_ID__( <m> ), ;
-      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) )
+      __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) + ;
+      IIF( <.sync.>, HB_OO_CLSTP_SYNC, 0 ) )
 
 #xcommand MESSAGE <msg> [ AS <type> ] <k: EXTERN, BLOCK> <*x*> => METHOD <msg> <k> <x>
 

@@ -25,7 +25,7 @@ fn place(ctx: &Ctx<'_>, args: &[Value]) -> Option<(u64, i32, i32)> {
 
 pub(super) fn pause(ms: u64) {
     if ms > 0 {
-        std::thread::sleep(std::time::Duration::from_millis(ms));
+        crate::threads::sleep(std::time::Duration::from_millis(ms));
     }
 }
 

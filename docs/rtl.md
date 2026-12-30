@@ -323,11 +323,11 @@ Differences from the originals:
 
 Not verified on a real device: a log by e-mail, a log to a network port and printing through the xhb names.
 
-Left out: XML (`TXml*`), threads and mutexes, `Win32Prn`, `Win32Bmp` and graphics, C structures, Windows services and signals, the `TRPC*` server, classes of basic types (`ENABLE TYPE CLASS`, `EXTEND CLASS CHARACTER`) and the internal functions `xhb_Plus()` to `xhb_Pow()`.
+Left out: XML (`TXml*`), `Win32Prn`, `Win32Bmp` and graphics, C structures, Windows services and signals, the `TRPC*` server, classes of basic types (`ENABLE TYPE CLASS`, `EXTEND CLASS CHARACTER`) and the internal functions `xhb_Plus()` to `xhb_Pow()`.
 
 ## Missing
 
 - A one-character string as a number works with `+`, `++`, `--` and in function arguments. xHarbour also accepts it with `*`, `/`, `-`, `%` and `**` (`"a" * 2` = 194), where rHarbour reports an error.
 - Assignment to a character of a string, constant folding.
-- From the Harbour core: threads, HRB, `hb_socket*()`, translations (`hb_i18n_Set()` and others), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_dbDetach()`, `hb_dbRequest()`, `hb_langNew()`, the profiler and internal functions with `__`.
-- Only a small part of the hbwin library is available; XML, threads and other parts listed under L16 are missing from xhb, and nothing from hbmisc and other add-ons is available.
+- From the Harbour core: HRB, `hb_socket*()`, translations (`hb_i18n_Set()` and others), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_langNew()`, the profiler and internal functions with `__`.
+- Only a small part of the hbwin library is available; XML and other parts listed under L16 are missing from xhb, and nothing from hbmisc and other add-ons is available.

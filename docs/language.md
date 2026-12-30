@@ -67,6 +67,8 @@ Strings are sequences of bytes, see [Code pages](code-pages.md). The first eleme
 | `MEMVAR p` | says that `p` is a `PRIVATE` or `PUBLIC` variable |
 | `FIELD name IN people` | says that `name` is a field of a table |
 
+`THREAD STATIC` is a `STATIC` that every [thread](threads.md) has for itself.
+
 `LOCAL` and `STATIC` come before the first executable statement of a function. An assignment to an undeclared name creates a `PRIVATE` variable.
 
 The value of a `STATIC` is a constant. It can use the functions `Chr()`, `Int()`, `Upper()`, `Max()`, `hb_SToD()` and others that depend only on their arguments, and a reference `@Name()`.

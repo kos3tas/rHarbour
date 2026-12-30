@@ -176,7 +176,8 @@ pub enum Op {
     SeqEnd,
     /// Guards the code up to [`Op::GuardEnd`] with a FINALLY section at
     /// `finally`: a BREAK or RETURN runs it before it goes on.
-    GuardBegin(u32),
+    /// With `always` QUIT runs it, too (ALWAYS of Harbour).
+    GuardBegin { finally: u32, always: bool },
     /// Ends the guarded code normally; the FINALLY section follows.
     GuardEnd,
     /// Ends a FINALLY section: resumes the BREAK or RETURN it delayed.
@@ -277,7 +278,7 @@ impl Op {
             | Op::Jump(_)
             | Op::SeqBegin { .. }
             | Op::SeqEnd
-            | Op::GuardBegin(_)
+            | Op::GuardBegin { .. }
             | Op::GuardEnd
             | Op::EndFinally => (0, 0),
         }
@@ -317,6 +318,8 @@ pub struct Module {
     /// GLOBAL variables: the STATIC slot and the upper-case name; modules
     /// share the variables of the same name.
     pub globals: Vec<(u32, String)>,
+    /// STATIC variables every thread has for itself (`THREAD STATIC`).
+    pub thread_statics: Vec<u32>,
     /// Function run before the entry point to initialize statics.
     pub init: Option<u32>,
     /// The first function is the entry point.

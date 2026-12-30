@@ -692,7 +692,7 @@ fn hb_processrun(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
             let _ = stdin.write_all(&data);
         });
     }
-    let Ok(output) = child.wait_with_output() else {
+    let Ok(output) = crate::threads::allow(|| child.wait_with_output()) else {
         return Ok(int(-1));
     };
     if want_out {
@@ -716,9 +716,9 @@ fn hb_run(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
             use std::os::windows::process::CommandExt;
             cmd.arg("/c").raw_arg(&line);
         }
-        cmd.status()
+        crate::threads::allow(|| cmd.status())
     } else {
-        std::process::Command::new("sh").arg("-c").arg(&line).status()
+        crate::threads::allow(|| std::process::Command::new("sh").arg("-c").arg(&line).status())
     };
     Ok(int(status.map_or(-1, |s| i64::from(s.code().unwrap_or(-1)))))
 }

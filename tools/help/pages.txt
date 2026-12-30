@@ -40,6 +40,7 @@ fn-keyboard | Keyboard and mouse | txt:Keyboard and mouse
 fn-windows | Windows on the screen | txt:Windows (CA-Clipper Tools)
 fn-forms | Forms, menus and browses | prg:get.prg; prg:getsys.prg; prg:guictrl.prg; prg:listbox.prg; prg:menusys.prg; prg:tbrowse.prg; prg:memoedit.prg; prg:clip53.prg
 fn-printing | Printing (PS*) | prg:pscript.prg
+fn-threads | Threads | txt:Threads; txt:Threads: mutexes and messages; txt:Threads: work areas; txt:Threads: names of xHarbour
 fn-network | Network | txt:Sockets (hb_inet*); prg:tip.prg; prg:tipcli.prg
 fn-dll-ole | DLL and OLE | txt:Functions of dynamic libraries; txt:OLE automation (Windows), Harbour; txt:OLE automation (Windows), xHarbour; prg:ole.prg
 fn-ct | Clipper Tools | txt:Clipper Tools: strings, numbers, dates and tokens; txt:Clipper Tools: the rest of the string functions; txt:Clipper Tools: the rest of the numbers and conversions; txt:Clipper Tools: files and drives; txt:Clipper Tools: files, network and system; txt:Clipper Tools: colors and texts on the screen; txt:Clipper Tools: keyboard; txt:Clipper Tools: serial ports; prg:cttools.prg; prg:ctget.prg
@@ -51,6 +52,7 @@ class-reference | Classes of the library | =classes
 rdd | Databases | docs/rdd.md
 terminal | Screen and keyboard | docs/terminal.md
 pscript | Printing and PDF | docs/pscript.md
+threads | Threads | docs/threads.md
 network | Network, mail and HTTP | docs/network.md
 dll-ole | DLL and OLE | docs/dll-ole.md
 rtl | Notes on the functions | docs/rtl.md

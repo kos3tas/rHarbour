@@ -15,9 +15,8 @@ use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, OnceLock};
 
-thread_local! {
-    static VERIFY: Cell<bool> = const { Cell::new(true) };
-}
+static VERIFY: crate::threads::Table<Cell<bool>> =
+    crate::threads::Table::new("tls", || Cell::new(true));
 
 /// Whether new connections check the certificate of the server; returns
 /// the setting before the change.
@@ -130,6 +129,11 @@ impl Secure for Client {
     fn tcp(&self) -> &TcpStream {
         &self.0.sock
     }
+
+    fn pending(&mut self) -> bool {
+        let state = self.0.conn.process_new_packets();
+        state.is_ok_and(|s| s.plaintext_bytes_to_read() > 0)
+    }
 }
 
 impl Drop for Client {
@@ -145,10 +149,10 @@ fn invalid(e: impl std::fmt::Display) -> io::Error {
 
 /// Starts TLS as a client over `stream`; `host` is the name the
 /// certificate must carry (and the SNI). The handshake ends before the
-/// call returns, so its errors come here.
-pub fn client(mut stream: TcpStream, host: &str) -> io::Result<Box<dyn Secure>> {
+/// call returns, so its errors come here. `verify` checks the certificate.
+pub fn client(mut stream: TcpStream, host: &str, verify: bool) -> io::Result<Box<dyn Secure>> {
     let name = ServerName::try_from(host.trim_matches(['[', ']']).to_owned()).map_err(invalid)?;
-    let mut conn = ClientConnection::new(config(set_verify(None)), name).map_err(invalid)?;
+    let mut conn = ClientConnection::new(config(verify), name).map_err(invalid)?;
     while conn.is_handshaking() {
         conn.complete_io(&mut stream)?;
     }

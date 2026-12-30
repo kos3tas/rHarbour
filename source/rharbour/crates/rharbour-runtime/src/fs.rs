@@ -206,6 +206,15 @@ thread_local! {
         const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
 }
 
+/// Both for a new thread, which starts with those of its parent.
+pub fn search_state() -> (Vec<u8>, Vec<Vec<u8>>) {
+    SEARCH.with_borrow(Clone::clone)
+}
+
+pub fn set_search_state(state: (Vec<u8>, Vec<Vec<u8>>)) {
+    SEARCH.set(state);
+}
+
 /// `Set( _SET_DEFAULT )`.
 pub fn default_dir() -> Vec<u8> {
     SEARCH.with(|s| s.borrow().0.clone())

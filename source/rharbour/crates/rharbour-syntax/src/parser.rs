@@ -384,6 +384,7 @@ impl<'a> Parser<'a> {
                 is_static: false,
                 phase: Phase::Call,
                 variadic: false,
+                critical: false,
                 name: Ident {
                     name: module_name.to_ascii_uppercase(),
                     span: Span::new(start.file, 0, 0),
@@ -412,8 +413,8 @@ impl<'a> Parser<'a> {
 
     /// `[INIT | EXIT | UTILITY | CRITICAL] [STATIC] FUNCTION | PROCEDURE
     /// name`: the number of words before FUNCTION or PROCEDURE, when the
-    /// function runs and whether it is STATIC. UTILITY and CRITICAL
-    /// (xHarbour) change nothing: there are no threads.
+    /// function runs and whether it is STATIC. UTILITY (xHarbour) changes
+    /// nothing.
     fn function_header(&self) -> Option<(usize, Phase, bool)> {
         let mut at = 0;
         let mut phase = Phase::Call;
@@ -432,6 +433,7 @@ impl<'a> Parser<'a> {
 
     fn function(&mut self) -> PResult<Function> {
         let start = self.tok().span;
+        let critical = self.at_word("CRITICAL");
         let (words, phase, is_static) = self.function_header().unwrap_or_default();
         for _ in 0..words {
             self.bump();
@@ -457,7 +459,13 @@ impl<'a> Parser<'a> {
         }
         self.skip_type();
         self.expect_end_of_statement()?;
-        let body = self.function_body();
+        let mut body = self.function_body();
+        if critical {
+            let name = Ident { name: "__CRITICAL".to_string(), span: name.span };
+            let span = name.span;
+            let call = Expr { kind: ExprKind::Call { name, args: Vec::new() }, span };
+            body.insert(0, Stmt { kind: StmtKind::Expr(call), span });
+        }
         Ok(Function {
             kind,
             is_static,
@@ -465,6 +473,7 @@ impl<'a> Parser<'a> {
             name,
             params,
             variadic,
+            critical,
             body,
             span: self.span_from(start),
         })
@@ -626,8 +635,8 @@ impl<'a> Parser<'a> {
 
     fn statement(&mut self) -> PResult<Stmt> {
         let start = self.tok().span;
-        // `THREAD STATIC`: without threads a STATIC variable.
-        if self.at_word("THREAD") && self.word_at(1).as_deref() == Some("STATIC") {
+        let of_thread = self.at_word("THREAD") && self.word_at(1).as_deref() == Some("STATIC");
+        if of_thread {
             self.bump();
         }
         let word = self.word_at(0);
@@ -671,6 +680,9 @@ impl<'a> Parser<'a> {
         let word = if assigned { None } else { word };
         let kind = match word.as_deref() {
             Some("LOCAL") if next == TokenKind::Ident => StmtKind::Local(self.decls()?),
+            Some("STATIC") if next == TokenKind::Ident && of_thread => {
+                StmtKind::ThreadStatic(self.decls()?)
+            }
             Some("STATIC") if next == TokenKind::Ident => StmtKind::Static(self.decls()?),
             Some("GLOBAL")
                 if self.word_at(1).as_deref() == Some("EXTERNAL")

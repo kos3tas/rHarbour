@@ -210,6 +210,8 @@ pub enum Terminator {
     GuardBegin {
         body: BlockId,
         finally: BlockId,
+        /// QUIT runs the section, too.
+        always: bool,
     },
 }
 
@@ -241,6 +243,7 @@ pub struct Program {
     pub static_count: u32,
     /// Static slot and upper-case name of each GLOBAL variable.
     pub globals: Vec<(u32, String)>,
+    pub thread_statics: Vec<u32>,
     /// Function run before the entry point to initialize statics.
     pub init: Option<u32>,
 }

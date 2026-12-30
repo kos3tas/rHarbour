@@ -7,6 +7,7 @@ use super::param_errors;
 use crate::codepage;
 use crate::error::RtError;
 use crate::fs::dos;
+use crate::threads;
 use crate::value::Value;
 use crate::{Builtin, Ctx};
 use std::cell::RefCell;
@@ -34,10 +35,9 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("HB_FLINKREAD", hb_f_link_read),
 ];
 
-thread_local! {
-    /// Programs started by hb_processOpen() whose end was not read yet.
-    static RUNNING: RefCell<HashMap<i64, Child>> = RefCell::new(HashMap::new());
-}
+/// Programs started by hb_processOpen() whose end was not read yet.
+static RUNNING: threads::Table<RefCell<HashMap<i64, Child>>> =
+    threads::Table::new("process", RefCell::default);
 
 fn int(n: i64) -> Value {
     Value::int_push(n)
@@ -176,9 +176,17 @@ fn process(name: &'static str, args: &[Value], sub: Option<usize>) -> Result<(i6
 fn hb_process_value(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     let (handle, wait) = process("HB_PROCESSVALUE", args, None)?;
     let result = RUNNING.with(|r| {
+        // Other threads run while this one waits for the end.
+        while wait && threads::threaded() && !threads::interrupted() {
+            let running = r.borrow_mut().get_mut(&handle).map(Child::try_wait);
+            if !matches!(running, Some(Ok(None))) {
+                break;
+            }
+            threads::sleep(std::time::Duration::from_millis(10));
+        }
         let mut running = r.borrow_mut();
         let child = running.get_mut(&handle)?;
-        let status = if wait { child.wait().map(Some) } else { child.try_wait() };
+        let status = if wait && !threads::interrupted() { child.wait().map(Some) } else { child.try_wait() };
         if !matches!(status, Ok(None)) {
             running.remove(&handle);
         }
