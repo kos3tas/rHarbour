@@ -24,13 +24,6 @@ impl fmt::Display for VerifyError {
 impl std::error::Error for VerifyError {}
 
 pub fn verify(module: &Module) -> Result<(), VerifyError> {
-    if module.functions.is_empty() {
-        return Err(VerifyError {
-            function: String::new(),
-            pc: 0,
-            message: "module has no functions".into(),
-        });
-    }
     if let Some(init) = module.init {
         if init as usize >= module.functions.len() {
             return Err(VerifyError {

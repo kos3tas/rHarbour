@@ -135,12 +135,30 @@ impl Hasher for NameHasher {
     }
 }
 
+/// The place of a superclass in a class that inherits it.
+#[derive(Clone, Copy, Default)]
+struct Base {
+    class: u16,
+    datas: usize,
+    class_datas: usize,
+    inlines: usize,
+}
+
+impl Base {
+    fn of(class: u16) -> Self {
+        Base { class, ..Base::default() }
+    }
+}
+
 pub(crate) struct ClassDef {
     pub name: Rc<str>,
     /// Instance variables.
     pub datas: usize,
     /// Where the instance variables of the next superclass start.
     data_first: usize,
+    /// Where the variables and the inline code of each superclass begin,
+    /// for messages sent through a cast (`o:Super2:cName`).
+    bases: Vec<Base>,
     pub methods: Vec<Method>,
     index: HashMap<Rc<str>, usize, ShortHash>,
     /// `CLASS:MESSAGE` of the methods called so far (`ProcName()`).
@@ -613,6 +631,7 @@ impl Vm {
             name: Rc::from(name),
             datas,
             data_first: 0,
+            bases: Vec::new(),
             methods: Vec::new(),
             index: HashMap::default(),
             names: RefCell::default(),
@@ -634,6 +653,13 @@ impl Vm {
             if sup >= handle {
                 continue;
             }
+            // A superclass that came with an earlier one: its messages are
+            // there, those that the earlier one overrides stay so, and the
+            // variables are not doubled. xHarbour copies the messages with
+            // wrong indexes of inline code; Harbour behaves like this.
+            if !first && class.find(&parent.name).is_some_and(|m| m.handler == Handler::Super) {
+                continue;
+            }
             class.datas += parent.datas;
             let (cls_offset, inline_offset) = if first {
                 class.on_error = parent.on_error;
@@ -641,8 +667,6 @@ impl Vm {
                 class.inlines = parent.inlines.clone();
                 class.datas_shared = parent.datas_shared;
                 (0, 0)
-            } else if class.find(&parent.name).is_some_and(|m| m.handler == Handler::Super) {
-                (class.class_datas.len(), class.inlines.len())
             } else {
                 let offsets = (class.class_datas.len(), class.inlines.len());
                 class.class_datas.extend(parent.class_datas.iter().cloned());
@@ -651,6 +675,23 @@ impl Vm {
                 offsets
             };
             first = false;
+            let base = Base {
+                class: sup,
+                datas: class.data_first,
+                class_datas: cls_offset,
+                inlines: inline_offset,
+            };
+            for inner in std::iter::once(&Base::of(sup)).chain(&parent.bases) {
+                // A superclass inherited twice: the messages of the class
+                // work with the last copy, so the cast does too.
+                class.bases.retain(|b| b.class != inner.class);
+                class.bases.push(Base {
+                    class: inner.class,
+                    datas: base.datas + inner.datas,
+                    class_datas: base.class_datas + inner.class_datas,
+                    inlines: base.inlines + inner.inlines,
+                });
+            }
             for method in &parent.methods {
                 let mut method = method.clone();
                 match method.handler {
@@ -980,7 +1021,7 @@ impl Vm {
                 self.call_method(symbol, argc, this, name, message.clone(), out)?;
                 return Ok(true);
             }
-            Handler::GetData if argc == 0 => {
+            Handler::GetData if argc == 0 && lookup == real => {
                 if let Value::Object(target) = this {
                     let value = method
                         .data
@@ -996,7 +1037,20 @@ impl Vm {
             }
             _ => {}
         }
-        let method = method.clone();
+        let mut method = method.clone();
+        // Through a cast: the class it is cast to counts its variables and
+        // inline code from its own start.
+        if lookup != real {
+            let bases = self.classes.get(real).map_or(&[][..], |c| &c.bases);
+            if let Some(base) = bases.iter().find(|b| b.class == lookup) {
+                method.data += match method.handler {
+                    Handler::GetData | Handler::SetData => base.datas,
+                    Handler::GetClsData | Handler::SetClsData => base.class_datas,
+                    Handler::Inline => base.inlines,
+                    _ => 0,
+                };
+            }
+        }
         let args = self.args(start);
         let result = match method.handler.clone() {
             Handler::Method(_) | Handler::OnError(_) | Handler::Destructor(_) => {
@@ -1613,7 +1667,7 @@ impl Vm {
 
     /// __ObjSendMsg( oObject, cMessage, [xArgs...] )
     fn fn_obj_send_msg(&mut self, args: &[Value], out: &mut dyn Write) -> Result<Value, Fault> {
-        let (Some(object @ Value::Object(_)), Some(message)) = (args.first(), args.get(1)) else {
+        let (Some(object), Some(message)) = (args.first(), args.get(1)) else {
             return Err(RtError::base(gen::ARG, 3000, "__OBJSENDMSG", args).into());
         };
         let text = match message {

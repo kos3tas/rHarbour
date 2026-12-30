@@ -21,6 +21,11 @@ pub(crate) const FUNCTIONS: &[(&str, DbFn)] = &[
     ("HB_RASCAN", Vm::rascan),
     ("HB_WAEVAL", Vm::wa_eval),
     ("HB_LIBDO", Vm::lib_do),
+    ("HB_THREADONCE", Vm::thread_once),
+    ("HB_MUTEXCREATE", Vm::mutex_create),
+    ("HB_MUTEXLOCK", Vm::mutex_lock),
+    ("HB_MUTEXUNLOCK", Vm::mutex_unlock),
+    ("HB_MTVM", Vm::mt_vm),
     ("HB_FIELDGET", Vm::hb_field_get),
     ("HB_FIELDPUT", Vm::hb_field_put),
 ];
@@ -93,6 +98,61 @@ impl Vm {
             }
             _ => Err(RtError::arg(3012, "DO", args).into()),
         }
+    }
+
+    /// hb_threadOnce( @xOnce, [bAction] ): evaluates the block when `xOnce` is
+    /// NIL, that is only the first time, and tells whether it did.
+    fn thread_once(&mut self, args: &[Value], out: &mut dyn Write) -> Result<Value, Fault> {
+        if !matches!(args.first(), None | Some(Value::Nil)) {
+            return Ok(Value::Logical(false));
+        }
+        self.set_ref_arg(0, Value::Logical(true));
+        if let Some(Value::Block(block)) = args.get(1) {
+            self.call_block(None, *block, &[], out)?;
+        }
+        Ok(Value::Logical(true))
+    }
+
+    /// hb_mutexCreate(): a program has one thread, so a mutex is always free
+    /// for it and only counts its locks.
+    fn mutex_create(&mut self, _: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
+        self.mutexes.push(0);
+        Ok(Value::pointer(self.mutexes.len()))
+    }
+
+    fn mutex(&mut self, value: Option<&Value>) -> Option<&mut u32> {
+        match value {
+            Some(Value::Pointer(p)) => self.mutexes.get_mut(p.address().checked_sub(1)?),
+            _ => None,
+        }
+    }
+
+    /// hb_mutexLock( pMutex, [nTimeout] )
+    fn mutex_lock(&mut self, args: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
+        match self.mutex(args.first()) {
+            Some(count) => {
+                *count += 1;
+                Ok(Value::Logical(true))
+            }
+            None => Err(RtError::arg(3012, "HB_MUTEXLOCK", args).into()),
+        }
+    }
+
+    /// hb_mutexUnlock( pMutex ): false when it is not locked.
+    fn mutex_unlock(&mut self, args: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
+        match self.mutex(args.first()) {
+            Some(count) => {
+                let locked = *count > 0;
+                *count = count.saturating_sub(1);
+                Ok(Value::Logical(locked))
+            }
+            None => Err(RtError::arg(3012, "HB_MUTEXUNLOCK", args).into()),
+        }
+    }
+
+    /// hb_mtvm(): whether threads are available.
+    fn mt_vm(&mut self, _: &[Value], _: &mut dyn Write) -> Result<Value, Fault> {
+        Ok(Value::Logical(false))
     }
 
     /// HB_LibDo( cFunction, [xArg, ...] ): calls a function by its name;

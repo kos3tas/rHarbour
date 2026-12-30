@@ -54,7 +54,7 @@ Several of them run in the order in which they are written, file by file. `QUIT`
 | object | `O` | `Customer():New()` |
 | nothing | `U` | `NIL` |
 
-Strings are sequences of bytes, see [Code pages](code-pages.md). The first element of an array has index 1; negative indexes count from the end. Arrays, hashes and objects are assigned by reference; `AClone()` and `HClone()` make copies.
+Strings are sequences of bytes, see [Code pages](code-pages.md). The first element of an array has index 1; negative indexes count from the end. A hash keeps the order in which its keys were added, as in Harbour; `hb_HKeepOrder( h, .F. )` sorts it by key, as in xHarbour. Arrays, hashes and objects are assigned by reference; `AClone()` and `HClone()` make copies.
 
 ## Variables
 
@@ -68,6 +68,8 @@ Strings are sequences of bytes, see [Code pages](code-pages.md). The first eleme
 | `FIELD name IN people` | says that `name` is a field of a table |
 
 `LOCAL` and `STATIC` come before the first executable statement of a function. An assignment to an undeclared name creates a `PRIVATE` variable.
+
+The value of a `STATIC` is a constant. It can use the functions `Chr()`, `Int()`, `Upper()`, `Max()`, `hb_SToD()` and others that depend only on their arguments, and a reference `@Name()`.
 
 A type can follow every name: `LOCAL nCount AS NUMERIC := 0`, `FUNCTION f( cName AS CHARACTER )`, `PRIVATE a AS ARRAY OF NUMERIC`, `LOCAL o AS CLASS Customer`. It is a note for the reader, rHarbour does not check it.
 
@@ -199,7 +201,9 @@ PROCEDURE Log( cLevel, ... )
    RETURN
 ```
 
-Missing arguments are `NIL`, extra ones are allowed. `@Discount()` is a reference to a function that `Do()` and `hb_ExecFromArray()` can call.
+Missing arguments are `NIL`, extra ones are allowed. `f( hb_ArrayToParams( a ) )` passes the elements of an array as separate arguments. `@Discount()` is a reference to a function that `Do()` and `hb_ExecFromArray()` can call.
+
+Names of the Clipper functions can be shortened to four or more letters (`Subs()`, `Repl()`), as in Clipper and Harbour. A function of the program with such a name comes first.
 
 ## Code blocks and macros
 

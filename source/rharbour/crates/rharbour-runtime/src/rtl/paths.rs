@@ -43,9 +43,13 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("DIRECTORYRECURSE", directoryrecurse),
     ("HB_FILEDELETE", hb_filedelete),
     ("HB_FCOPY", hb_fcopy),
+    ("HB_VFCOPYFILE", hb_fcopy),
     ("HB_FGETDATETIME", hb_fgetdatetime),
+    ("HB_VFTIMEGET", hb_fgetdatetime),
     ("HB_FSETDATETIME", hb_fsetdatetime),
+    ("HB_VFTIMESET", hb_fsetdatetime),
     ("HB_FSETATTR", hb_fsetattr),
+    ("HB_VFATTRSET", hb_fsetattr),
     ("HB_FTEMPCREATE", hb_ftempcreate),
     ("HB_FTEMPCREATEEX", hb_ftempcreateex),
     ("HB_FREADLEN", hb_freadlen),
@@ -552,7 +556,7 @@ fn hb_fcopy(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// Copies the data and the attributes; the new file gets the current time.
-fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(super) fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     let mut source = std::fs::File::open(from)?;
     // Opening the target truncates it, so a copy to itself would lose the
     // file.
@@ -679,7 +683,7 @@ fn hb_ftempcreate(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// hb_FTempCreateEx( [@cName], [cDir], [cPrefix], [cExt], [nAttr] ).
-fn hb_ftempcreateex(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
+pub(super) fn hb_ftempcreateex(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
     let part = |n| text(args, n).unwrap_or(b"");
     let attr = num(args, 4).unwrap_or(0) as u32;
     let (handle, name) = temp_file(ctx, text(args, 1), part(2), part(3), attr);
@@ -759,7 +763,7 @@ fn lock_range(args: &[Value]) -> Option<(i64, u64, u64)> {
 
 /// hb_FLock( nHandle, nStart, nLen, [nMode] ): locks a range of bytes;
 /// nMode of FLX_SHARED (0x100) and FLX_WAIT (0x200).
-fn hb_flock(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
+pub(super) fn hb_flock(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
     let Some((handle, start, len)) = lock_range(args) else {
         ctx.files.error = 0;
         return logical(false);
@@ -770,7 +774,7 @@ fn hb_flock(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
 }
 
 /// hb_FUnlock( nHandle, nStart, nLen ).
-fn hb_funlock(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
+pub(super) fn hb_funlock(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value> {
     let Some((handle, start, len)) = lock_range(args) else {
         ctx.files.error = 0;
         return logical(false);

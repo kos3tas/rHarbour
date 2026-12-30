@@ -89,6 +89,19 @@ fn is_reserved(name: &str) -> bool {
         .any(|r| *r == name || (name.len() >= 4 && r.starts_with(name)))
 }
 
+/// The function that a name abbreviates: `SUBS` is `SUBSTR`. Clipper
+/// accepts four or more characters of its predefined functions.
+pub fn abbreviated(name: &str) -> Option<&'static str> {
+    if name.len() < 4 {
+        return None;
+    }
+    RESERVED
+        .iter()
+        .chain(["VALTYPE"].iter())
+        .copied()
+        .find(|full| full.starts_with(name) && full.len() > name.len())
+}
+
 fn is_name_start(c: u8) -> bool {
     c == b'_' || c.is_ascii_alphabetic()
 }

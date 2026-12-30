@@ -27,6 +27,9 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("HB_FSETDEVMODE", hb_f_set_dev_mode),
     ("FSETDEVMOD", f_set_dev_mod),
     ("HB_FLINK", hb_f_link),
+    ("HB_VFLINK", hb_f_link),
+    ("HB_VFLINKSYM", hb_f_link_sym),
+    ("HB_VFLINKREAD", hb_f_link_read),
     ("HB_FLINKSYM", hb_f_link_sym),
     ("HB_FLINKREAD", hb_f_link_read),
 ];

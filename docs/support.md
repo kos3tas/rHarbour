@@ -2,7 +2,7 @@
 
 This page answers one question: will my Clipper, Harbour or xHarbour program work? It lists what is ready, what behaves differently and what is missing. Details of the behaviour are in the other pages, linked from the tables.
 
-State of version `0.2.0-dev`, 29 December 2026.
+State of version `0.2.0-dev`, 30 December 2026.
 
 ## At a glance
 
@@ -10,9 +10,9 @@ State of version `0.2.0-dev`, 29 December 2026.
 | --- | --- |
 | CA-Clipper 5.2, 5.3 | Commands, functions, `@ … GET`, `TBrowse`, `MemoEdit()`, NTX indexes, reports and labels work. The graphic mode of 5.3 is missing. Code written in C or assembler and `.obj`/`.lib` libraries cannot be linked. |
 | xHarbour | The primary profile, behaviour is checked against its sources. Missing: threads, XML and C code in PRG. |
-| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()`, `hb_vf*()` and C code in PRG. |
+| Harbour 3.2 | The common functions of the core are ready, 80 % by name. Missing: threads, `.hrb` modules, `hb_socket*()` and C code in PRG. |
 
-A missing function is not an error at compile time: the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
+A missing function is not an error: `rharbour build` lists it with the place where it is called and the editor underlines it (warning W0004), but the program ends with "Undefined function" only when it calls the function. Before moving an application, [try it](#how-to-find-out-quickly).
 
 ## Libraries
 
@@ -66,6 +66,10 @@ All of this works in one program, whichever compiler it comes from:
 | `DECLARE Name( … ) AS type` and `DECLARE Class …` are read, the types are not checked | Harbour, xHarbour | |
 | `@o:nVal`, `@&cName` as arguments, `{ @nVar }` as an array item, `o:&cName++` | Harbour, xHarbour | [Language](language.md#operators) |
 | `OPERATOR "+" ARG x INLINE …`, `OPERATOR "+" FUNCTION Name` | Harbour, xHarbour | [Classes](classes.md) |
+| `#pragma __text`, `__stream`, `__cstream`, `__streaminclude`, `__cstreaminclude`, `__binarystreaminclude`: blocks of text and whole files | Harbour | [Preprocessor](preprocessor.md#blocks-of-text) |
+| function names shortened to four or more letters: `SUBS()`, `REPL()`, `TRAN()` | Clipper, Harbour | [Language](language.md#functions) |
+| functions in the value of a `STATIC`: `STATIC cEol := Chr( 13 ) + Chr( 10 )` | Harbour | [Language](language.md#variables) |
+| `CLASS Name … FUNCTION MakeName`, `MESSAGE x EXTERN Name`, `MESSAGE x BLOCK {…}` | Harbour, xHarbour | [Classes](classes.md#hbclassch) |
 | `#uncommand`, `#untranslate` and their `x` and `y` forms | Harbour, xHarbour | [Preprocessor](preprocessor.md) |
 
 ### Missing syntax
@@ -74,8 +78,9 @@ All of this works in one program, whichever compiler it comes from:
 | --- | --- | --- |
 | C code: `#pragma BEGINDUMP`, `HB_INLINE()`, `.c` files | Harbour, xHarbour | a DLL called from the program, see [DLL and OLE](dll-ole.md) |
 | `NAMESPACE`, `ENUMERATION`, `DIVERT TO` | xHarbour | names with a prefix, `#define` |
+| `ENABLE TYPE CLASS`, `ASSOCIATE CLASS`: methods of numbers, strings and arrays | Harbour, xHarbour | functions |
 | `{ @o:nVal }`, `{ @a[ 1 ] }`, `{ @&cName }`: references as array items; `{ @name }` works | xHarbour | keep the object, the array or the name and assign through it |
-| C structures `cstruct.ch`, headers of missing functions (`hbsocket.ch`, `hbgfx.ch`, `hbhrb.ch`, `hbmath.ch`…) | Harbour, xHarbour | |
+| C structures `cstruct.ch`, headers of missing libraries (`hbgfx.ch`, `hbmath.ch`, `harupdf.ch`…) | Harbour, xHarbour | |
 
 ## Functions
 
@@ -83,12 +88,12 @@ What is missing from the core of Harbour and xHarbour:
 
 | Group | Names |
 | --- | --- |
-| Threads | `hb_thread*()`, `hb_mutex*()`, `StartThread()` and others |
+| Threads | `hb_threadStart()`, `hb_threadJoin()`, `hb_mutexNotify()`, `StartThread()` and others; `hb_threadOnce()`, `hb_mutexLock()` and `hb_mutexUnlock()` work in the only thread |
 | Loading compiled modules | `hb_hrb*()`, `__hrb*()` |
 | Low-level sockets | `hb_socket*()`; `hb_inet*()` and TIP are available |
-| Virtual file system | `hb_vf*()` except `hb_vfExists()` and `hb_vfAttrGet()`; `FOpen()` and `hb_F*()` are available |
+| Virtual file system | file systems other than the disk (`mem:`, `net:`), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`; the other `hb_vf*()` are available |
 | Compressed files | `hb_gz*()` on files; compression in memory is available |
-| Translations of programs | `hb_i18n_*()` |
+| Translations of programs | `.hbl` files: `hb_i18n_Set()`, `hb_i18n_Check()`, `hb_i18n_RestoreTable()` and others; `hb_i18n_gettext()` returns the original text |
 | Several screens | `hb_gtCreate()`, `hb_gtSelect()`, graphics `hb_gfx*()` |
 | Printer port | `hb_lpp*()` |
 | Text search files | `cfts*()`, `hs_*()` |

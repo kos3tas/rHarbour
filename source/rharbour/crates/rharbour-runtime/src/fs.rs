@@ -108,6 +108,7 @@ pub mod dos {
     pub const PATH_NOT_FOUND: u16 = 3;
     pub const INVALID_HANDLE: u16 = 6;
     pub const INVALID_DATA: u16 = 13;
+    pub const INVALID_PARAMETER: u16 = 87;
     pub const SEEK: u16 = 25;
     pub const LOCK_VIOLATION: u16 = 33;
 }
@@ -557,6 +558,16 @@ impl Files {
             .stream_position()
             .and_then(|pos| file.metadata().map(|m| pos >= m.len()));
         self.result(result).unwrap_or(true)
+    }
+
+    /// `hb_fsTruncAt()`: ends the file at the offset.
+    pub fn truncate(&mut self, handle: i64, size: u64) -> bool {
+        let Some(file) = self.file(handle) else {
+            self.error = dos::INVALID_HANDLE;
+            return false;
+        };
+        let result = file.set_len(size);
+        self.result(result).is_some()
     }
 
     /// `hb_fsCommit()`.

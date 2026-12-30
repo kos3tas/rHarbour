@@ -923,7 +923,7 @@ hb_HGetDef( hHash, xKey, [xDefault] ) -> xValue | Value of a key, or the default
 hb_HSetDef( hHash, xKey, [xDefault] ) -> xValue | Adds the default for a missing key; the value of the key.
 hb_HCaseMatch( hHash, [lFlag] ) -> lOld | Gets or sets whether keys match with regard to case.
 hb_HAutoAdd( hHash, [lFlag] ) -> lOld | Gets or sets whether assigning a missing key adds it.
-hb_HKeepOrder( hHash, [lFlag] ) -> lOld | Keys stay sorted in rHarbour; always .F.
+hb_HKeepOrder( hHash, [lFlag] ) -> lOld | Whether the pairs keep the order of insertion (default .T.); .F. sorts them by key.
 hb_HBinary( hHash, [lFlag] ) -> lOld | Keys compare as bytes in rHarbour; always .T.
 hb_HScan( hHash, xValue|bBlock, [nStart], [nCount], [lExact] ) -> nPos | Harbour name of HScan().
 hb_HEval( hHash, bBlock, [nStart], [nCount] ) -> hHash | Harbour name of HEval().
@@ -1285,6 +1285,7 @@ hb_HSetCaseMatch( hHash, lFlag ) -> hHash | Whether keys are case sensitive.
 hb_HSetOrder( hHash, lFlag ) -> hHash | Whether the pairs keep the order of insertion.
 hb_IsHashKey( xValue ) -> lYes | Whether a value can be a key of a hash.
 hb_ExecFromArray( xFunction | oObject | aCall, [cMessage], [aParams] ) -> xResult | Calls a function, a codeblock or a method with parameters from an array.
+hb_ArrayToParams( aValues ) -> ... | Elements of an array as separate arguments of a call.
 hb_IsFunction( cName ) -> lYes | Whether a function exists.
 __dynsIsFun( cName ) -> lYes | Whether a function exists.
 hb_IsSymbol( xValue ) -> lYes | Whether the value is a function reference.
@@ -1333,6 +1334,39 @@ hb_FEof( nHandle ) -> lEnd | Whether a handle is at the end of its file.
 hb_FLock( nHandle, nStart, nLength, [nMode] ) -> lDone | Locks bytes of a file.
 hb_FUnlock( nHandle, nStart, nLength ) -> lDone | Unlocks bytes of a file.
 hb_osError() -> nError | Error code of the last file operation.
+hb_vfOpen( cFile, [nMode] ) -> pFile | Opens or creates a file with FO_* flags; NIL when it cannot.
+hb_vfTempFile( @cFile, [cDir], [cPrefix], [cExt], [nAttr] ) -> pFile | Creates a temporary file and opens it.
+hb_vfClose( pFile ) -> lDone | Closes a file.
+hb_vfRead( pFile, @cBuffer, [nBytes], [nTimeout] ) -> nRead | Reads bytes into a string of enough length.
+hb_vfReadLen( pFile, nBytes, [nTimeout] ) -> cData | Reads bytes and returns them.
+hb_vfReadAt( pFile, @cBuffer, [nBytes], nOffset ) -> nRead | Reads bytes at an offset; the position stays.
+hb_vfWrite( pFile, cData, [nBytes], [nTimeout] ) -> nWritten | Writes bytes.
+hb_vfWriteAt( pFile, cData, [nBytes], nOffset ) -> nWritten | Writes bytes at an offset; the position stays.
+hb_vfSeek( pFile, nOffset, [nOrigin] ) -> nPos | Moves the position; FS_SET, FS_RELATIVE or FS_END.
+hb_vfTrunc( pFile, [nOffset] ) -> lDone | Ends a file at an offset.
+hb_vfSize( pFile | cFile, [lUseDirEntry] ) -> nBytes | Size of a file.
+hb_vfEof( pFile ) -> lEnd | Whether the position is at the end of the file.
+hb_vfFlush( pFile, [lDirtyOnly] ) -> NIL | Hands written data to the system.
+hb_vfCommit( pFile ) -> NIL | Writes the data of a file to the disk.
+hb_vfLock( pFile, nStart, nLength, [nType] ) -> lDone | Locks bytes of a file.
+hb_vfUnlock( pFile, nStart, nLength ) -> lDone | Unlocks bytes of a file.
+hb_vfHandle( pFile ) -> nHandle | Number of the file for FRead() and others.
+hb_vfLoad( cFile, [nMaxSize] ) -> cData | The whole file, or NIL.
+hb_vfSave( cFile, cData ) -> lDone | Writes a whole file.
+hb_vfErase( cFile ) -> nResult | Deletes a file; 0 when it was done.
+hb_vfRename( cSource, cTarget ) -> nResult | Renames a file; 0 when it was done.
+hb_vfMoveFile( cSource, cTarget ) -> nResult | Moves a file, also to another disk; 0 when it was done.
+hb_vfCopyFile( cSource, cTarget ) -> nResult | Copies a file; 0 when it was done.
+hb_vfDirMake( cDir ) -> nResult | Creates a directory; 0 when it was done.
+hb_vfDirRemove( cDir ) -> nResult | Deletes an empty directory; 0 when it was done.
+hb_vfDirSpace( cDir, [nType] ) -> nBytes | Space on the disk of a directory.
+hb_vfTimeGet( cFile, @tTime ) -> lDone | Time of the last change of a file.
+hb_vfTimeSet( cFile, [tTime] ) -> lDone | Sets the time of the last change of a file.
+hb_vfAttrSet( cFile, nAttr ) -> lDone | Sets the attributes of a file.
+hb_vfLink( cExisting, cNew ) -> nResult | Another name of a file; 0 when it was done.
+hb_vfLinkSym( cTarget, cNew ) -> nResult | Symbolic link to a file; 0 when it was done.
+hb_vfLinkRead( cFile ) -> cTarget | Target of a symbolic link.
+hb_vfIsLocal( cFile ) -> lYes | Always .T.; there are no other file systems.
 FParse( cFile, [cDelimiter] ) -> aLines | Fields of all lines of a text file.
 FParseEx( cFile, [cDelimiter] ) -> aLines | Fields of a CSV file, also quoted ones.
 FParseLine( cLine, [cDelimiter], [@nFields] ) -> aFields | Fields of one line, also quoted ones.
@@ -1359,6 +1393,14 @@ hb_CompressError() -> nResult | Result code of the last hb_Compress() or hb_Unco
 hb_CompressErrorDesc( nResult ) -> cText | Text of a result code.
 
 # Harbour: program and system
+hb_mtvm() -> lYes | Whether a program can have more threads; always .F.
+hb_threadID() -> nThread | Number of the thread; always 0.
+hb_threadOnce( @xOnce, [bAction] ) -> lFirst | Evaluates a codeblock only the first time.
+hb_mutexCreate() -> pMutex | A mutex; there is one thread, so locking always succeeds.
+hb_mutexLock( pMutex, [nTimeout] ) -> lDone | Locks a mutex.
+hb_mutexUnlock( pMutex ) -> lDone | Unlocks a mutex.
+hb_i18n_gettext( cText, [cContext] ) -> cText | The text itself; translations are not loaded.
+hb_i18n_ngettext( nCount, aTexts, [cContext] ) -> cText | Singular or plural of a text for a number.
 hb_ACmdLine() -> aArgs | Arguments of the program.
 hb_CmdLine() -> cArgs | Arguments of the program in one string.
 hb_GetEnv( cName, [cDefault] ) -> cValue | Variable of the environment.

@@ -272,6 +272,35 @@ fn project_with_a_library_builds_and_runs() {
 }
 
 #[test]
+fn build_reports_undefined_functions() {
+    let dir = temp_project(
+        "undef",
+        &[
+            ("app.hbp", "-oapp a.prg b.prg $hb_pkg_x.hbm -lhbnf -lhbtip -lxhb -lhbwin\n"),
+            (
+                "a.prg",
+                "PROCEDURE Main()\n? Subs( 'abc', 2 ), Here()\nIF .F.\n? NoSuchA(), \
+                 Eval( {|| NoSuchA() } )\nENDIF\nRETURN\n",
+            ),
+            ("b.prg", "FUNCTION Here()\nRETURN Upper( 'x' )\n"),
+        ],
+    );
+    let output = bin().arg("build").arg(dir.join("app.hbp")).output().unwrap();
+    let ran = Command::new(built(&dir, "app")).output();
+    std::fs::remove_dir_all(&dir).ok();
+    let stderr = text(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert_eq!(stderr.matches("W0004").count(), 1, "{stderr}");
+    assert!(stderr.to_uppercase().contains("NOSUCHA"), "{stderr}");
+    assert!(stderr.contains("a.prg:4"), "{stderr}");
+    for known in ["SUBS", "HERE", "UPPER"] {
+        assert!(!stderr.to_uppercase().contains(known), "{stderr}");
+    }
+    assert_eq!(stderr.matches("W0002").count(), 1, "{stderr}");
+    assert_eq!(text(&ran.unwrap().stdout).trim(), "bc X");
+}
+
+#[test]
 fn project_errors() {
     let dir = temp_project(
         "hbperr",

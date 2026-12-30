@@ -1,18 +1,19 @@
 //! Hash tables (type `H`) of xHarbour (`source/vm/hash.c`).
 //!
-//! Keys are kept sorted ("ordered insertion, dichotomic search"), so
-//! positions (`HGetKeyAt()`, `HEval()`) follow the key order. Numbers come
-//! before dates and dates before strings; strings compare byte by byte,
-//! ASCII letters without case when case matching is off. A hash in
-//! associative array compatibility mode also remembers the insertion order.
+//! As in Harbour, positions (`HGetKeyAt()`, `HEval()`) follow the order of
+//! insertion; keys are found by a sorted index. Numbers come before dates
+//! and dates before strings; strings compare byte by byte, ASCII letters
+//! without case when case matching is off.
 //!
-//! `hb_HKeepOrder()` of Harbour makes a hash whose positions follow the
-//! insertion order; it finds its keys by a sorted index.
+//! `hb_HKeepOrder( h, .F. )` keeps the pairs sorted by key ("ordered
+//! insertion, dichotomic search"), as xHarbour does with every hash. A hash
+//! in associative array compatibility mode is sorted and remembers the
+//! insertion order besides.
 
 use crate::value::Value;
 use std::cmp::Ordering;
 
-/// A hash: its keys (sorted unless it keeps the insertion order), their
+/// A hash: its keys (in insertion order, or sorted), their
 /// values and the per-hash options.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hash {
@@ -35,8 +36,8 @@ pub struct Hash {
     /// Associative array compatibility (`HSetAACompatibility()`): for each
     /// key in insertion order its one-based position in key order.
     insertion: Option<Vec<usize>>,
-    /// `hb_HKeepOrder()`: `keys` and `values` are in insertion order, and
-    /// this lists their indexes in key order.
+    /// The indexes of `keys` and `values` in key order; `None` when they are
+    /// sorted themselves (`hb_HKeepOrder( h, .F. )`).
     sorted: Option<Vec<usize>>,
 }
 
@@ -98,7 +99,7 @@ impl Hash {
             page_size: 0,
             level: 0,
             insertion: None,
-            sorted: None,
+            sorted: Some(Vec::new()),
         }
     }
 
@@ -305,9 +306,13 @@ impl Hash {
 
     /// `hb_hashSetAACompatibility()`: only an empty hash can change.
     pub fn set_aa(&mut self, on: bool) -> bool {
-        if !self.is_empty() || self.level > 0 || self.keeps_order() {
+        if !self.is_empty() || self.level > 0 {
             return false;
         }
+        if on == self.is_aa() {
+            return true;
+        }
+        self.sorted = (!on).then(Vec::new);
         self.insertion = on.then(Vec::new);
         true
     }
@@ -342,6 +347,7 @@ mod tests {
     #[test]
     fn keys_are_sorted_by_type_then_value() {
         let mut hash = Hash::new();
+        hash.set_keep_order(false);
         hash.insert(s("b"), n(1));
         hash.insert(Value::Date(5), n(2));
         hash.insert(n(10), n(3));
@@ -362,7 +368,6 @@ mod tests {
     #[test]
     fn insertion_order_kept() {
         let mut hash = Hash::new();
-        hash.set_keep_order(true);
         for (i, key) in ["c", "a", "b", "D"].into_iter().enumerate() {
             hash.insert(s(key), n(i as i64));
         }

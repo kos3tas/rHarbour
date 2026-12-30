@@ -1,0 +1,28 @@
+
+bcd xxx   5 A z|   | N   3
+C bc
+         5          0          3 x .T. end
+         0
+         3
+         4
+Text file files one
+         3 NIL
+         0
+NIL
+P .F. .T.
+        11          2         13 .T.
+         6 world         11
+         4 Hell         11
+         2 [12] .T.
+         5 .T.          5
+.T. .T.
+.T.          0
+      2021 HB_VFSIZE Argument error
+      1068 array access Argument error
+HELLO HEL NIL
+         0          0          0 .T.          5
+.T. .T. 20250102030405000
+         0         -1          2
+         0         -1 .T.          0         -1
+.T. new          0
+P .T. .T.          0

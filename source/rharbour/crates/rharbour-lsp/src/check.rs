@@ -145,7 +145,9 @@ fn unknown_functions(
         }
         let name = stream.text(sources, token);
         let key = name.to_ascii_uppercase();
-        if callable.contains(&key) || NOT_CALLS.contains(&key.as_str()) {
+        if callable.contains(&key)
+            || rharbour_vm::abbreviated(&key).is_some()
+            || NOT_CALLS.contains(&key.as_str()) {
             continue;
         }
         problems.push(Problem {

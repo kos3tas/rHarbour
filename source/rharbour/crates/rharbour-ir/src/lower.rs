@@ -477,6 +477,7 @@ impl Builder {
                 self.emit(Inst::Store(var.clone()));
             }
             hir::ExprKind::Params { by_ref } => self.emit(Inst::PushParams { by_ref: *by_ref }),
+            hir::ExprKind::Spread(array) => self.expr(array),
             hir::ExprKind::MacroList(text) => {
                 self.expr(text);
                 self.emit(Inst::MacroList);

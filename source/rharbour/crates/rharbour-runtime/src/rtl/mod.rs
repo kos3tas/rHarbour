@@ -40,6 +40,7 @@ mod zip;
 mod transform;
 mod unicode;
 pub mod valexp;
+mod vfile;
 mod xhb;
 
 pub use ct::State as CtState;
@@ -119,6 +120,7 @@ pub fn builtins() -> impl Iterator<Item = (&'static str, Builtin)> {
         .chain(transform::FUNCTIONS)
         .chain(unicode::FUNCTIONS)
         .chain(valexp::FUNCTIONS)
+        .chain(vfile::FUNCTIONS)
         .chain(ct::FUNCTIONS.iter().flat_map(|table| table.iter()))
         .copied()
 }

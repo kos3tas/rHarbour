@@ -25,9 +25,32 @@ Names of directives are compared as in dBASE: case-insensitively, and the first 
 | `#untranslate`, `#xuntranslate`, `#yuntranslate` | removes a rule for part of a command |
 | `#error text` | compile error E4014 |
 | `#stdout text`, `#message "text"` | prints a text during compilation |
-| `#pragma`, `#line` | ignored |
+| `#pragma __text` and others | [blocks of text](#blocks-of-text) |
+| other `#pragma`, `#line` | ignored |
 
 A directive continues on the next line if its line ends with `;`. The first line of a file starting with `#!` is skipped.
+
+### Blocks of text
+
+As in Harbour, a text of several lines can stand in the source as it is, without quotes:
+
+```foxpro
+#pragma __cstream | cPage := %s
+<h1 class="title">Customers</h1>
+<p>two\nlines</p>
+#pragma __endtext
+```
+
+| Directive | The program gets |
+| --- | --- |
+| `#pragma __text \| line \| end \| begin` | one command for every line; `%s` in it is the line |
+| `#pragma __stream \| line \| end \| begin` | the whole text with LF line ends in one string |
+| `#pragma __cstream \| line \| end \| begin` | the same, with escapes such as `\n` and `\"` |
+| `#pragma __streaminclude "file" \| line` | the content of a file as text; a file in another encoding than the sources as it is |
+| `#pragma __cstreaminclude "file" \| line` | the content of a file with escapes |
+| `#pragma __binarystreaminclude "file" \| line` | the bytes of a file without any change |
+
+The parts `end` and `begin` are optional commands for after the text and before it. A block ends with `#pragma __endtext` or the line `ENDTEXT`. A wrong notation is error E4025.
 
 ### Expressions in `#if` and `#elif`
 
@@ -35,7 +58,7 @@ Integers (also `0x1F`), `.T.`/`.F.`, `defined( NAME )`, parentheses, unary `- + 
 
 ### Searching for `#include`
 
-First the directory of the file that contains the `#include`, then the directories from `-I` in the given order. `std.ch` is built in and including it changes nothing. Also built in are `fileio.ch`, `directry.ch`, `dbinfo.ch`, `dbstruct.ch`, `inkey.ch`, `box.ch`, `setcurs.ch`, `color.ch`, `achoice.ch`, `error.ch`, `hboo.ch` and `hbclass.ch`; they are used if the search on disk does not find a file of the same name.
+First the directory of the file that contains the `#include`, then the directories from `-I` in the given order. `std.ch` is built in and including it changes nothing. Also built in are the headers of the available functions, for example `fileio.ch`, `directry.ch`, `dbinfo.ch`, `dbstruct.ch`, `inkey.ch`, `box.ch`, `setcurs.ch`, `color.ch`, `achoice.ch`, `error.ch`, `hboo.ch` and `hbclass.ch`; they are used if the search on disk does not find a file of the same name.
 
 ## `#command` and `#translate` rules
 
@@ -93,6 +116,7 @@ The standard rules are built in, as in the xHarbour compiler. The file `source/r
 - `STORE x TO a, b`
 - `SET EXACT`, `SET FIXED` (`ON`/`OFF`/`&var`/`( expression )`), `SET DECIMALS TO` → `Set()`
 - constants `_SET_EXACT`, `_SET_FIXED`, `_SET_DECIMALS`
+- `HB_SYMBOL_UNUSED( x )` of Harbour, for parameters that a function does not use
 
 ## Command line
 
@@ -105,7 +129,7 @@ rharbour pp program.prg          prints the preprocessor output, one command per
 
 ## Error messages
 
-The codes are those of rHarbour, the texts follow xHarbour: E4001 "Syntax error in #define", E4002 "Label missing in #define", E4003 "Comma or right parenthesis missing in #define", E4004 "Missing => in #translate/#command", E4005 "Unknown result marker", E4007 "Bad match marker", E4008 "Empty optional clause", E4009 "Unclosed optional clause", E4010 "Error in #ifdef", E4011 "#endif does not match #ifdef", E4012 "#else does not match #ifdef", E4013 "Error in #undef", E4014 `#error`, E4015–E4017 circularity, E4018 "Error in #if expression", E4019 "Can't open #include file", E4020 "Bad filename in #include", E4021 "Too many nested #includes", E4022 "Invalid name follows #", E4023 a nested optional part in the result, E4024 "Ambiguous match pattern in #translate/#command". Warnings W4001 (a new definition of an existing name) and W4002 (an overloaded `#define`).
+The codes are those of rHarbour, the texts follow xHarbour: E4001 "Syntax error in #define", E4002 "Label missing in #define", E4003 "Comma or right parenthesis missing in #define", E4004 "Missing => in #translate/#command", E4005 "Unknown result marker", E4007 "Bad match marker", E4008 "Empty optional clause", E4009 "Unclosed optional clause", E4010 "Error in #ifdef", E4011 "#endif does not match #ifdef", E4012 "#else does not match #ifdef", E4013 "Error in #undef", E4014 `#error`, E4015–E4017 circularity, E4018 "Error in #if expression", E4019 "Can't open #include file", E4020 "Bad filename in #include", E4021 "Too many nested #includes", E4022 "Invalid name follows #", E4023 a nested optional part in the result, E4024 "Ambiguous match pattern in #translate/#command", E4025 "Error in #pragma". Warnings W4001 (a new definition of an existing name) and W4002 (an overloaded `#define`).
 
 ## Deviations from xHarbour
 

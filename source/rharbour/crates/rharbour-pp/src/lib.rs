@@ -87,6 +87,10 @@ const BUILTIN_HEADERS: &[(&str, &str)] = &[
     ("hbhash.ch", include_str!("include/hbhash.ch")),
     ("hblang.ch", include_str!("include/hblang.ch")),
     ("hbmemory.ch", include_str!("include/hbmemory.ch")),
+    ("hbhrb.ch", include_str!("include/hbhrb.ch")),
+    ("hbsocket.ch", include_str!("include/hbsocket.ch")),
+    ("hbthread.ch", include_str!("include/hbthread.ch")),
+    ("hbtrace.ch", include_str!("include/hbtrace.ch")),
     ("hbsetup.ch", include_str!("include/hbsetup.ch")),
     ("hbsix.ch", include_str!("include/hbsix.ch")),
     ("hbver.ch", include_str!("include/hbver.ch")),
@@ -277,7 +281,11 @@ impl Pp<'_> {
             };
             self.statements(id, &tokens);
             if self.cond == 0 {
-                self.text_block(id, &block);
+                if block.pragma {
+                    self.stream_block(id, &block);
+                } else {
+                    self.text_block(id, &block);
+                }
             }
             from = block.end;
         }
@@ -356,6 +364,107 @@ impl Pp<'_> {
             let start = block.header.0 as u32;
             (code, Span::new(id, start, block.header.1 as u32))
         };
+        self.generated(code, header_span);
+    }
+
+    /// Harbour's `#pragma __text|<line>|<end>|<start>`, `#pragma __stream|…`
+    /// and `#pragma __cstream|…` with the lines up to `#pragma __endtext` or
+    /// `ENDTEXT`, and `#pragma __streaminclude "file"|…`. `%s` in the code
+    /// stands for the text: each line of `__text`, the whole text in the
+    /// others (`hb_pp_pragmaStream` in `src/pp/ppcore.c` of Harbour).
+    fn stream_block(&mut self, id: FileId, block: &TextBlock) {
+        let text = self.sources.file(id).text();
+        let header = text[block.header.0..block.header.1].trim_end();
+        let start = block.header.0 as u32;
+        let span = Span::new(id, start, start + header.len() as u32);
+        let (name, rest) = pragma_word(header.trim_start()).expect("checked by text_blocks()");
+        let (name, rest) = (name.to_ascii_uppercase(), rest.trim().to_string());
+        let body = text[block.body.0..block.body.1].to_string();
+        self.stream(id, &name, rest, &body, span);
+    }
+
+    fn stream(&mut self, id: FileId, name: &str, mut rest: String, body: &str, span: Span) {
+        let escaped = name.starts_with("__CSTREAM");
+        let mut literal = String::new();
+        if name.ends_with("INCLUDE") {
+            let quoted = rest.starts_with(['"', '\'']).then(|| rest[1..].find(&rest[..1])).flatten();
+            let Some(end) = quoted else {
+                self.error("E4025", "Error in #pragma", span);
+                return;
+            };
+            let file = rest[1..=end].to_string();
+            rest = rest[end + 2..].trim().to_string();
+            let Some(path) = self.find_include(id, &file) else {
+                self.error("E4019", format!("Can't open #include file: '{file}'"), span);
+                return;
+            };
+            // A text in another encoding than the sources goes in as it is.
+            let raw = !escaped && !name.starts_with("__BINARY") && self.sources.load(&path).is_err();
+            if raw || name.starts_with("__BINARY") {
+                match std::fs::read(&path) {
+                    Ok(bytes) => {
+                        for byte in bytes {
+                            match byte {
+                                b' '..=b'~' if !matches!(byte, b'"' | b'\\') => {
+                                    literal.push(char::from(byte))
+                                }
+                                _ => literal.push_str(&format!("\\{byte:03o}")),
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let message = format!("Can't open #include file: '{file}' ({e})");
+                        self.error("E4019", message, span);
+                        return;
+                    }
+                }
+            } else {
+                match self.sources.load(&path) {
+                    Ok(file) => {
+                        escape_text(self.sources.file(file).text(), escaped, &mut literal)
+                    }
+                    Err(e) => {
+                        let message = format!("Can't open #include file: '{file}' ({e})");
+                        self.error("E4019", message, span);
+                        return;
+                    }
+                }
+            }
+        } else if name != "__TEXT" {
+            for line in body.lines() {
+                escape_text(line, escaped, &mut literal);
+                literal.push_str("\\n");
+            }
+        }
+        let mut parts = rest.strip_prefix('|').unwrap_or("").splitn(3, '|').map(str::trim);
+        let mut part = || parts.next().unwrap_or("").to_string();
+        let (out, end, start) = (part(), part(), part());
+        let mut code = String::new();
+        let mut add = |statement: &str, literal: Option<&str>| {
+            if !statement.is_empty() {
+                let literal = literal.map(|l| format!("e\"{l}\"")).unwrap_or_default();
+                code.push_str(&statement.replace("%s", &literal));
+                code.push('\n');
+            }
+        };
+        add(&start, None);
+        if name == "__TEXT" {
+            for line in body.lines() {
+                let mut literal = String::new();
+                escape_text(line, false, &mut literal);
+                add(&out, Some(&literal));
+            }
+            add(&end, None);
+        } else {
+            add(&out, Some(&literal));
+            add(&end, Some(&literal));
+        }
+        self.generated(code, span);
+    }
+
+    /// Preprocesses statements made from a block of text; they stand at its
+    /// header.
+    fn generated(&mut self, code: String, header_span: Span) {
         let virtual_id = self.sources.add("<text>", code);
         let tokens = {
             let text = self.sources.file(virtual_id).text();
@@ -841,6 +950,8 @@ impl Pp<'_> {
                 }
                 break;
             }
+            join_brackets(&mut toks);
+            split_arrows(&mut toks);
             if !toks.is_empty() {
                 let end = toks.last().unwrap().span;
                 self.out.extend(toks);
@@ -871,6 +982,13 @@ impl Pp<'_> {
             }
         } else if let Some(kind) = rule_directive(&name) {
             self.apply_rule(args, kind, span);
+        } else if is("PRAGMA") {
+            // `#pragma __streaminclude <(file)> | …` in a command.
+            if let Some(word) = args.first().map(|t| t.text.to_ascii_uppercase()) {
+                if word.ends_with("STREAMINCLUDE") {
+                    self.stream(span.file, &word, tokens_text(&args[1..]), "", span);
+                }
+            }
         }
     }
 
@@ -1130,6 +1248,8 @@ struct TextBlock {
     header: (usize, usize),
     body: (usize, usize),
     end: usize,
+    /// A `#pragma __text` … block of Harbour instead.
+    pragma: bool,
 }
 
 /// The first word of a line, upper case.
@@ -1148,6 +1268,7 @@ fn text_blocks(text: &str) -> Vec<TextBlock> {
     let mut blocks = Vec::new();
     let mut pos = 0;
     let mut in_comment = false;
+    let mut continues = false;
     while pos < text.len() {
         let line_end = text[pos..].find('\n').map_or(text.len(), |n| pos + n + 1);
         let line = &text[pos..line_end];
@@ -1165,6 +1286,34 @@ fn text_blocks(text: &str) -> Vec<TextBlock> {
             }
         }
         let trimmed = line.trim();
+        // `#pragma __cstream | c := %s`: everything up to the closing line
+        // is text.
+        let continued = std::mem::replace(&mut continues, trimmed.ends_with(';'));
+        if trimmed.starts_with('#') && !continued {
+            if let Some((name, _)) = pragma_word(trimmed) {
+                let name = name.to_ascii_uppercase();
+                let include = name.ends_with("STREAMINCLUDE");
+                if include || matches!(name.as_str(), "__TEXT" | "__STREAM" | "__CSTREAM") {
+                    let (body_end, end) = if include {
+                        (line_end, line_end)
+                    } else {
+                        text_end(text, line_end, |line| {
+                            first_word(line) == "ENDTEXT"
+                                || pragma_word(line.trim())
+                                    .is_some_and(|(w, _)| w.eq_ignore_ascii_case("__endtext"))
+                        })
+                    };
+                    blocks.push(TextBlock {
+                        header: (pos, line_end),
+                        body: (line_end, body_end),
+                        end,
+                        pragma: true,
+                    });
+                    pos = end;
+                    continue;
+                }
+            }
+        }
         let is_header = first_word(trimmed) == "TEXT" && {
             let rest = trimmed[4..].trim();
             let next = first_word(rest);
@@ -1178,25 +1327,121 @@ fn text_blocks(text: &str) -> Vec<TextBlock> {
             continue;
         }
         let body_start = line_end;
-        let mut scan = body_start;
-        let mut found = None;
-        while scan < text.len() {
-            let next_end = text[scan..].find('\n').map_or(text.len(), |n| scan + n + 1);
-            if first_word(&text[scan..next_end]) == "ENDTEXT" {
-                found = Some((scan, next_end));
-                break;
-            }
-            scan = next_end;
-        }
-        let (body_end, end) = found.unwrap_or((text.len(), text.len()));
+        let (body_end, end) = text_end(text, body_start, |line| first_word(line) == "ENDTEXT");
         blocks.push(TextBlock {
             header: (pos, line_end),
             body: (body_start, body_end),
             end,
+            pragma: false,
         });
         pos = end;
     }
     blocks
+}
+
+/// The start and the end of the line that closes a block of text, or the end
+/// of the file.
+fn text_end(text: &str, from: usize, closes: impl Fn(&str) -> bool) -> (usize, usize) {
+    let mut scan = from;
+    while scan < text.len() {
+        let next_end = text[scan..].find('\n').map_or(text.len(), |n| scan + n + 1);
+        if closes(&text[scan..next_end]) {
+            return (scan, next_end);
+        }
+        scan = next_end;
+    }
+    (text.len(), text.len())
+}
+
+/// The word after `#pragma` and the rest of the line.
+fn pragma_word(line: &str) -> Option<(&str, &str)> {
+    let rest = line.strip_prefix('#')?.trim_start();
+    let word = rest.get(..6).filter(|w| w.eq_ignore_ascii_case("pragma"))?;
+    let rest = rest[word.len()..].trim_start();
+    let end = rest
+        .find(|c: char| c != '_' && !c.is_ascii_alphanumeric())
+        .unwrap_or(rest.len());
+    (end > 0).then(|| rest.split_at(end))
+}
+
+/// Writes text into an `e"…"` literal. With `escaped`, escape sequences of
+/// the text itself (`\n`) stay in force.
+fn escape_text(text: &str, escaped: bool, out: &mut String) {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if escaped && chars.peek().is_some_and(|c| !matches!(c, '\r' | '\n')) => {
+                out.push('\\');
+                out.extend(chars.next());
+            }
+            '\\' | '"' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\0' => out.push_str("\\000"),
+            _ => out.push(c),
+        }
+    }
+}
+
+/// `{ key => value }` written by a rule: `=>` is one token only in rules, the
+/// parser reads two.
+fn split_arrows(toks: &mut Vec<Tok>) {
+    while let Some(i) = toks.iter().position(|t| t.is(TokenKind::RuleArrow)) {
+        let (span, spaces) = (toks[i].span, toks[i].spaces);
+        let pair = [
+            Tok::new(TokenKind::Eq, "=", span, spaces),
+            Tok::new(TokenKind::Gt, ">", span, 0),
+        ];
+        toks.splice(i..=i, pair);
+    }
+}
+
+/// `[text]` whose bracket came to a place where no index can stand, such as
+/// the value of `#define X [a "b" c]` or `RETURN [text]`, is a string
+/// (`hb_pp_tokenToString`, called by `complex.c` of Harbour).
+fn join_brackets(toks: &mut Vec<Tok>) {
+    let mut i = 0;
+    while i < toks.len() {
+        if toks[i].is(TokenKind::LBracket) && opens_string(toks, i) {
+            let close = toks[i + 1..].iter().position(|t| t.is(TokenKind::RBracket));
+            if let Some(close) = close.map(|n| i + 1 + n) {
+                let mut text = String::from("[");
+                for tok in &toks[i + 1..=close] {
+                    text.extend(std::iter::repeat(' ').take(tok.spaces.into()));
+                    text.push_str(&tok.text);
+                }
+                let span = tok::join(toks[i].span, toks[close].span);
+                let spaces = toks[i].spaces;
+                toks.splice(i..=close, [Tok::new(TokenKind::String, text, span, spaces)]);
+            }
+        }
+        i += 1;
+    }
+}
+
+/// Whether `[` at `at` follows an operator, an opening bracket or a word of
+/// a statement that takes a value.
+fn opens_string(toks: &[Tok], at: usize) -> bool {
+    use TokenKind::*;
+    let Some(before) = at.checked_sub(1).map(|i| &toks[i]) else {
+        return false;
+    };
+    let word = |i: usize, words: &[&str]| {
+        toks[i].is(Ident) && words.iter().any(|w| w.eq_ignore_ascii_case(&toks[i].text))
+    };
+    match before.kind {
+        Ident => match at {
+            1 => word(0, &["IF", "ELSEIF", "CASE", "RETURN", "BREAK", "WHILE", "SWITCH"]),
+            2 => word(0, &["DO"]) && word(1, &["WHILE", "SWITCH"]),
+            _ => false,
+        },
+        MacroText | Int | Double | String | True | False | RParen | RBracket | RBrace | Colon
+        | Arrow | Amp | At => false,
+        _ => true,
+    }
 }
 
 /// xHarbour's `text <line>, [<end>]`: two function names.

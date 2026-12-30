@@ -95,6 +95,8 @@ fn vm_functions() -> impl Iterator<Item = &'static (&'static str, db::DbFn)> {
         .chain(debug::FUNCTIONS)
 }
 
+pub use macros::abbreviated;
+
 /// Upper-case names of all functions that need no PRG source, for tools.
 pub fn function_names() -> impl Iterator<Item = &'static str> {
     rtl::builtins()
@@ -263,6 +265,8 @@ pub struct Vm {
     /// The GLOBAL variables, shared by the modules that name them.
     globals: HashMap<String, CellRef>,
     macro_compiler: Option<MacroCompiler>,
+    /// Locks of each mutex (`hb_mutexCreate()`).
+    mutexes: Vec<u32>,
     stack: Vec<Value>,
     frames: Vec<Frame>,
     statics: Vec<Value>,
@@ -355,6 +359,7 @@ impl Vm {
             macro_units: HashMap::new(),
             globals: HashMap::new(),
             macro_compiler: None,
+            mutexes: Vec::new(),
             stack: Vec::new(),
             frames: Vec::new(),
             statics: Vec::new(),
@@ -441,11 +446,19 @@ impl Vm {
         if let Some(id) = self.symbol_ids.get(name) {
             return *id;
         }
+        // A function of the program with the name replaces the target.
+        let target = match macros::abbreviated(name).and_then(|full| self.symbol_ids.get(full)) {
+            Some(full) => match self.symbols[*full as usize].target {
+                Target::Function { .. } => Target::Undefined,
+                target => target,
+            },
+            None => Target::Undefined,
+        };
         let name: Rc<str> = Rc::from(name);
         let id = self.symbols.len() as u32;
         self.symbols.push(Symbol {
             name: name.clone(),
-            target: Target::Undefined,
+            target,
             memvar: Vec::new(),
         });
         self.symbol_ids.insert(name, id);

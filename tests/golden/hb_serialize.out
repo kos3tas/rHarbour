@@ -62,8 +62,8 @@ NIL
 H{}
 {N         9 N         9 }
 NIL
-'A<0><0><0><0><0><0><0><4>H<0><0><0><0><0><0><0><3>NI<0><0><0><0><0><0><0><5>C<0><0><0><0><0><0><0><1>xC<0><0><0><0><0><0><0><1>aA<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><1>C<0><0><0><0><0><0><0><1>bNI<0><0><0><0><0><0><0><2>RH<0><0><0><0><0><0><0><1>A<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><3>RA<0><0><0><0><0><0><0><3>'
-{H{N         5=>'x' 'a'=>{N         1 } 'b'=>N         2 } H{N         5=>'x' 'a'=>{N         1 } 'b'=>N         2 } {N         3 } {N         3 } }
+'A<0><0><0><0><0><0><0><4>H<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><1>bNI<0><0><0><0><0><0><0><2>C<0><0><0><0><0><0><0><1>aA<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><5>C<0><0><0><0><0><0><0><1>xRH<0><0><0><0><0><0><0><1>A<0><0><0><0><0><0><0><1>NI<0><0><0><0><0><0><0><3>RA<0><0><0><0><0><0><0><3>'
+{H{'b'=>N         2 'a'=>{N         1 } N         5=>'x' } H{'b'=>N         2 'a'=>{N         1 } N         5=>'x' } {N         3 } {N         3 } }
 {N         4 }
 'O<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><3>TPTC<0><0><0><0><0><0><0><2>NXNI<0><0><0><0><0><0><0><5>C<0><0><0><0><0><0><0><5>ONEXTO<0><0><0><0><0><0><0><3>C<0><0><0><0><0><0><0><3>TPTC<0><0><0><0><0><0><0><2>NXNI<0><0><0><0><0><0><0><7>C<0><0><0><0><0><0><0><5>ONEXTZC<0><0><0><0><0><0><0><5>ALISTA<0><0><0><0><0><0><0><0>C<0><0><0><0><0><0><0><5>ALISTA<0><0><0><0><0><0><0><2>RO<0><0><0><0><0><0><0><1>RO<0><0><0><0><0><0><0><2>'
 {N         5 N         7 N         5 N         7 N         1 'TPT' }
@@ -186,8 +186,8 @@ N         3
 D        
 N         3
 '{ Hash of 2 Items }'
-'{ "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }'
-'{ "a" => ( M->__ValToPrgExp_Array := Array(1), M->__ValToPrgExp_Array[1] := 1, M->__ValToPrgExp_Array ), "b" => 2 }'
+'{ "b" =>          2, "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10> }'
+'{ "b" => 2, "a" => ( M->__ValToPrgExp_Array := Array(1), M->__ValToPrgExp_Array[1] := 1, M->__ValToPrgExp_Array ) }'
 '{ Hash of 2 Items }'
 .T.
 N         2
@@ -201,8 +201,8 @@ N         1
 D        
 N         1
 '{ Array of 4 Items }'
-'M->__ValToPrg_Array := Array(4)<13><10>   M->__ValToPrg_Array[1] := {          5 => "x", "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }<13><10>   M->__ValToPrg_Array[2] := {          5 => "x", "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>, "b" =>          2 }<13><10>   M->__ValToPrg_Array[3] := Array(1)<13><10>      M->__ValToPrg_Array[3][1] :=          4<13><10><13><10>   M->__ValToPrg_Array[4] := M->__ValToPrg_Array[3] /* Cyclic */<13><10>'
-'( M->__ValToPrgExp_Array := Array(4), M->__ValToPrgExp_Array[1] := { 5 => "x", "a" => ( M->__ValToPrgExp_Array[1] := Array(1), M->__ValToPrgExp_Array[1][1] := 1, M->__ValToPrgExp_Array[1] ), "b" => 2 }, M->__ValToPrgExp_Array[2] := { 5 => "x", "a" => M->__ValToPrgExp_Array[1], "b" => 2 }, M->__ValToPrgExp_Array[3] := ( M->__ValToPrgExp_Array[3] := Array(1), M->__ValToPrgExp_Array[3][1] := 4, M->__ValToPrgExp_Array[3] ), M->__ValToPrgExp_Array[4] := M->__ValToPrgExp_Array[3], M->__ValToPrgExp_Array )'
+'M->__ValToPrg_Array := Array(4)<13><10>   M->__ValToPrg_Array[1] := { "b" =>          2, "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>,          5 => "x" }<13><10>   M->__ValToPrg_Array[2] := { "b" =>          2, "a" => M->__ValToPrg_Array := Array(1)<13><10>   M->__ValToPrg_Array[1] :=          1<13><10>,          5 => "x" }<13><10>   M->__ValToPrg_Array[3] := Array(1)<13><10>      M->__ValToPrg_Array[3][1] :=          4<13><10><13><10>   M->__ValToPrg_Array[4] := M->__ValToPrg_Array[3] /* Cyclic */<13><10>'
+'( M->__ValToPrgExp_Array := Array(4), M->__ValToPrgExp_Array[1] := { "b" => 2, "a" => ( M->__ValToPrgExp_Array[1] := Array(1), M->__ValToPrgExp_Array[1][1] := 1, M->__ValToPrgExp_Array[1] ), 5 => "x" }, M->__ValToPrgExp_Array[2] := { "b" => 2, "a" => M->__ValToPrgExp_Array[1], 5 => "x" }, M->__ValToPrgExp_Array[3] := ( M->__ValToPrgExp_Array[3] := Array(1), M->__ValToPrgExp_Array[3][1] := 4, M->__ValToPrgExp_Array[3] ), M->__ValToPrgExp_Array[4] := M->__ValToPrgExp_Array[3], M->__ValToPrgExp_Array )'
 '{ Array of 4 Items }'
 .T.
 N         4

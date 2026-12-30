@@ -644,8 +644,16 @@ impl Lexer<'_> {
             [b'?', ..] => (Question, 1),
             _ => {
                 // Skip one whole UTF-8 character so the span stays on a char boundary.
-                let width = utf8_width(self.peek(0));
-                self.pos += width;
+                // More of them in a row (a binary or damaged file) are one error.
+                loop {
+                    self.pos += utf8_width(self.peek(0));
+                    let next = self.peek(0);
+                    let blank = matches!(next, b'\t' | b'\n' | b'\r' | 0x0c);
+                    if self.pos >= self.bytes.len() || blank || matches!(next, b' '..=b'~') {
+                        break;
+                    }
+                }
+                self.pos = self.pos.min(self.bytes.len());
                 self.error("E1002", "unexpected character", start, self.pos);
                 return;
             }

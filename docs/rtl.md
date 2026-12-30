@@ -32,6 +32,7 @@ RTL functions live in the crate `rharbour-runtime` (`src/rtl/*.rs`); functions t
 | `rtl/six.rs`, `lzss.rs` | SIx Driver functions written natively: LZSS compression (`_sx_StrCompress`, `_sx_StrDecompress`, `Sx_FCompress`, `Sx_FDecompress`) and `Sx_Version` |
 | `rharbour-compiler/lib/hbsix.prg` | the other `Sx_*` functions (orders, scopes, locks, `Sx_Rollback`, `Sx_Compress`…) on top of `dbOrderInfo()` and `dbInfo()`, for both DBFNTX and DBFCDX |
 | `rtl/hb.rs` | Harbour 3.2 functions: `hb_ATokens`, `hb_TokenCount`, `hb_TokenGet`, `hb_Bit*`, `NumToHex`, `HexToNum`, `Bin2I`, `Bin2W`, `Bin2L`, `I2Bin`, `L2Bin`…, `Descend`, `hb_ntos`, `hb_LeftEq`, `hb_IsEvalItem`, `hb_FName*`, `hb_cdpExists`, `hb_cdpUniID`, `hb_processRun`, `hb_Run`, `__Run`, `wapi_ShellExecute`, `win_PrintFileRaw`, `win_PrinterPortToName`, `win_PrinterExists`, `win_PrinterGetDefault`; in `rtl/hash.rs` the names `hb_H*`, in `rtl/files.rs` `hb_MemoRead`, `hb_FileExists`, `hb_vfExists`, `hb_FGetAttr`, `hb_vfAttrGet`, in `rtl/array.rs` `hb_ADel`, in `rtl/console.rs` `hb_gtInfo` |
+| `rtl/vfile.rs` | Harbour files as pointers: `hb_vfOpen`, `hb_vfRead`, `hb_vfReadAt`, `hb_vfWrite`, `hb_vfSeek`, `hb_vfSize`, `hb_vfLoad`, `hb_vfSave`…; `hb_vfErase`, `hb_vfRename`, `hb_vfTimeGet` and others are second names of functions in `files.rs`, `paths.rs` and `process.rs` |
 | `rharbour-compiler/lib/ctget.prg` | `GetSecret()` (CT) |
 | `rtl/nanforum.rs` | Nanforum: text files by lines (`FT_FUse`, `FT_FSkip`, `FT_FReadLn`, `FT_FWriteLn`…), `FT_GetE` |
 | `rharbour-compiler/lib/nfdate.prg` | Nanforum: date, time, accounting and calendar periods |
@@ -85,7 +86,7 @@ The number of error arguments follows `hb_paramError()`: missing ones are filled
 
 ## Hashes
 
-- Type `H` (`hash.rs`, source `source/vm/hash.c`). Keys are numbers, dates and strings and are kept sorted: numbers < dates < strings. The search is a rewrite of the bisection in `hb_hashSurfaceScan`, so it behaves the same even after `HSetCaseMatch()` is switched on a filled hash. Without case matching, ASCII upper case is compared.
+- Type `H` (`hash.rs`, source `source/vm/hash.c`). Keys are numbers, dates and strings. The pairs stay in the order of insertion as in Harbour (decision of 30 December 2026) and a sorted index finds the keys; `hb_HKeepOrder( h, .F. )` sorts the pairs themselves as xHarbour does: numbers < dates < strings. The search is a rewrite of the bisection in `hb_hashSurfaceScan`, so it behaves the same even after `HSetCaseMatch()` is switched on a filled hash. Without case matching, ASCII upper case is compared.
 - Default state: case-sensitive, automatic adding on. `HSetPartition()` is only metadata (the level is stored one lower). AA mode (`HSetAACompatibility()`) also remembers the order of insertion; it can be turned on only on an empty hash without paging.
 - The literal `{ k => v, … }` is a call `Hash( k, v, … )` as in `harbour.sly`; it may also be in a STATIC initialiser.
 - Operators: `+` merges into a copy of the left hash, `-` with a hash or an array removes keys, with a single key removes it (a missing key gives NIL, according to the source; the documentation speaks of a copy). `$`/`IN` looks for a key, for a hash with one pair for the pair (exact equality). `==` compares identity, `=` is always .F., `!=` is the negation of identity.
@@ -328,5 +329,5 @@ Left out: XML (`TXml*`), threads and mutexes, `Win32Prn`, `Win32Bmp` and graphic
 
 - A one-character string as a number works with `+`, `++`, `--` and in function arguments. xHarbour also accepts it with `*`, `/`, `-`, `%` and `**` (`"a" * 2` = 194), where rHarbour reports an error.
 - Assignment to a character of a string, constant folding.
-- From the Harbour core: threads, HRB, `hb_socket*()`, `hb_i18n_*()`, `hb_vf*()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_dbDetach()`, `hb_dbRequest()`, `hb_langNew()`, `hb_ArrayToParams()`, the profiler and internal functions with `__`.
+- From the Harbour core: threads, HRB, `hb_socket*()`, translations (`hb_i18n_Set()` and others), `hb_vfConfig()`, `hb_vfLockTest()`, `hb_vfCopyFileEx()`, `hb_gz*()` on files, the BLOB root (`DBI_BLOB_*`), `hb_trace*()`, `hb_dbDetach()`, `hb_dbRequest()`, `hb_langNew()`, the profiler and internal functions with `__`.
 - Only a small part of the hbwin library is available; XML, threads and other parts listed under L16 are missing from xhb, and nothing from hbmisc and other add-ons is available.

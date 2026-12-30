@@ -74,10 +74,10 @@ view
       "relations":
       [
         {
-          "expr": "CODE",
           "into": "TWO",
-          "only": true,
-          "order": "CODE"
+          "expr": "CODE",
+          "order": "CODE",
+          "only": true
         }
       ]
     },

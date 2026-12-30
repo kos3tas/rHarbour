@@ -74,8 +74,8 @@ Differences from hbtip:
   `PASV`, the address of the server is used.
 - The trace of the communication (`xTrace` = .T., a file name or a block)
   records sent (`>>`) and received (`<<`) lines; passwords are not in it.
-- Headers of `TIPMail` and HTTP are a case-insensitive hash; hash keys are
-  sorted in rHarbour, so message headers go in alphabetical order.
+- Headers of `TIPMail` and HTTP are a case-insensitive hash; message headers go
+  in the order in which the program set them.
 - SMTP doubles a dot at the start of a body line (RFC 5321).
 
 ## Other functions

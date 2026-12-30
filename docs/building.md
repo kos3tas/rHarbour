@@ -71,11 +71,11 @@ A sample is `samples/stock.hbp`. The code is in `crates/rharbour-cli/src/project
 - **Macros**: `${hb_name}`, `${hb_dir}`, `${hb_plat}`, `${hb_targetname}` and others as in `hbmk2`; any other name is an environment variable.
 - The file `hbmk.hbm` in the current folder is loaded automatically (`-autohbm-` on the command line turns this off).
 - Options for the C compiler and the linker (`-cflag=`, `-ldflag=`, `-static`, `-mt`, `-inc`…) and compiler warnings (`-w`, `-es`, `-n`, `-q`) are accepted and do nothing.
-- Libraries whose functions rHarbour already contains (`hbct` and the basic Harbour libraries) are accepted silently. The others without an `.rbl` file are listed in one warning; calling their functions ends only at run time with an unknown function error.
+- Libraries whose functions rHarbour already contains (`hbct`, `hbnf`, `hbtip`, `hbwin`, `xhb` and the basic Harbour libraries) are accepted silently. The others without an `.rbl` file are listed in one warning, and so are the packages of the Harbour installation `$hb_pkg_*.hbm`.
 
 ### Messages
 
-`W0002` points out a part of the project that rHarbour does not support and leaves out, `W0003` a public function defined in two modules (the first one applies). `E0007` is an error in the project, `E0008` means that the program from `-run` cannot be started, `E0009` that the function from `-main=` is missing. Compile errors of all sources are printed at once.
+`W0002` points out a part of the project that rHarbour does not support and leaves out, `W0003` a public function defined in two modules (the first one applies), `W0004` functions that the program calls and nobody defines, each with the first place and the number of calls. The EXE is created even so, such a call ends with "Undefined function" at run time; names in macros and in `Do( cName )` cannot be checked. `E0007` is an error in the project, `E0008` means that the program from `-run` cannot be started, `E0009` that the function from `-main=` is missing. Compile errors of all sources are printed at once.
 
 ### Several modules in one program
 

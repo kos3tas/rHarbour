@@ -172,7 +172,7 @@ impl Expr {
     /// Whether the expression gives a list of values, allowed only as a
     /// call argument, an array item or an index.
     pub fn is_list(&self) -> bool {
-        matches!(self.kind, ExprKind::Params { .. } | ExprKind::MacroList(_))
+        matches!(self.kind, ExprKind::Params { .. } | ExprKind::MacroList(_) | ExprKind::Spread(_))
     }
 }
 
@@ -186,6 +186,8 @@ pub enum ExprKind {
     },
     /// `&expr` where a list of values may stand.
     MacroList(Box<Expr>),
+    /// `hb_ArrayToParams( aItems )`: the items of the array.
+    Spread(Box<Expr>),
     Logical(bool),
     Int(i64),
     /// Date constant as a julian day number (0 is the empty date).

@@ -26,7 +26,7 @@ pub const LIBRARY_EXTENSION: &str = "rbl";
 const BUILT_IN_LIBRARIES: &[&str] = &[
     "hbct", "ct", "hbvm", "hbvmmt", "hbrtl", "hbrdd", "rddntx", "rddcdx", "rddfpt", "rdddbt",
     "hbsix", "hbmacro", "hbpp", "hbcommon", "hblang", "hbcpage", "codepage", "lang", "hbcplr",
-    "hbdebug", "hbextern", "hbcpage", "gtcgi", "gtstd", "gttrm", "gtwin", "gtpca", "gtnul",
+    "hbdebug", "hbextern", "hbnf", "hbtip", "hbwin", "xhb", "gtcgi", "gtstd", "gttrm", "gtwin", "gtpca", "gtnul",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -467,6 +467,11 @@ impl Loader {
         if name.is_empty() {
             return Ok(());
         }
+        // Scripts of hbmk2 itself: a dynamic library, installing.
+        if name.starts_with("$hb_pkg_") {
+            warn_at(&param, "is ignored: rHarbour does not have it");
+            return Ok(());
+        }
         let mut path = param.path(name);
         if script && path.extension().is_none() {
             path.set_extension("hbm");
@@ -778,7 +783,9 @@ impl Loader {
                 Ok(())
             }
             None => {
-                self.unsupported(state, param, "was not found, its functions will be missing");
+                // One of several packages on the line.
+                let package = Param { text: name.to_string(), ..param.clone() };
+                self.unsupported(state, &package, "was not found, its functions will be missing");
                 Ok(())
             }
         }

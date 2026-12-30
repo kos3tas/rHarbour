@@ -116,6 +116,9 @@ impl Matcher<'_> {
                 break;
             } else if is_close(cur)
                 || (!can_join(Some(cur)) && !can_join(prev))
+                // `NEXT 5 &cField WITH …`: a macro is a value of its own, as
+                // the MACROVAR token of the original preprocessors.
+                || (cur == TokenKind::Amp && !can_join(prev) && self.is_macro(p))
                 || stop.is_some_and(|s| tok_equal(tok, s, self.cmp))
             {
                 stopped = true;
@@ -132,6 +135,13 @@ impl Matcher<'_> {
         }
         *pos = p;
         (p != start, stopped)
+    }
+
+    /// `&` written right before a name.
+    fn is_macro(&self, pos: usize) -> bool {
+        self.toks
+            .get(pos + 1)
+            .is_some_and(|t| t.kind == TokenKind::Ident && t.spaces == 0)
     }
 
     fn stop_token(stop: Option<&MatchItem>) -> Option<&Tok> {

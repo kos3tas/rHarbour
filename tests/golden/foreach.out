@@ -1,7 +1,7 @@
          1          1          2          2          3          3 
         10         20         30 NIL          0abc
-         1
-         2         1         2         1
+         2
+         1         1         2         1
          1 NIL          6          0
         99         99
 Error BASE/1602  Argument error: array access Arguments: ( [ 1] = Type: N Val:          5 [ 2] = Type: N Val:          1)

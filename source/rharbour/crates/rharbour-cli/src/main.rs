@@ -5,11 +5,11 @@ mod project;
 
 use exe::Image;
 use project::{Kind, Target};
-use rharbour_bytecode::Module;
+use rharbour_bytecode::{Module, Op};
 use rharbour_diagnostics::{Diagnostic, Diagnostics};
 use rharbour_source::SourceMap;
 use rharbour_runtime::program::Program;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -657,6 +657,57 @@ fn report_duplicates(sources: &[PathBuf], modules: &[Module]) {
     }
 }
 
+/// Warns of functions that a program calls and nobody defines, like
+/// a linker. It is no error: the program may never get to the call, or it
+/// asks `IsFunction()` first.
+fn report_undefined(program: &Image) {
+    let mut defined: HashSet<&str> = rharbour_vm::function_names().collect();
+    for module in &program.modules {
+        let functions = module.functions.iter();
+        defined.extend(functions.filter(|f| !f.is_static).map(|f| f.name.as_str()));
+    }
+    // By the function: the first place and the number of places.
+    let mut missing: Vec<(&str, String, usize)> = Vec::new();
+    let mut index: HashMap<&str, usize> = HashMap::new();
+    for module in &program.modules[..program.own] {
+        let own: HashSet<&str> = module.functions.iter().map(|f| f.name.as_str()).collect();
+        for (number, function) in module.functions.iter().enumerate() {
+            for (pc, op) in function.code.iter().enumerate() {
+                let (Op::Call { symbol, .. } | Op::CallList(symbol) | Op::PushFunc(symbol)) = op
+                else {
+                    continue;
+                };
+                let name = module.symbols[*symbol as usize].as_str();
+                if defined.contains(name)
+                    || own.contains(name)
+                    || rharbour_vm::abbreviated(name).is_some()
+                {
+                    continue;
+                }
+                let at = *index.entry(name).or_insert_with(|| {
+                    let line = module.line_at(number, pc);
+                    missing.push((name, format!("{}:{line}", module.source_name), 0));
+                    missing.len() - 1
+                });
+                missing[at].2 += 1;
+            }
+        }
+    }
+    if missing.is_empty() {
+        return;
+    }
+    missing.sort();
+    let mut message = String::from("functions that nobody defines; calling them ends the program:");
+    let width = missing.iter().map(|m| m.0.len()).max().unwrap_or(0);
+    for (name, place, count) in &missing {
+        message.push_str(&format!("\n  {name:width$}  {place}"));
+        if *count > 1 {
+            message.push_str(&format!(" and {} more", count - 1));
+        }
+    }
+    eprint!("{}", Diagnostic::warning("W0004", message).render(&SourceMap::new()));
+}
+
 /// Links a program: its modules (the first one is the main one), the
 /// libraries of the project and the PRG library.
 fn load_program(sources: &[PathBuf], options: &Options) -> Result<Image, ExitCode> {
@@ -886,16 +937,18 @@ fn build(sources: &[PathBuf], options: &Options) -> ExitCode {
     if let Err(code) = check_output(&output, sources, options) {
         return code;
     }
-    match load_program(sources, options) {
-        Ok(program) => write_output(&output, |path| {
-            if is_bytecode(path) {
-                std::fs::write(path, rharbour_bytecode::encode(&program.modules[0]))
-            } else {
-                exe::write(path, &program)
-            }
-        }),
-        Err(code) => code,
+    let program = match load_program(sources, options) {
+        Ok(program) => program,
+        Err(code) => return code,
+    };
+    if is_bytecode(&output) {
+        // One module: the others may define what it calls.
+        return write_output(&output, |path| {
+            std::fs::write(path, rharbour_bytecode::encode(&program.modules[0]))
+        });
     }
+    report_undefined(&program);
+    write_output(&output, |path| exe::write(path, &program))
 }
 
 /// A project with `-hblib`: its compiled modules in one file.

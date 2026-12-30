@@ -55,8 +55,16 @@
    source file may use all its messages. */
 #xcommand CLASS <cls> [<st: STATIC>] [<mf: MODULE FRIENDLY>] => CLASS <cls> INHERIT HBObject [<st>]
 
+/* FUNCTION gives the class function another name than the class has. */
+#xcommand CLASS <cls> [<st: STATIC>] [<mf: MODULE FRIENDLY>] FUNCTION <f> => ;
+   CLASS <cls> INHERIT HBObject [<st>] FUNCTION <f>
+
 #xcommand CLASS <cls> <frm: FROM, INHERIT> <s1> [, <sN>] [<st: STATIC>] [<mf: MODULE FRIENDLY>] => ;
-   [<st>] FUNCTION <cls>() ;;
+   CLASS <cls> INHERIT <s1> [, <sN>] [<st>] FUNCTION <cls>
+
+#xcommand CLASS <cls> <frm: FROM, INHERIT> <s1> [, <sN>] [<st: STATIC>] [<mf: MODULE FRIENDLY>] ;
+      FUNCTION <f> => ;
+   [<st>] FUNCTION <f>() ;;
       STATIC s_oClass ;;
       LOCAL oClassInstance ;;
       LOCAL nScope := HB_OO_CLSTP_EXPORTED ;;
@@ -188,6 +196,8 @@
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] [<sync: SYNC>] => ;
    s_oClass:AddMethod( __CLS_STR__( <msg> ), __CLS_FUNC__ _CLASS_NAME_ __CLS_ID__( <m> ), ;
       __CLS_SCOPE__( .F., <.exp.>, <.pro.>, <.hid.> ) + IIF( <.ctor.>, HB_OO_CLSTP_CTOR, 0 ) )
+
+#xcommand MESSAGE <msg> [ AS <type> ] <k: EXTERN, BLOCK> <*x*> => METHOD <msg> <k> <x>
 
 #xcommand MESSAGE <msg> [ AS <type> ] IS <name> [<ctor: CONSTRUCTOR>] ;
       [<exp: EXPORTED, VISIBLE, PUBLIC>] [<pro: PROTECTED>] [<hid: HIDDEN, PRIVATE>] => ;

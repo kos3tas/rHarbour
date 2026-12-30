@@ -109,11 +109,21 @@ fn has_code(body: &[ast::Stmt]) -> bool {
         })
 }
 
+/// Functions that Harbour computes while it compiles when their arguments are
+/// constants (`src/common/expropt2.c`, `hbfunchk.c`), so that they can stand
+/// in the initializer of a STATIC. `hb_mutexCreate()` is allowed there, too.
+const INITIALIZERS: &[&str] = &[
+    "AT", "ASC", "CHR", "CTOD", "DTOS", "EMPTY", "HB_BCHAR", "HB_BCODE", "HB_BITAND", "HB_BITNOT",
+    "HB_BITOR", "HB_BITRESET", "HB_BITSET", "HB_BITSHIFT", "HB_BITTEST", "HB_BITXOR",
+    "HB_MUTEXCREATE", "HB_STOD", "HB_STOT", "INT", "LEN", "LOWER", "MAX", "MIN", "STOD", "UPPER",
+];
+
 /// Whether a STATIC initializer is a constant: xHarbour accepts literals,
 /// codeblocks, arrays and `Array()` calls of constants and expressions the
 /// compiler folds (`hb_compExprAssignStatic` in `include/hbexpra.c`).
 fn is_constant(expr: &ast::Expr) -> bool {
     match &expr.kind {
+        ast::ExprKind::FuncRef(_) => true,
         ast::ExprKind::Nil
         | ast::ExprKind::Logical(_)
         | ast::ExprKind::Number(_)
@@ -124,7 +134,8 @@ fn is_constant(expr: &ast::Expr) -> bool {
         ast::ExprKind::Binary { left, right, .. } => is_constant(left) && is_constant(right),
         ast::ExprKind::Array(items) => items.iter().flatten().all(is_constant),
         ast::ExprKind::Call { name, args } => {
-            matches!(name.key().as_str(), "ARRAY" | "HASH" | "__DATETIMELIT")
+            (matches!(name.key().as_str(), "ARRAY" | "HASH" | "__DATETIMELIT")
+                || INITIALIZERS.contains(&name.key().as_str()))
                 && args.iter().flatten().all(is_constant)
         }
         _ => false,
@@ -710,6 +721,10 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 ExprKind::Params { by_ref }
             }
             ast::ExprKind::Macro(text) => ExprKind::MacroList(Box::new(self.expr(text))),
+            // Harbour does so only among arguments.
+            ast::ExprKind::Call { name, .. } if by_ref && name.key() == "HB_ARRAYTOPARAMS" => {
+                ExprKind::Spread(Box::new(self.expr(expr)))
+            }
             _ => return self.expr(expr),
         };
         Expr {
@@ -982,7 +997,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
             }
             _ => {}
         }
-        self.seen_executable = true;
+        let declarations_open = std::mem::replace(&mut self.seen_executable, true);
         let kind = match &stmt.kind {
             ast::StmtKind::Local(_)
             | ast::StmtKind::Static(_)
@@ -1003,6 +1018,8 @@ impl<'r, 'a> Resolver<'r, 'a> {
                 StmtKind::MemvarDecl { public, vars }
             }
             ast::StmtKind::Parameters(names) => {
+                // LOCAL and STATIC may follow PARAMETERS, as in Clipper.
+                self.seen_executable = declarations_open;
                 for name in names {
                     self.bind(name, Binding::Memvar);
                 }

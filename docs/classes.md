@@ -25,6 +25,10 @@ The engine follows `source/vm/classes.c` of xHarbour:
 - Shared class data (`CLASSDATA`) lie in the class that declared them; for non-shared data (`CLASSVAR`) every class has its own copy. They are initialised at the first `__ClsInst`.
 - An object behaves like an array of its instance variables: `Len( o )`, `o[ n ]`, `o[ n ] := x`.
 
+### Several superclasses
+
+A class that is inherited twice (`CLASS D FROM B, C`, both from `A`) is there once. `o:B:x` and `o:C:x` reach the data of the superclass that is named, `Self` stays the whole object. `ClassDef.bases` in `class.rs` holds where the data of each superclass begin.
+
 ### Names of stack levels
 
 As in `source/vm/proc.c`: a method is named `CLASS:MESSAGE`, a block created in a method `(b)CLASS:FUNCTION`, and an inline method (`INLINE`) has an additional level `CLASS:MESSAGE(0)` with an empty module. `Eval()` and `bBlock:Eval()` have no level of their own; the block runs directly above the caller (this applies generally, not only to classes).
@@ -38,6 +42,7 @@ The header is our own and covers the xHarbour notations:
 - `METHOD` with the implementation `METHOD <m>( … ) CLASS <class>`, `INLINE`, `BLOCK`, `VIRTUAL`/`DEFERRED`, `SETGET`, `CONSTRUCTOR`, `EXTERN`, `OPERATOR`.
 - `ACCESS`, `ASSIGN` (declaration, `INLINE` and the implementation `ACCESS <n> CLASS <class>`), `MESSAGE … METHOD | IS | TO | IN`, `DELEGATE … TO`, `ON ERROR`/`ERROR HANDLER`, `DESTRUCTOR`.
 - The sections `EXPORTED:`, `VISIBLE:`, `PROTECTED:`, `HIDDEN:` and the clauses `PROTECTED`/`HIDDEN`/`READONLY` of individual members. The rules of the sections come at the very end of the header, otherwise `HIDDEN <names,...>` would swallow `HIDDEN:` as well (the xHarbour preprocessor behaves the same way).
+- `CLASS <class> … FUNCTION <f>`: the class function has another name than the class. `MESSAGE <m> EXTERN <f>` and `MESSAGE <m> BLOCK <b>` are a method in a function and in a code block.
 - `ENDCLASS` ends the class function by calling `__ClsConstruct()` if it received arguments (the constructor `Class( args )`).
 - `FRIEND FUNCTION <f>, …` and `FRIEND CLASS <class>, …`: functions and classes of other modules that may use the `PROTECTED` and `HIDDEN` members. `METHOD PROCEDURE <m>( … ) CLASS <class>` and `PROCEDURE <m>( … ) CLASS <class>` implement a method without a value.
 - `::Super:`, `::<ancestor>:`, `Super():` and `InitClass()`, called after the class is created.

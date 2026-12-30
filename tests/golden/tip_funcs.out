@@ -31,12 +31,12 @@ YWFhYWFhYWFhYWFhYWFh
          1 def
          5          5          2
          5          0         12.50 .T. NIL          1 .T. .F.          3          2 .F. .F.          3          3 .F. .T.          3 a          1 b          2
-Cc: cc@example.com
-Content-Type: multipart/mixed; boundary="BOUNDARY"
-From: =?UTF-8?B?Wm/Dqw==?= <zoe@example.com>
 MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
 Subject: =?UTF-8?B?UsOpc3Vtw6k=?=
+From: =?UTF-8?B?Wm/Dqw==?= <zoe@example.com>
 To: You <you@example.com>, him@example.com
+Cc: cc@example.com
 
 This is a multi-part message in MIME format.
 
@@ -47,9 +47,9 @@ Content-Type: text/plain; charset=UTF-8
 Text at the caf=C3=A9
 
 --BOUNDARY
-Content-Disposition: attachment; filename="a.bin"
 Content-Transfer-Encoding: base64
 Content-Type: application/octet-stream; name="a.bin"
+Content-Disposition: attachment; filename="a.bin"
 
 AP9uYcOvdmU=
 

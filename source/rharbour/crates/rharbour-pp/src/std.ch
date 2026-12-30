@@ -18,6 +18,9 @@
 
 /* Set() specifiers: set.ch is built in ahead of these rules. */
 
+/* An argument that is not used (std.ch of Harbour). */
+#define HB_SYMBOL_UNUSED( symbol )  ( ( symbol ) )
+
 /* Console output */
 #command ?  [<list,...>]              => QOut( <list> )
 #command ?? [<list,...>]              => QQOut( <list> )

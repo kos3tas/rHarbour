@@ -45,7 +45,6 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 
 - **`hb_regexReplace()`** replaces nothing if the expression has groups (an xHarbour bug). `hb_regexStrTran()` supports groups. `rtl/regex.rs`.
 - **Case-insensitive regular expressions** know only ASCII letters; the case could be taken from the code page. `regex.rs`.
-- **The order of keys** in `{ => }` is sorted, so `hb_jsonEncode()` does not keep the order of writing unless `hb_HKeepOrder()` turns it on. Harbour always keeps the order.
 - **`ASplice()` with values** does not shorten the array when more elements are removed than inserted and leaves NIL at the end. Better to shorten the array. `rtl/array.rs`.
 - **INI files**: `include file` and `[section]` are recognised also in the middle of a line, and separators are regular expressions (as in Harbour). `lib/ini.prg`.
 - **`FParseLine()`**: a quote in the middle of a field replaces the character before it (as in xHarbour). `rtl/paths.rs`.
@@ -102,7 +101,6 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 - **Certificate verification** is on, Harbour (hbssl) does not have it. If it bothers old programs, calling `hb_inetTLSVerify()` once at the start is enough.
 - **A socket as a pointer** (type "P") would be more faithful to Harbour than a number; rHarbour already has a pointer type, sockets are not converted to it.
 - **`hb_inetPeriodCallback()`** and `hb_inetIfInfo()` are missing; so is active FTP mode (`PORT`).
-- **The order of message headers** is alphabetical, because a hash in rHarbour sorts its keys; Harbour keeps the order of insertion (`hb_HKeepOrder()`).
 
 ## Databases
 
@@ -118,7 +116,7 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 ## Building and projects
 
 - **Output without `-o`** is created in the project folder, `hbmk2` uses the current folder. Kept as an improvement. `rharbour-cli/src/project.rs`.
-- **Missing functions** are discovered only when called at run time. The editor already reports them (W0004, `rharbour-lsp/src/check.rs`). Better to list them during a build as well (like a linker), optionally as an error.
+- **Missing functions** are a warning of `rharbour build` (W0004). An option could make them an error, as a linker does.
 - **Two public functions of the same name** are only a warning and the first one applies. A linker would report an error; an option could turn that on.
 - **Code pages in a project** are written through `-3rd=rharbour_…`, so that the file stays valid for `hbmk2`. rHarbour's own project format could have a more readable notation.
 - **An icon, version information and a program without a console** (`-icon=`, `.rc`, `-gui`) only print a warning for now.
@@ -144,9 +142,9 @@ Each item: what happens now, what could be better, where the code is. Delete a f
 
 ## Speed
 
-- **Large hashes** fill slowly: 200,000 different keys in random order take about 17 s, sorting an array of the same length about 1 s. The keys are in a sorted array and inserted into its middle. That is why rTab computes duplicates and frequencies by sorting.
+- **Large hashes**: 200,000 different keys in random order take about 2 s, because new keys are inserted into the middle of a sorted index. Deleting a pair moves all the pairs after it (0.6 ms in such a hash). rTab computes duplicates and frequencies by sorting an array, which takes about 1 s.
 - **Appending to a string that two variables hold** (`cOld := cText` and then `cText += "x"`) copies the whole text each time, as in Harbour. Appending to a text held by one variable is fast.
-- **Calls of functions, methods and codeblocks** take about two to three times as long as in Harbour, because each call sets up a large `Frame` (`Vm::enter()`).
+- **Calls of functions, methods and codeblocks** take about two to three times as long as in Harbour, because each call sets up a large `Frame` (`Vm::enter()`); 5 million calls take 0.8 s, in Harbour 0.3 s. Most of its fields are seldom used (extra arguments, `Self`, message, data of blocks and scopes, names for the call stack). They could be in a separate part that is created only when it is needed; an estimate is about 1.5 times the time of Harbour.
 
 ## Serial port
 

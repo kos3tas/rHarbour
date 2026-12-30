@@ -289,3 +289,12 @@ FUNCTION __XHelp( cProc, nLine, cVar )
    ENDIF
 
    RETURN NIL
+
+/* hb_macroBlock( cExpression ): a codeblock compiled from the text. */
+FUNCTION hb_macroBlock( cExpression )
+
+   IF HB_ISSTRING( cExpression )
+      RETURN &( "{||" + cExpression + "}" )
+   ENDIF
+
+   RETURN NIL

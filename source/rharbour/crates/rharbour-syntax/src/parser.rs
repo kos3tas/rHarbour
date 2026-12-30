@@ -1,6 +1,6 @@
 use crate::ast::*;
 use rharbour_diagnostics::{Diagnostic, Diagnostics};
-use rharbour_lexer::{Token, TokenKind, TokenStream};
+use rharbour_lexer::{Token, TokenKind, TokenStream, SOURCE_TEXT};
 use rharbour_source::{SourceMap, Span};
 
 /// Parses one preprocessed module. `module_name` names the implicit procedure
@@ -152,6 +152,13 @@ fn keyword(word: String) -> String {
 /// (its code).
 fn switch_constant(expr: &Expr) -> Option<i64> {
     match &expr.kind {
+        // `CASE Chr( 13 )` is a string of one character.
+        ExprKind::Call { name, args } if name.key() == "CHR" => match args.as_slice() {
+            [Some(code)] if matches!(code.kind, ExprKind::Number(_)) => {
+                switch_constant(code).map(|code| code & 0xFF)
+            }
+            _ => None,
+        },
         ExprKind::Number(text) => {
             let text = text.as_str();
             match text.get(..2) {
@@ -800,23 +807,19 @@ impl<'a> Parser<'a> {
     }
 
     /// `IF (cond)` at the start of a statement is the IF statement unless the
-    /// parenthesised list holds commas, which makes it the IF() function.
+    /// parenthesised list holds three values, which makes it the IF() function.
     fn if_paren_is_statement(&self) -> bool {
         let mut depth = 0usize;
         let mut commas = 0usize;
-        for (i, token) in self.tokens.iter().enumerate().skip(self.pos + 1) {
+        for token in &self.tokens[self.pos + 1..] {
             match token.kind {
                 TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => depth += 1,
                 TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
                     depth -= 1;
                     if depth == 0 {
-                        // `IF ( x := 1, x == y )` alone on its line: the
-                        // function would need three arguments.
-                        let line_end = matches!(
-                            self.tokens.get(i + 1).map(|t| t.kind),
-                            None | Some(TokenKind::Newline | TokenKind::Eof)
-                        );
-                        return commas == 0 || commas != 2 && line_end;
+                        // `IF ( x := 1, x ) == y`: the function would need
+                        // three arguments.
+                        return commas != 2;
                     }
                 }
                 TokenKind::Comma if depth == 1 => commas += 1,
@@ -1085,6 +1088,9 @@ impl<'a> Parser<'a> {
             let constant = self.expr()?;
             let text = match &constant.kind {
                 ExprKind::String(bytes) => Some(bytes.clone()),
+                ExprKind::Call { name, .. } if name.key() == "CHR" => {
+                    switch_constant(&constant).map(|code| vec![code as u8])
+                }
                 _ => None,
             };
             let value = match switch_constant(&constant) {
@@ -1515,11 +1521,17 @@ impl<'a> Parser<'a> {
                 && matches!(self.kind_at(1), TokenKind::Amp | TokenKind::MacroText)
             {
                 // `o:&cName`, `o:&cName( args )`: the string names the message.
+                // The name of a message is computed when it is sent, so the
+                // codeblock around it stays an ordinary one.
                 self.bump();
-                let (message, args) = match self.primary()?.kind {
-                    ExprKind::MacroCall { name, args } => (name, args),
-                    ExprKind::Macro(name) => (name, Vec::new()),
-                    _ => unreachable!("a macro starts with `&`"),
+                let outer = self.block_macro;
+                let token = self.bump();
+                let message = Box::new(self.macro_operand(token)?);
+                self.block_macro = outer;
+                let args = if self.eat(TokenKind::LParen) {
+                    self.call_args()?
+                } else {
+                    Vec::new()
                 };
                 let mut all = vec![Some(expr), Some(*message)];
                 all.extend(args);
@@ -1894,10 +1906,14 @@ impl<'a> Parser<'a> {
     /// `=>` written without a space at token `offset`: two tokens `=` and
     /// `>` that touch.
     fn hash_arrow_at(&self, offset: usize) -> bool {
+        if self.kind_at(offset) != TokenKind::Eq || self.kind_at(offset + 1) != TokenKind::Gt {
+            return false;
+        }
         let at = self.pos + offset;
-        self.kind_at(offset) == TokenKind::Eq
-            && self.kind_at(offset + 1) == TokenKind::Gt
-            && self.tokens[at].span.end == self.tokens[at + 1].span.start
+        let (eq, gt) = (self.tokens[at], self.tokens[at + 1]);
+        // Tokens made by a command do not tell by their places whether they
+        // touch.
+        eq.span.end == gt.span.start || eq.text != SOURCE_TEXT || gt.text != SOURCE_TEXT
     }
 
     fn at_hash_arrow(&self) -> bool {
@@ -2063,9 +2079,30 @@ impl<'a> Parser<'a> {
     /// `&name`, `&( expr )` or a macro word, optionally called.
     fn macro_expr(&mut self) -> PResult<Expr> {
         let token = self.bump();
+        let name = self.macro_operand(token)?;
+        let span = self.span_from(token.span);
+        if self.eat(TokenKind::LParen) {
+            let args = self.call_args()?;
+            let span = self.span_from(token.span);
+            return Ok(Expr {
+                kind: ExprKind::MacroCall {
+                    name: Box::new(name),
+                    args,
+                },
+                span,
+            });
+        }
+        Ok(Expr {
+            kind: ExprKind::Macro(Box::new(name)),
+            span,
+        })
+    }
+
+    /// What stands behind the `&` that `token` is, or the macro word itself.
+    fn macro_operand(&mut self, token: Token) -> PResult<Expr> {
         // Only `&name` makes a codeblock a macro block; a macro word or
         // `&( … )` does not (MacroVar in `source/compiler/harbour.sly`).
-        let name = if token.kind == TokenKind::MacroText {
+        Ok(if token.kind == TokenKind::MacroText {
             let text = self.text(token).to_string();
             macro_text_expr(&text, token.span)
         } else if self.kind() == TokenKind::LParen {
@@ -2082,22 +2119,6 @@ impl<'a> Parser<'a> {
                 span: name.span,
                 kind: ExprKind::Var(name),
             }
-        };
-        let span = self.span_from(token.span);
-        if self.eat(TokenKind::LParen) {
-            let args = self.call_args()?;
-            let span = self.span_from(token.span);
-            return Ok(Expr {
-                kind: ExprKind::MacroCall {
-                    name: Box::new(name),
-                    args,
-                },
-                span,
-            });
-        }
-        Ok(Expr {
-            kind: ExprKind::Macro(Box::new(name)),
-            span,
         })
     }
 

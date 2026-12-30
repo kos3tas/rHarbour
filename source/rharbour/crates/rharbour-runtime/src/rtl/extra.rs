@@ -5,7 +5,7 @@
 
 use super::dates::{DAYS, MONTHS};
 use super::param_errors;
-use crate::error::{description, RtError};
+use crate::error::{description, gen, RtError};
 use crate::value::Value;
 use crate::{Builtin, Ctx};
 use std::time::Duration;
@@ -20,6 +20,10 @@ pub(super) const FUNCTIONS: &[(&str, Builtin)] = &[
     ("SECONDSSLEEP", seconds_sleep),
     ("THREADSLEEP", thread_sleep),
     ("HB_BUILDDATE", hb_build_date),
+    ("HB_ARRAYTOPARAMS", hb_array_to_params),
+    ("HB_I18N_GETTEXT", hb_i18n_gettext),
+    ("HB_I18N_NGETTEXT", hb_i18n_ngettext),
+    ("HB_THREADID", hb_thread_id),
 ];
 
 fn num(args: &[Value], index: usize) -> Option<f64> {
@@ -118,6 +122,47 @@ fn thread_sleep(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
     };
     sleep(ctx, millis / 1000.0);
     Ok(Value::Nil)
+}
+
+/// hb_ArrayToParams( aItems ): the array itself; the compiler puts its
+/// items in the place of the call among arguments.
+fn hb_array_to_params(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    match args.first() {
+        Some(array @ Value::Array(_)) => Ok(array.clone()),
+        _ => Err(RtError::base(gen::ARG, 1068, "array access", &param_errors(args, 1))),
+    }
+}
+
+/// hb_i18n_gettext( cText, [cContext] ): the text itself, there are no
+/// translations. Error 3012.
+fn hb_i18n_gettext(_ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    match args.first() {
+        Some(text @ Value::String(..)) => Ok(text.clone()),
+        _ => Err(RtError::arg(3012, "HB_I18N_GETTEXT", &param_errors(args, 1))),
+    }
+}
+
+/// hb_i18n_ngettext( nCount, cText | aTexts, [cContext] ): the text, of an
+/// array the English form for the count (one, or more). Error 3012.
+fn hb_i18n_ngettext(ctx: &mut Ctx<'_>, args: &[Value]) -> Result<Value, RtError> {
+    let form = match (num(args, 0), args.get(1)) {
+        (Some(_), Some(text @ Value::String(..))) => Some(text.clone()),
+        (Some(count), Some(Value::Array(texts))) => {
+            let texts = ctx.heap.items(*texts);
+            let other = if count == 1.0 { None } else { texts.get(1) };
+            other.or(texts.first()).cloned()
+        }
+        _ => None,
+    };
+    match form {
+        Some(text @ Value::String(..)) => Ok(text),
+        _ => Err(RtError::arg(3012, "HB_I18N_NGETTEXT", &param_errors(args, 2))),
+    }
+}
+
+/// hb_threadID(): the number of the only thread.
+fn hb_thread_id(_ctx: &mut Ctx<'_>, _args: &[Value]) -> Result<Value, RtError> {
+    Ok(Value::int_put(0))
 }
 
 /// hb_BuildDate(): when the program file was made, "Dec 29 2026 07:41:16".
